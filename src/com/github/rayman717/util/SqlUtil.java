@@ -8,7 +8,8 @@ import java.sql.*;
 
 /** 数据库工具：加载驱动、连库、建表。 */
 public class SqlUtil {
-    public DbConfig config;
+    public DbConfig config;   //数据库连接配置（旧版用）
+    /** 旧版：保存配置（已弃用，现改为静态方法直接传参）。 */
     @Deprecated
     public void Info(DbConfig config){
         this.config = config;
@@ -38,32 +39,32 @@ public class SqlUtil {
         return conn;
     }
 
-    public static void saveActivityLog(DbConfig config, ActivityLog log) {
+    /** 把一条 K10 上报数据写进 activity_log 表。 */
+    public static void saveActivityLog(DbConfig config, ActivityLog log,Connection con) {
         String sqlActivity_log = "INSERT INTO activity_log (device_id,person,active,idle_minutes,temp,humi,lux,state) VALUES (?,?,?,?,?,?,?,?);";
         //String sqlEvents = "INSERT INTO events (device_id, type, level,detail,handled,handled_at) VALUES (?,?,?,?,?,?);";
-        try(Connection conn = SqlUtil.getConnection(config)){
-            if (conn != null) {
-                try (PreparedStatement ps = conn.prepareStatement(sqlActivity_log)) {
-                    ps.setString(1, log.device_id);
-                    ps.setInt(2, log.person);
-                    ps.setInt(3, log.active);
-                    ps.setInt(4, log.idle_minutes);
-                    ps.setDouble(5, log.temp);
-                    ps.setDouble(6, log.humi);
-                    ps.setInt(7, log.lux);
-                    ActivityState stateEnums = ActivityState.fromString(log.state);
-                    ps.setString(8, stateEnums.getDbValue());
 
-                    int rows = ps.executeUpdate();
-                    LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
+        if (con == null) {
+            LogUtil.serverError("传入的数据库连接为空，无法入库", "SqlUtil_SaveActivityLog");
+            return;
+        }
+        try (PreparedStatement ps = con.prepareStatement(sqlActivity_log)) {
+            ps.setString(1, log.device_id);
+            ps.setInt(2, log.person);
+            ps.setInt(3, log.active);
+            ps.setInt(4, log.idle_minutes);
+            ps.setDouble(5, log.temp);
+            ps.setDouble(6, log.humi);
+            ps.setInt(7, log.lux);
+            ActivityState stateEnums = ActivityState.fromString(log.state);
+            ps.setString(8, stateEnums.getDbValue());
+
+            int rows = ps.executeUpdate();   //影响行数（暂未使用）
+            LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
 
 
-                } catch (SQLException e) {
-                    LogUtil.serverInfo("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
-                }
-            }
-        }catch (SQLException e){
-            LogUtil.serverError("SQL连接错误：", "SqlUtil_SaveActivityLog");
+        }catch (SQLException e) {
+            LogUtil.serverInfo("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
         }
     }
 
