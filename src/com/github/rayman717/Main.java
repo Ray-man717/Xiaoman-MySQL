@@ -5,7 +5,7 @@ import com.github.rayman717.entity.DbConfig;
 import com.github.rayman717.util.ConfigManager;
 import com.github.rayman717.util.LogUtil;
 import com.github.rayman717.util.SqlUtil;
-import com.github.rayman717.view.JavaFX;
+import com.github.rayman717.view.JavaFXMain;
 import javafx.application.Application;
 //import com.github.rayman717.view.SwingJFrame;
 
@@ -25,10 +25,19 @@ public class Main {
         //c.Info(config);
         Connection con = SqlUtil.getConnection(config);//连接SQL
         NetworkMain network = new NetworkMain();
-        network.startServer(config);                           //启动 HTTP 网关
+        network.startHttpServer(config,con);                           //启动 HTTP 网关
         //createTable(c.con);      //建表
         //SwingJFrame fw = new SwingJFrame("HMS");
-        Application.launch(JavaFX.class, args);                 //启动 JavaFX 界面
-        LogUtil.info("——————程序结束——————","Main");
+        Application.launch(JavaFXMain.class, args);                 //启动 JavaFX 界面
+        LogUtil.info("——————程序结束——————","JavaFX");
+        System.out.print("exit，stop退出:");
+        while (true) {
+            String command = sc.nextLine();
+            if (command.equals("stop") ||  command.equals("exit")) {
+                LogUtil.info("程序结束", "main");
+                System.exit(0);
+            }
+        }
+
     }
 }
