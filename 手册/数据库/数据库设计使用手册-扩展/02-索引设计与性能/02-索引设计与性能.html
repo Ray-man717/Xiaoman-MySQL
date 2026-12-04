@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据库设计使用手册（扩展 · 卷二：索引设计与性能）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="数据库设计使用手册扩展--卷二索引设计与性能">数据库设计使用手册（扩展 · 卷二：索引设计与性能）</h1>
+<blockquote><p>表设计好只是第一步，数据一多，没有索引的查询会从毫秒变秒级。这一卷讲：索引怎么建、为什么没走索引、EXPLAIN 怎么看。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-索引是什么">索引是什么</a></li><li><a href="#2-索引类型">索引类型</a></li><li><a href="#3-联合索引与最左前缀">联合索引与最左前缀</a></li><li><a href="#4-覆盖索引">覆盖索引</a></li><li><a href="#5-索引失效的常见场景">索引失效的常见场景</a></li><li><a href="#6-explain-解读">EXPLAIN 解读</a></li><li><a href="#7-索引设计原则">索引设计原则</a></li><li><a href="#8-排序分页与慢查询">排序分页与慢查询</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-索引是什么">1. 索引是什么</h2>
+<p>索引 = 「书的目录」：不翻整本书，先查目录定位。</p>
+<p>MySQL 的 InnoDB 用 <strong>B+ 树</strong>：</p>
+<pre class="language-text"><code>        [ 10 | 30 ]
+       /     |     \
+   [1..9] [11..29] [31..]</code></pre>
+<table><thead><tr><th>特点</th><th>说明</th></tr></thead><tbody><tr><td>有序</td><td>支持范围查询、排序</td></tr><tr><td>多叉</td><td>树矮，3–4 层能存千万级</td></tr><tr><td>叶子存数据</td><td>聚簇索引的叶子是整行</td></tr></tbody></table>
+<p>代价：</p>
+<table><thead><tr><th>代价</th><th>说明</th></tr></thead><tbody><tr><td>占空间</td><td>每个索引都要存储</td></tr><tr><td>写入变慢</td><td>插入/更新要维护索引</td></tr><tr><td>优化器选择</td><td>索引太多，优化器可能选错</td></tr></tbody></table>
+<hr>
+<h2 id="2-索引类型">2. 索引类型</h2>
+<pre class="language-sql"><code><span class="cm">-- 主键索引（唯一、聚簇）</span>
+<span class="kw">PRIMARY</span> <span class="kw">KEY</span> (id)
+
+<span class="cm">-- 唯一索引</span>
+UNIQUE <span class="kw">KEY</span> uk_device_no (device_no)
+
+<span class="cm">-- 普通索引</span>
+<span class="kw">KEY</span> idx_device (device_id)
+
+<span class="cm">-- 联合索引</span>
+<span class="kw">KEY</span> idx_device_time (device_id, created_at)
+
+<span class="cm">-- 全文索引（中文效果一般，用 ES 更好）</span>
+FULLTEXT <span class="kw">KEY</span> ft_name (name)</code></pre>
+<table><thead><tr><th>类型</th><th>特点</th></tr></thead><tbody><tr><td>主键索引</td><td>一张表一个，叶子存整行</td></tr><tr><td>唯一索引</td><td>值不重复，可加速等值查询</td></tr><tr><td>普通索引</td><td>只加速查询，允许重复</td></tr><tr><td>联合索引</td><td>多个列组成一个索引</td></tr><tr><td>前缀索引</td><td><code>KEY idx(name(10))</code>，只索引前 10 个字符</td></tr></tbody></table>
+<p>前缀索引适合长字符串：</p>
+<pre class="language-sql"><code><span class="kw">KEY</span> idx_email (email(20))</code></pre>
+<hr>
+<h2 id="3-联合索引与最左前缀">3. 联合索引与最左前缀</h2>
+<pre class="language-sql"><code><span class="kw">KEY</span> idx_a_b_c (a, b, c)</code></pre>
+<p>能用的查询：</p>
+<table><thead><tr><th>查询条件</th><th>是否走索引</th></tr></thead><tbody><tr><td><code>a</code></td><td>✓</td></tr><tr><td><code>a, b</code></td><td>✓</td></tr><tr><td><code>a, b, c</code></td><td>✓</td></tr><tr><td><code>b</code></td><td>✗</td></tr><tr><td><code>b, c</code></td><td>✗</td></tr><tr><td><code>a, c</code></td><td>只用 a（c 用不上）</td></tr></tbody></table>
+<p>规则：<strong>从最左列开始，连续匹配才能用。</strong></p>
+<p>范围查询会截断：</p>
+<pre class="language-sql"><code><span class="cm">-- a 等值，b 范围，c 用不上</span>
+<span class="kw">WHERE</span> a = 1 <span class="kw">AND</span> b &gt; 10 <span class="kw">AND</span> c = 2</code></pre>
+<p>设计原则：<strong>等值条件放左边，范围条件放右边</strong>。</p>
+<pre class="language-sql"><code><span class="cm">-- 推荐</span>
+<span class="kw">KEY</span> idx (device_id, status, created_at)
+
+<span class="cm">-- 查询</span>
+<span class="kw">WHERE</span> device_id = 1 <span class="kw">AND</span> status = 1 <span class="kw">AND</span> created_at &gt; <span class="st">'2026-01-01'</span></code></pre>
+<hr>
+<h2 id="4-覆盖索引">4. 覆盖索引</h2>
+<p>如果查询的列都在索引里，就不用回表（去主键索引取整行）：</p>
+<pre class="language-sql"><code><span class="kw">KEY</span> idx_device_temp (device_id, temp)
+
+<span class="cm">-- 只查索引里的列 → 覆盖索引</span>
+<span class="kw">SELECT</span> device_id, temp <span class="kw">FROM</span> device_record <span class="kw">WHERE</span> device_id = 1;</code></pre>
+<p><code>EXPLAIN</code> 的 <code>Extra</code> 会显示 <code>Using index</code>。</p>
+<p>价值：少一次随机 IO，速度明显提升。</p>
+<p>优化思路：</p>
+<pre class="language-sql"><code><span class="cm">-- 差：要回表</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> device_record <span class="kw">WHERE</span> device_id = 1;
+
+<span class="cm">-- 好：只查需要的列</span>
+<span class="kw">SELECT</span> device_id, temp <span class="kw">FROM</span> device_record <span class="kw">WHERE</span> device_id = 1;</code></pre>
+<hr>
+<h2 id="5-索引失效的常见场景">5. 索引失效的常见场景</h2>
+<table><thead><tr><th>场景</th><th>例子</th><th>为什么</th></tr></thead><tbody><tr><td>对列做函数</td><td><code>WHERE DATE(created_at) = '2026-01-01'</code></td><td>索引按原值排</td></tr><tr><td>对列做运算</td><td><code>WHERE id + 1 = 10</code></td><td>同上</td></tr><tr><td>隐式类型转换</td><td><code>WHERE device_no = 123</code>（列是字符串）</td><td>转换后失效</td></tr><tr><td><code>LIKE</code> 以 <code>%</code> 开头</td><td><code>WHERE name LIKE '%abc'</code></td><td>无法定位起点</td></tr><tr><td><code>OR</code> 连接非索引列</td><td><code>WHERE a = 1 OR b = 2</code></td><td>另一列没索引</td></tr><tr><td>联合索引不满足最左</td><td><code>WHERE b = 1</code>（索引是 a,b）</td><td>最左前缀</td></tr><tr><td><code>!=</code> / <code>&lt;&gt;</code></td><td><code>WHERE status != 1</code></td><td>优化器常放弃</td></tr><tr><td><code>IS NULL</code> 大量</td><td>索引选择性差</td><td>视数据而定</td></tr></tbody></table>
+<p>改法：</p>
+<pre class="language-sql"><code><span class="cm">-- 差</span>
+<span class="kw">WHERE</span> <span class="kw">DATE</span>(created_at) = <span class="st">'2026-01-01'</span>
+
+<span class="cm">-- 好：范围查询</span>
+<span class="kw">WHERE</span> created_at &gt;= <span class="st">'2026-01-01'</span> <span class="kw">AND</span> created_at &lt; <span class="st">'2026-01-02'</span>
+
+<span class="cm">-- 差</span>
+<span class="kw">WHERE</span> name <span class="kw">LIKE</span> <span class="st">'%abc'</span>
+
+<span class="cm">-- 好：前缀匹配</span>
+<span class="kw">WHERE</span> name <span class="kw">LIKE</span> <span class="st">'abc%'</span></code></pre>
+<hr>
+<h2 id="6-explain-解读">6. EXPLAIN 解读</h2>
+<pre class="language-sql"><code><span class="kw">EXPLAIN</span> <span class="kw">SELECT</span> * <span class="kw">FROM</span> device_record <span class="kw">WHERE</span> device_id = 1;</code></pre>
+<table><thead><tr><th>列</th><th>关注点</th></tr></thead><tbody><tr><td><code>type</code></td><td>访问类型，越好越靠前</td></tr><tr><td><code>key</code></td><td>实际用的索引，<code>NULL</code> 表示没走</td></tr><tr><td><code>rows</code></td><td>预估扫描行数</td></tr><tr><td><code>Extra</code></td><td>额外信息</td></tr></tbody></table>
+<h3 id="61-type-的等级">6.1 type 的等级</h3>
+<pre class="language-text"><code>system &gt; const &gt; eq_ref &gt; ref &gt; range &gt; index &gt; ALL</code></pre>
+<table><thead><tr><th>值</th><th>含义</th></tr></thead><tbody><tr><td><code>const</code></td><td>主键/唯一索引等值，最快</td></tr><tr><td><code>ref</code></td><td>普通索引等值</td></tr><tr><td><code>range</code></td><td>范围扫描</td></tr><tr><td><code>index</code></td><td>扫整个索引</td></tr><tr><td><code>ALL</code></td><td>全表扫描，最差</td></tr></tbody></table>
+<p>看到 <code>ALL</code> 且数据量大，就该加索引了。</p>
+<h3 id="62-extra-常见值">6.2 Extra 常见值</h3>
+<table><thead><tr><th>值</th><th>含义</th><th>好坏</th></tr></thead><tbody><tr><td><code>Using index</code></td><td>覆盖索引</td><td>好</td></tr><tr><td><code>Using where</code></td><td>有过滤条件</td><td>正常</td></tr><tr><td><code>Using filesort</code></td><td>需要额外排序</td><td>差，尽量优化</td></tr><tr><td><code>Using temporary</code></td><td>用了临时表</td><td>差，常见于 GROUP BY</td></tr><tr><td><code>Using index condition</code></td><td>索引下推</td><td>好</td></tr></tbody></table>
+<hr>
+<h2 id="7-索引设计原则">7. 索引设计原则</h2>
+<table><thead><tr><th>原则</th><th>说明</th></tr></thead><tbody><tr><td>给 WHERE 列建</td><td>最常用</td></tr><tr><td>给 JOIN 列建</td><td>关联字段</td></tr><tr><td>给 ORDER BY 列建</td><td>避免 filesort</td></tr><tr><td>区分度高的列</td><td>性别只有两种，不适合单独建</td></tr><tr><td>联合索引优于多个单列</td><td>一个联合索引能覆盖多种查询</td></tr><tr><td>索引不宜过多</td><td>写变慢、占空间</td></tr><tr><td>前缀索引省空间</td><td>长字符串</td></tr><tr><td>定期清理无用索引</td><td>看 <code>sys.schema_unused_indexes</code></td></tr></tbody></table>
+<p>区分度：</p>
+<pre class="language-sql"><code><span class="cm">-- 越接近 1 越好（不重复的行占比）</span>
+<span class="kw">SELECT</span> <span class="kw">COUNT</span>(<span class="kw">DISTINCT</span> status) / <span class="kw">COUNT</span>(*) <span class="kw">FROM</span> device_record;</code></pre>
+<hr>
+<h2 id="8-排序分页与慢查询">8. 排序分页与慢查询</h2>
+<h3 id="81-排序">8.1 排序</h3>
+<pre class="language-sql"><code><span class="cm">-- 有索引 (created_at) 时，排序能直接用索引</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> device_record <span class="kw">ORDER</span> <span class="kw">BY</span> created_at <span class="kw">DESC</span> <span class="kw">LIMIT</span> 10;
+
+<span class="cm">-- 多列排序，索引顺序要匹配</span>
+<span class="kw">KEY</span> idx (status, created_at)
+<span class="kw">ORDER</span> <span class="kw">BY</span> status, created_at</code></pre>
+<p><code>EXPLAIN</code> 出现 <code>Using filesort</code> 说明排序没走索引。</p>
+<h3 id="82-深分页">8.2 深分页</h3>
+<pre class="language-sql"><code><span class="cm">-- 慢：扫过前 10 万行再丢</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> device_record <span class="kw">ORDER</span> <span class="kw">BY</span> id <span class="kw">LIMIT</span> 10 <span class="kw">OFFSET</span> 100000;
+
+<span class="cm">-- 快：游标</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> device_record <span class="kw">WHERE</span> id &gt; 100000 <span class="kw">ORDER</span> <span class="kw">BY</span> id <span class="kw">LIMIT</span> 10;</code></pre>
+<h3 id="83-慢查询定位">8.3 慢查询定位</h3>
+<pre class="language-sql"><code><span class="cm">-- 开启慢查询日志</span>
+<span class="kw">SET</span> GLOBAL slow_query_log = <span class="st">'ON'</span>;
+<span class="kw">SET</span> GLOBAL long_query_time = 2;      <span class="cm">-- 超过 2 秒记录</span></code></pre>
+<pre class="language-sql"><code><span class="kw">SHOW</span> <span class="kw">VARIABLES</span> <span class="kw">LIKE</span> <span class="st">'slow_query_log_file'</span>;</code></pre>
+<p>排查步骤：</p>
+<ol><li>找到慢 SQL；</li><li><code>EXPLAIN</code> 看执行计划；</li><li>看有没有索引、能不能用上；</li><li>改写 SQL 或加索引；</li><li>再 <code>EXPLAIN</code> 验证。</li></ol>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>索引</td><td>B+ 树，加速查询、拖慢写入</td></tr><tr><td>联合索引</td><td>最左前缀，等值在前范围在后</td></tr><tr><td>覆盖索引</td><td>查询列都在索引里，不用回表</td></tr><tr><td>失效</td><td>函数、运算、隐式转换、<code>%前缀</code></td></tr><tr><td>EXPLAIN</td><td>看 type、key、rows、Extra</td></tr><tr><td>分页</td><td>深分页用游标</td></tr><tr><td>设计</td><td>WHERE/JOIN/ORDER 列建索引，区分度高</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>给 <code>device_record</code> 建 <code>(device_id, created_at)</code> 联合索引，用 <code>EXPLAIN</code> 验证；</li><li>写一个「索引失效」的查询，再用 <code>EXPLAIN</code> 看 <code>type=ALL</code>；</li><li>把 <code>DATE(created_at)</code> 改写成范围查询，对比执行计划；</li><li>用游标分页改写深分页查询。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

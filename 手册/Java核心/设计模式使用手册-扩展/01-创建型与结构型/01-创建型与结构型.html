@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计模式使用手册（扩展 · 卷一：创建型与结构型）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="设计模式使用手册扩展--卷一创建型与结构型">设计模式使用手册（扩展 · 卷一：创建型与结构型）</h1>
+<blockquote><p>设计模式是「常见问题的固定解法」。这一卷讲创建对象和组装对象的 8 个常用模式，每个都给场景、代码、优缺点和 JDK 里的例子。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-为什么要用设计模式">为什么要用设计模式</a></li><li><a href="#2-单例模式">单例模式</a></li><li><a href="#3-工厂方法">工厂方法</a></li><li><a href="#4-抽象工厂">抽象工厂</a></li><li><a href="#5-建造者模式">建造者模式</a></li><li><a href="#6-适配器模式">适配器模式</a></li><li><a href="#7-装饰器模式">装饰器模式</a></li><li><a href="#8-代理模式">代理模式</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-为什么要用设计模式">1. 为什么要用设计模式</h2>
+<p>好处：</p>
+<table><thead><tr><th>好处</th><th>说明</th></tr></thead><tbody><tr><td>复用经验</td><td>别人踩过的坑已经总结好</td></tr><tr><td>好沟通</td><td>说「这里用策略模式」比解释半天快</td></tr><tr><td>易扩展</td><td>加功能不用改老代码</td></tr><tr><td>易维护</td><td>职责清晰</td></tr></tbody></table>
+<p>提醒：<strong>不要为了用而用</strong>。小脚本不需要设计模式，过度设计比没有设计更糟。</p>
+<hr>
+<h2 id="2-单例模式">2. 单例模式</h2>
+<p><strong>保证一个类只有一个实例。</strong></p>
+<h3 id="21-饿汉式最简单">2.1 饿汉式（最简单）</h3>
+<pre class="language-java"><code>public class Config {
+    private static final Config INSTANCE = new Config();
+
+    private Config() {
+    }
+
+    public static Config getInstance() {
+        return INSTANCE;
+    }
+}</code></pre>
+<h3 id="22-懒汉式双重检查">2.2 懒汉式（双重检查）</h3>
+<pre class="language-java"><code>public class Config {
+    private static volatile Config instance;
+
+    private Config() {
+    }
+
+    public static Config getInstance() {
+        if (instance == null) {
+            synchronized (Config.class) {
+                if (instance == null) {
+                    instance = new Config();
+                }
+            }
+        }
+        return instance;
+    }
+}</code></pre>
+<p><code>volatile</code> 不能少，否则可能拿到「还没初始化完」的对象。</p>
+<h3 id="23-枚举单例最稳">2.3 枚举单例（最稳）</h3>
+<pre class="language-java"><code>public enum Config {
+    INSTANCE;
+
+    public String get(String key) {
+        return "";
+    }
+}</code></pre>
+<p>优点：线程安全、防反射、防反序列化破坏。</p>
+<h3 id="24-对比">2.4 对比</h3>
+<table><thead><tr><th>写法</th><th>线程安全</th><th>懒加载</th><th>推荐</th></tr></thead><tbody><tr><td>饿汉</td><td>是</td><td>否</td><td>简单场景</td></tr><tr><td>双重检查</td><td>是（要 volatile）</td><td>是</td><td>常用</td></tr><tr><td>枚举</td><td>是</td><td>否</td><td>最稳</td></tr></tbody></table>
+<p>JDK 里的单例：<code>Runtime.getRuntime()</code>。</p>
+<hr>
+<h2 id="3-工厂方法">3. 工厂方法</h2>
+<p><strong>把「创建对象」的逻辑从调用方抽出去。</strong></p>
+<pre class="language-java"><code>interface DbConnection {
+    void connect();
+}
+
+class MySqlConnection implements DbConnection {
+    public void connect() { System.out.println("连 MySQL"); }
+}
+
+class H2Connection implements DbConnection {
+    public void connect() { System.out.println("连 H2"); }
+}
+
+class ConnectionFactory {
+    public static DbConnection create(String type) {
+        return switch (type) {
+            case "mysql" -&gt; new MySqlConnection();
+            case "h2" -&gt; new H2Connection();
+            default -&gt; throw new IllegalArgumentException("不支持：" + type);
+        };
+    }
+}</code></pre>
+<p>用：</p>
+<pre class="language-java"><code>DbConnection con = ConnectionFactory.create("mysql");
+con.connect();</code></pre>
+<p>好处：调用方不用知道具体类名，加新类型只改工厂。</p>
+<p>JDK 例子：<code>Calendar.getInstance()</code>、<code>NumberFormat.getInstance()</code>。</p>
+<hr>
+<h2 id="4-抽象工厂">4. 抽象工厂</h2>
+<p><strong>一族相关对象一起创建。</strong></p>
+<pre class="language-java"><code>interface Button { void render(); }
+interface Checkbox { void check(); }
+
+class WinButton implements Button {
+    public void render() { System.out.println("Windows 按钮"); }
+}
+class WinCheckbox implements Checkbox {
+    public void check() { System.out.println("Windows 勾选"); }
+}
+
+class MacButton implements Button {
+    public void render() { System.out.println("Mac 按钮"); }
+}
+class MacCheckbox implements Checkbox {
+    public void check() { System.out.println("Mac 勾选"); }
+}
+
+interface GuiFactory {
+    Button createButton();
+    Checkbox createCheckbox();
+}
+
+class WinFactory implements GuiFactory {
+    public Button createButton() { return new WinButton(); }
+    public Checkbox createCheckbox() { return new WinCheckbox(); }
+}
+
+class MacFactory implements GuiFactory {
+    public Button createButton() { return new MacButton(); }
+    public Checkbox createCheckbox() { return new MacCheckbox(); }
+}</code></pre>
+<p>好处：一套 UI 风格一致，换风格只换工厂。</p>
+<p>区别：</p>
+<table><thead><tr><th></th><th>工厂方法</th><th>抽象工厂</th></tr></thead><tbody><tr><td>创建</td><td>一个产品</td><td>一族产品</td></tr><tr><td>例子</td><td>连接工厂</td><td>UI 主题工厂</td></tr></tbody></table>
+<hr>
+<h2 id="5-建造者模式">5. 建造者模式</h2>
+<p><strong>分步构造复杂对象。</strong></p>
+<pre class="language-java"><code>public class HttpRequest {
+    private final String url;
+    private final String method;
+    private final int timeout;
+    private final String body;
+
+    private HttpRequest(Builder b) {
+        this.url = b.url;
+        this.method = b.method;
+        this.timeout = b.timeout;
+        this.body = b.body;
+    }
+
+    public static class Builder {
+        private final String url;
+        private String method = "GET";
+        private int timeout = 3000;
+        private String body;
+
+        public Builder(String url) { this.url = url; }
+        public Builder method(String m) { this.method = m; return this; }
+        public Builder timeout(int t) { this.timeout = t; return this; }
+        public Builder body(String b) { this.body = b; return this; }
+        public HttpRequest build() { return new HttpRequest(this); }
+    }
+}</code></pre>
+<p>用：</p>
+<pre class="language-java"><code>HttpRequest req = new HttpRequest.Builder("http://127.0.0.1:8080/api")
+        .method("POST")
+        .timeout(5000)
+        .body("{\"temp\":26.4}")
+        .build();</code></pre>
+<p>优点：参数多时不乱，链式调用可读。</p>
+<hr>
+<h2 id="6-适配器模式">6. 适配器模式</h2>
+<p><strong>把不兼容的接口转换成需要的接口。</strong></p>
+<pre class="language-java"><code>interface TemperatureSensor {
+    double readCelsius();
+}
+
+class FahrenheitSensor {
+    public double readFahrenheit() { return 80.6; }
+}
+
+class FahrenheitAdapter implements TemperatureSensor {
+    private final FahrenheitSensor sensor;
+
+    public FahrenheitAdapter(FahrenheitSensor sensor) {
+        this.sensor = sensor;
+    }
+
+    public double readCelsius() {
+        return (sensor.readFahrenheit() - 32) * 5 / 9;
+    }
+}</code></pre>
+<p>场景：接第三方 SDK、老系统接口、单位转换。</p>
+<p>JDK 例子：<code>InputStreamReader</code> 把字节流转成字符流。</p>
+<hr>
+<h2 id="7-装饰器模式">7. 装饰器模式</h2>
+<p><strong>不改原类，动态加功能。</strong></p>
+<pre class="language-java"><code>interface Coffee {
+    double cost();
+}
+
+class SimpleCoffee implements Coffee {
+    public double cost() { return 10; }
+}
+
+class MilkDecorator implements Coffee {
+    private final Coffee inner;
+    public MilkDecorator(Coffee c) { this.inner = c; }
+    public double cost() { return inner.cost() + 3; }
+}
+
+class SugarDecorator implements Coffee {
+    private final Coffee inner;
+    public SugarDecorator(Coffee c) { this.inner = c; }
+    public double cost() { return inner.cost() + 1; }
+}</code></pre>
+<p>用：</p>
+<pre class="language-java"><code>Coffee c = new SugarDecorator(new MilkDecorator(new SimpleCoffee()));
+System.out.println(c.cost());     // 14</code></pre>
+<p>JDK 例子：<code>BufferedReader</code> 包装 <code>FileReader</code>，<code>Collections.unmodifiableList</code>。</p>
+<hr>
+<h2 id="8-代理模式">8. 代理模式</h2>
+<p><strong>用一个对象替身控制对真实对象的访问。</strong></p>
+<pre class="language-java"><code>interface UserService {
+    String find(int id);
+}
+
+class UserServiceImpl implements UserService {
+    public String find(int id) { return "user-" + id; }
+}
+
+class LoggingProxy implements UserService {
+    private final UserService target;
+
+    public LoggingProxy(UserService target) {
+        this.target = target;
+    }
+
+    public String find(int id) {
+        System.out.println("before find " + id);
+        String result = target.find(id);
+        System.out.println("after find " + result);
+        return result;
+    }
+}</code></pre>
+<p>三种代理：</p>
+<table><thead><tr><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>静态代理</td><td>手写代理类</td></tr><tr><td>JDK 动态代理</td><td>基于接口（见反射卷）</td></tr><tr><td>CGLIB</td><td>基于子类</td></tr></tbody></table>
+<p>用途：日志、事务、权限、缓存、延迟加载。</p>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>模式</th><th>一句话</th></tr></thead><tbody><tr><td>单例</td><td>全局只一个实例</td></tr><tr><td>工厂方法</td><td>把创建逻辑抽出去</td></tr><tr><td>抽象工厂</td><td>创建一族对象</td></tr><tr><td>建造者</td><td>分步构造复杂对象</td></tr><tr><td>适配器</td><td>转换接口</td></tr><tr><td>装饰器</td><td>动态加功能</td></tr><tr><td>代理</td><td>控制访问</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用枚举写一个配置单例；</li><li>用工厂方法实现「按类型创建不同日志输出」；</li><li>用建造者写一个 <code>Query.Builder</code>，支持链式添加条件；</li><li>给一个服务加装饰器，统计方法耗时。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -14,9 +14,11 @@
 | 想处理文字、拼接、截取、正则 | [字符串使用手册](Java核心/字符串使用手册/字符串使用手册.html) |
 | 要存一组数据、按键查找、去重 | [集合类使用手册](Java核心/集合类使用手册/README.html) |
 | 想写更简洁的代码（Lambda、Stream） | [Java 进阶特性使用手册](Java核心/Java进阶特性使用手册/README.html) |
+| 想学常见的设计模式 | [设计模式使用手册（扩展）](Java核心/设计模式使用手册-扩展/README.html) |
 | 想给程序做个窗口界面 | [Swing 使用手册](界面开发/Swing使用手册/README.html) 或 [JavaFX 使用手册](界面开发/JavaFX使用手册/README.html) |
 | 想让程序存数据、查数据 | [SQL 查询手册](数据库/SQL查询手册/SQL查询手册.html) |
 | 想用 Java 连数据库、增删改查 | [JDBC 使用手册](数据库/JDBC使用手册/README.html) |
+| 想设计表、建索引 | [数据库设计使用手册（扩展）](数据库/数据库设计使用手册-扩展/README.html) |
 | 想知道怎么防漏洞、上线前自查 | [安全编码使用手册](安全/安全编码使用手册/README.html) |
 | 想做网页、写前端 | [HTML](前端/HTML使用手册/HTML使用手册.html) / [CSS](前端/CSS使用手册/CSS使用手册.html) / [JavaScript](前端/JavaScript使用手册/JavaScript使用手册.html) / [TypeScript](前端/TypeScript使用手册/TypeScript使用手册.html) |
 | 想让两台电脑互相传数据 | [网络通信使用手册](网络与接口/网络通信使用手册/网络通信使用手册.html) |
@@ -37,7 +39,7 @@
 手册/
 ├── Java核心/        零基础入门、Java 基础语法、字符串、集合类、多线程、IO、Java 进阶特性
 ├── 界面开发/        Swing、JavaFX
-├── 数据库/          SQL 查询
+├── 数据库/          SQL 查询、JDBC、数据库设计
 ├── 网络与接口/      网络通信、HTTP 请求详解
 ├── 前端/            HTML、CSS、JavaScript、TypeScript
 ├── 工具与规范/      Git 仓库、Java 命名规则、Maven、JUnit、日志框架（扩展）
@@ -67,6 +69,8 @@
 | 字符串 | String 方法、正则、编码、性能 | ★★☆ | 处理文字时 |
 | 集合类 | List/Set/Map、HashMap 原理、并发集合 | ★★☆ | 要存一组数据时 |
 | Java 进阶特性 | Lambda、Stream、注解、反射 | ★★★ | 想写简洁代码时 |
+| 数据库设计（扩展） | 表设计、范式、索引设计、EXPLAIN | ★★☆ | 建表之前 |
+| 设计模式（扩展） | 15 个常用模式与场景 | ★★★ | 项目结构乱时 |
 | Swing | 用 JDK 自带工具做桌面窗口 | ★★☆ | 想做出界面 |
 | JavaFX | 更好看的桌面界面，支持 CSS | ★★☆ | 想要好看 |
 | SQL 查询 | 数据库查询语句大全 | ★★☆ | 需要存数据 |

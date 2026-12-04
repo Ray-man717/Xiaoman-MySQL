@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设计模式使用手册（扩展 · 卷二：行为型模式与实战）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="设计模式使用手册扩展--卷二行为型模式与实战">设计模式使用手册（扩展 · 卷二：行为型模式与实战）</h1>
+<blockquote><p>行为型模式管「对象之间怎么协作」：算法怎么换、状态怎么变、事件怎么通知。这一卷讲 7 个最常用的，最后看一个组合使用的小例子。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-策略模式">策略模式</a></li><li><a href="#2-观察者模式">观察者模式</a></li><li><a href="#3-模板方法">模板方法</a></li><li><a href="#4-责任链">责任链</a></li><li><a href="#5-命令模式">命令模式</a></li><li><a href="#6-状态模式">状态模式</a></li><li><a href="#7-组合实战订单处理">组合实战：订单处理</a></li><li><a href="#8-什么时候不该用模式">什么时候不该用模式</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-策略模式">1. 策略模式</h2>
+<p><strong>把「算法」抽成接口，运行时切换。</strong></p>
+<pre class="language-java"><code>interface DiscountStrategy {
+    double apply(double price);
+}
+
+class NoDiscount implements DiscountStrategy {
+    public double apply(double price) { return price; }
+}
+
+class PercentDiscount implements DiscountStrategy {
+    private final double rate;
+    public PercentDiscount(double rate) { this.rate = rate; }
+    public double apply(double price) { return price * rate; }
+}
+
+class Order {
+    private DiscountStrategy strategy = new NoDiscount();
+
+    public void setStrategy(DiscountStrategy s) { this.strategy = s; }
+
+    public double total(double price) {
+        return strategy.apply(price);
+    }
+}</code></pre>
+<p>用：</p>
+<pre class="language-java"><code>Order order = new Order();
+order.setStrategy(new PercentDiscount(0.9));   // 九折
+System.out.println(order.total(100));          // 90</code></pre>
+<p>好处：加新折扣只加类，不改 <code>Order</code>。</p>
+<p>场景：优惠计算、排序算法、支付方式、压缩算法。</p>
+<hr>
+<h2 id="2-观察者模式">2. 观察者模式</h2>
+<p><strong>一个对象变化，通知所有关注它的对象。</strong></p>
+<pre class="language-java"><code>interface Listener {
+    void onEvent(String event);
+}
+
+class EventBus {
+    private final List&lt;Listener&gt; listeners = new CopyOnWriteArrayList&lt;&gt;();
+
+    public void add(Listener l) { listeners.add(l); }
+    public void remove(Listener l) { listeners.remove(l); }
+
+    public void fire(String event) {
+        for (Listener l : listeners) {
+            l.onEvent(event);
+        }
+    }
+}</code></pre>
+<p>用：</p>
+<pre class="language-java"><code>EventBus bus = new EventBus();
+bus.add(e -&gt; System.out.println("界面收到：" + e));
+bus.add(e -&gt; System.out.println("日志收到：" + e));
+
+bus.fire("温度过高");</code></pre>
+<p>JDK 例子：<code>EventListener</code>、<code>PropertyChangeListener</code>、<code>Observable</code>。</p>
+<p>变体：发布订阅（加 topic 区分）、事件总线。</p>
+<hr>
+<h2 id="3-模板方法">3. 模板方法</h2>
+<p><strong>父类定流程，子类填细节。</strong></p>
+<pre class="language-java"><code>abstract class ImportTask {
+
+    public final void run(String file) {
+        check(file);
+        read(file);
+        parse();
+        save();
+        log("完成");
+    }
+
+    protected abstract void read(String file);
+    protected abstract void parse();
+    protected abstract void save();
+
+    protected void check(String file) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("文件名不能为空");
+        }
+    }
+
+    protected void log(String msg) {
+        System.out.println(msg);
+    }
+}
+
+class CsvImport extends ImportTask {
+    protected void read(String file) { System.out.println("读 CSV " + file); }
+    protected void parse() { System.out.println("解析 CSV"); }
+    protected void save() { System.out.println("存 CSV 数据"); }
+}</code></pre>
+<p><code>run</code> 用 <code>final</code> 固定流程，子类只能改步骤实现。</p>
+<p>JDK 例子：<code>AbstractList</code>、<code>InputStream.read()</code>、<code>HttpServlet.service()</code>。</p>
+<hr>
+<h2 id="4-责任链">4. 责任链</h2>
+<p><strong>请求沿着链传递，谁处理谁停。</strong></p>
+<pre class="language-java"><code>abstract class Handler {
+    protected Handler next;
+
+    public Handler setNext(Handler next) {
+        this.next = next;
+        return next;
+    }
+
+    public abstract void handle(String request);
+
+    protected void pass(String request) {
+        if (next != null) {
+            next.handle(request);
+        }
+    }
+}
+
+class AuthHandler extends Handler {
+    public void handle(String request) {
+        if (!request.contains("token")) {
+            System.out.println("未登录，拦截");
+            return;
+        }
+        System.out.println("认证通过");
+        pass(request);
+    }
+}
+
+class LogHandler extends Handler {
+    public void handle(String request) {
+        System.out.println("记录日志：" + request);
+        pass(request);
+    }
+}</code></pre>
+<p>用：</p>
+<pre class="language-java"><code>Handler chain = new AuthHandler();
+chain.setNext(new LogHandler());
+chain.handle("GET /api with token");</code></pre>
+<p>场景：过滤器链、审批流、参数校验链。</p>
+<hr>
+<h2 id="5-命令模式">5. 命令模式</h2>
+<p><strong>把「操作」封装成对象，可排队、可撤销。</strong></p>
+<pre class="language-java"><code>interface Command {
+    void execute();
+    void undo();
+}
+
+class Light {
+    void on() { System.out.println("开灯"); }
+    void off() { System.out.println("关灯"); }
+}
+
+class LightOnCommand implements Command {
+    private final Light light;
+    public LightOnCommand(Light light) { this.light = light; }
+    public void execute() { light.on(); }
+    public void undo() { light.off(); }
+}</code></pre>
+<p>配合「命令历史」实现撤销：</p>
+<pre class="language-java"><code>Deque&lt;Command&gt; history = new ArrayDeque&lt;&gt;();
+Command cmd = new LightOnCommand(new Light());
+cmd.execute();
+history.push(cmd);
+
+// 撤销
+history.pop().undo();</code></pre>
+<p>场景：撤销重做、任务队列、宏命令。</p>
+<hr>
+<h2 id="6-状态模式">6. 状态模式</h2>
+<p><strong>对象状态变化时，行为跟着变。</strong></p>
+<pre class="language-java"><code>interface State {
+    void next(Task task);
+    String name();
+}
+
+class Pending implements State {
+    public void next(Task task) { task.setState(new Running()); }
+    public String name() { return "待处理"; }
+}
+
+class Running implements State {
+    public void next(Task task) { task.setState(new Done()); }
+    public String name() { return "进行中"; }
+}
+
+class Done implements State {
+    public void next(Task task) { System.out.println("已完成，不能再推进"); }
+    public String name() { return "已完成"; }
+}
+
+class Task {
+    private State state = new Pending();
+    public void setState(State s) { this.state = s; }
+    public void next() { state.next(this); }
+    public String name() { return state.name(); }
+}</code></pre>
+<p>好处：把一堆 <code>if (status == ...)</code> 拆成类，状态转换清晰。</p>
+<hr>
+<h2 id="7-组合实战订单处理">7. 组合实战：订单处理</h2>
+<p>一个订单流程用到多个模式：</p>
+<pre class="language-java"><code>// 策略：折扣
+DiscountStrategy discount = new PercentDiscount(0.9);
+
+// 责任链：校验
+Handler chain = new StockHandler();
+chain.setNext(new BalanceHandler()).setNext(new RiskHandler());
+
+// 观察者：通知
+EventBus bus = new EventBus();
+bus.add(e -&gt; System.out.println("发短信：" + e));
+
+// 模板方法：支付流程
+abstract class Payment {
+    public final void pay(double amount) {
+        log("开始支付 " + amount);
+        doPay(amount);
+        log("支付完成");
+    }
+    protected abstract void doPay(double amount);
+    protected void log(String m) { System.out.println(m); }
+}</code></pre>
+<p>要点：模式不是孤立的，真实项目里往往组合使用。</p>
+<hr>
+<h2 id="8-什么时候不该用模式">8. 什么时候不该用模式</h2>
+<table><thead><tr><th>情况</th><th>建议</th></tr></thead><tbody><tr><td>只有一个实现、不会变</td><td>直接写，别抽接口</td></tr><tr><td>代码量很小</td><td>模式会显得更绕</td></tr><tr><td>需求还不清楚</td><td>先写能跑的，再重构</td></tr><tr><td>为了「炫技」</td><td>不要</td></tr><tr><td>团队不熟悉</td><td>沟通成本高</td></tr></tbody></table>
+<p>判断标准：<strong>加模式的收益（可扩展、可读）是否大于成本（抽象层数）。</strong></p>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>模式</th><th>一句话</th></tr></thead><tbody><tr><td>策略</td><td>算法可替换</td></tr><tr><td>观察者</td><td>状态变化通知多方</td></tr><tr><td>模板方法</td><td>父类定流程，子类填细节</td></tr><tr><td>责任链</td><td>请求沿链传递</td></tr><tr><td>命令</td><td>操作封装成对象</td></tr><tr><td>状态</td><td>状态决定行为</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用策略模式实现「三种排序算法」切换；</li><li>用观察者实现「温度超过阈值通知界面和日志」；</li><li>用模板方法写一个「导入 CSV / Excel」的公共流程；</li><li>用责任链实现「登录 → 权限 → 日志」三层过滤。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

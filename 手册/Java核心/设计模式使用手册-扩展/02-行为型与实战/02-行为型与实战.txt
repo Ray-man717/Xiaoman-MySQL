@@ -1,0 +1,332 @@
+﻿设计模式使用手册（扩展 · 卷二：行为型模式与实战）
+============================================================
+
+  行为型模式管「对象之间怎么协作」：算法怎么换、状态怎么变、事件怎么通知。
+  这一卷讲 7 个最常用的，最后看一个组合使用的小例子。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. 策略模式
+  2. 观察者模式
+  3. 模板方法
+  4. 责任链
+  5. 命令模式
+  6. 状态模式
+  7. 组合实战：订单处理
+  8. 什么时候不该用模式
+  9. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. 策略模式
+------------------------------------------------------------
+
+把「算法」抽成接口，运行时切换。
+
+    interface DiscountStrategy {
+        double apply(double price);
+    }
+    
+    class NoDiscount implements DiscountStrategy {
+        public double apply(double price) { return price; }
+    }
+    
+    class PercentDiscount implements DiscountStrategy {
+        private final double rate;
+        public PercentDiscount(double rate) { this.rate = rate; }
+        public double apply(double price) { return price * rate; }
+    }
+    
+    class Order {
+        private DiscountStrategy strategy = new NoDiscount();
+    
+        public void setStrategy(DiscountStrategy s) { this.strategy = s; }
+    
+        public double total(double price) {
+            return strategy.apply(price);
+        }
+    }
+
+用：
+
+    Order order = new Order();
+    order.setStrategy(new PercentDiscount(0.9));   // 九折
+    System.out.println(order.total(100));          // 90
+
+好处：加新折扣只加类，不改 Order。
+
+场景：优惠计算、排序算法、支付方式、压缩算法。
+
+------------------------------------------------------------------------
+
+2. 观察者模式
+------------------------------------------------------------
+
+一个对象变化，通知所有关注它的对象。
+
+    interface Listener {
+        void onEvent(String event);
+    }
+    
+    class EventBus {
+        private final List<Listener> listeners = new CopyOnWriteArrayList<>();
+    
+        public void add(Listener l) { listeners.add(l); }
+        public void remove(Listener l) { listeners.remove(l); }
+    
+        public void fire(String event) {
+            for (Listener l : listeners) {
+                l.onEvent(event);
+            }
+        }
+    }
+
+用：
+
+    EventBus bus = new EventBus();
+    bus.add(e -> System.out.println("界面收到：" + e));
+    bus.add(e -> System.out.println("日志收到：" + e));
+    
+    bus.fire("温度过高");
+
+JDK 例子：EventListener、PropertyChangeListener、Observable。
+
+变体：发布订阅（加 topic 区分）、事件总线。
+
+------------------------------------------------------------------------
+
+3. 模板方法
+------------------------------------------------------------
+
+父类定流程，子类填细节。
+
+    abstract class ImportTask {
+    
+        public final void run(String file) {
+            check(file);
+            read(file);
+            parse();
+            save();
+            log("完成");
+        }
+    
+        protected abstract void read(String file);
+        protected abstract void parse();
+        protected abstract void save();
+    
+        protected void check(String file) {
+            if (file == null || file.isEmpty()) {
+                throw new IllegalArgumentException("文件名不能为空");
+            }
+        }
+    
+        protected void log(String msg) {
+            System.out.println(msg);
+        }
+    }
+    
+    class CsvImport extends ImportTask {
+        protected void read(String file) { System.out.println("读 CSV " + file); }
+        protected void parse() { System.out.println("解析 CSV"); }
+        protected void save() { System.out.println("存 CSV 数据"); }
+    }
+
+run 用 final 固定流程，子类只能改步骤实现。
+
+JDK 例子：AbstractList、InputStream.read()、HttpServlet.service()。
+
+------------------------------------------------------------------------
+
+4. 责任链
+------------------------------------------------------------
+
+请求沿着链传递，谁处理谁停。
+
+    abstract class Handler {
+        protected Handler next;
+    
+        public Handler setNext(Handler next) {
+            this.next = next;
+            return next;
+        }
+    
+        public abstract void handle(String request);
+    
+        protected void pass(String request) {
+            if (next != null) {
+                next.handle(request);
+            }
+        }
+    }
+    
+    class AuthHandler extends Handler {
+        public void handle(String request) {
+            if (!request.contains("token")) {
+                System.out.println("未登录，拦截");
+                return;
+            }
+            System.out.println("认证通过");
+            pass(request);
+        }
+    }
+    
+    class LogHandler extends Handler {
+        public void handle(String request) {
+            System.out.println("记录日志：" + request);
+            pass(request);
+        }
+    }
+
+用：
+
+    Handler chain = new AuthHandler();
+    chain.setNext(new LogHandler());
+    chain.handle("GET /api with token");
+
+场景：过滤器链、审批流、参数校验链。
+
+------------------------------------------------------------------------
+
+5. 命令模式
+------------------------------------------------------------
+
+把「操作」封装成对象，可排队、可撤销。
+
+    interface Command {
+        void execute();
+        void undo();
+    }
+    
+    class Light {
+        void on() { System.out.println("开灯"); }
+        void off() { System.out.println("关灯"); }
+    }
+    
+    class LightOnCommand implements Command {
+        private final Light light;
+        public LightOnCommand(Light light) { this.light = light; }
+        public void execute() { light.on(); }
+        public void undo() { light.off(); }
+    }
+
+配合「命令历史」实现撤销：
+
+    Deque<Command> history = new ArrayDeque<>();
+    Command cmd = new LightOnCommand(new Light());
+    cmd.execute();
+    history.push(cmd);
+    
+    // 撤销
+    history.pop().undo();
+
+场景：撤销重做、任务队列、宏命令。
+
+------------------------------------------------------------------------
+
+6. 状态模式
+------------------------------------------------------------
+
+对象状态变化时，行为跟着变。
+
+    interface State {
+        void next(Task task);
+        String name();
+    }
+    
+    class Pending implements State {
+        public void next(Task task) { task.setState(new Running()); }
+        public String name() { return "待处理"; }
+    }
+    
+    class Running implements State {
+        public void next(Task task) { task.setState(new Done()); }
+        public String name() { return "进行中"; }
+    }
+    
+    class Done implements State {
+        public void next(Task task) { System.out.println("已完成，不能再推进"); }
+        public String name() { return "已完成"; }
+    }
+    
+    class Task {
+        private State state = new Pending();
+        public void setState(State s) { this.state = s; }
+        public void next() { state.next(this); }
+        public String name() { return state.name(); }
+    }
+
+好处：把一堆 if (status == ...) 拆成类，状态转换清晰。
+
+------------------------------------------------------------------------
+
+7. 组合实战：订单处理
+------------------------------------------------------------
+
+一个订单流程用到多个模式：
+
+    // 策略：折扣
+    DiscountStrategy discount = new PercentDiscount(0.9);
+    
+    // 责任链：校验
+    Handler chain = new StockHandler();
+    chain.setNext(new BalanceHandler()).setNext(new RiskHandler());
+    
+    // 观察者：通知
+    EventBus bus = new EventBus();
+    bus.add(e -> System.out.println("发短信：" + e));
+    
+    // 模板方法：支付流程
+    abstract class Payment {
+        public final void pay(double amount) {
+            log("开始支付 " + amount);
+            doPay(amount);
+            log("支付完成");
+        }
+        protected abstract void doPay(double amount);
+        protected void log(String m) { System.out.println(m); }
+    }
+
+要点：模式不是孤立的，真实项目里往往组合使用。
+
+------------------------------------------------------------------------
+
+8. 什么时候不该用模式
+------------------------------------------------------------
+
+  情况  |  建议
+  只有一个实现、不会变  |  直接写，别抽接口
+  代码量很小  |  模式会显得更绕
+  需求还不清楚  |  先写能跑的，再重构
+  为了「炫技」  |  不要
+  团队不熟悉  |  沟通成本高
+
+判断标准：加模式的收益（可扩展、可读）是否大于成本（抽象层数）。
+
+------------------------------------------------------------------------
+
+9. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  模式  |  一句话
+  策略  |  算法可替换
+  观察者  |  状态变化通知多方
+  模板方法  |  父类定流程，子类填细节
+  责任链  |  请求沿链传递
+  命令  |  操作封装成对象
+  状态  |  状态决定行为
+
+练习
+········································
+
+  1. 用策略模式实现「三种排序算法」切换；
+  2. 用观察者实现「温度超过阈值通知界面和日志」；
+  3. 用模板方法写一个「导入 CSV / Excel」的公共流程；
+  4. 用责任链实现「登录 → 权限 → 日志」三层过滤。
+
+------------------------------------------------------------------------
