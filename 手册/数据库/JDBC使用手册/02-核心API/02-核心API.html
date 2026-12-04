@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JDBC 使用手册（卷二：核心 API）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="jdbc-使用手册卷二核心-api">JDBC 使用手册（卷二：核心 API）</h1>
+<blockquote><p>这一卷把 JDBC 的日常操作讲全：查询、增删改、批量、事务、元数据、分页。每一段都是可以直接抄进项目的写法。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-statement-与-sql-注入">Statement 与 SQL 注入</a></li><li><a href="#2-preparedstatement-详解">PreparedStatement 详解</a></li><li><a href="#3-resultset-读取数据">ResultSet 读取数据</a></li><li><a href="#4-增删改">增删改</a></li><li><a href="#5-获取自增主键">获取自增主键</a></li><li><a href="#6-批量操作">批量操作</a></li><li><a href="#7-事务">事务</a></li><li><a href="#8-元数据">元数据</a></li><li><a href="#9-分页查询">分页查询</a></li><li><a href="#10-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-statement-与-sql-注入">1. Statement 与 SQL 注入</h2>
+<h3 id="11-statement-的用法">1.1 Statement 的用法</h3>
+<pre class="language-java"><code>Statement st = con.createStatement();
+ResultSet rs = st.executeQuery("SELECT * FROM device_record");
+int rows = st.executeUpdate("UPDATE device_record SET temp = 0");</code></pre>
+<p><code>Statement</code> 适合「SQL 里没有参数」的场景，比如固定查询、建表。</p>
+<h3 id="12-为什么不能用-statement-拼参数">1.2 为什么不能用 Statement 拼参数</h3>
+<pre class="language-java"><code>String device = "sensor-01' OR '1'='1";
+String sql = "SELECT * FROM device_record WHERE device = '" + device + "'";
+// 实际执行：SELECT * FROM device_record WHERE device = 'sensor-01' OR '1'='1'
+// 结果：整张表都被查出来了</code></pre>
+<p>这就是 <strong>SQL 注入</strong>：用户输入被当成 SQL 的一部分。</p>
+<p>更危险的是删除：</p>
+<pre class="language-java"><code>String id = "1 OR 1=1";
+String sql = "DELETE FROM device_record WHERE id = " + id;
+// 结果：整张表被删光</code></pre>
+<h3 id="13-对比">1.3 对比</h3>
+<table><thead><tr><th></th><th>Statement</th><th>PreparedStatement</th></tr></thead><tbody><tr><td>参数</td><td>字符串拼接</td><td><code>?</code> 占位符 + <code>setXxx</code></td></tr><tr><td>注入风险</td><td>有</td><td>无</td></tr><tr><td>性能</td><td>每次解析 SQL</td><td>预编译可复用</td></tr><tr><td>推荐</td><td>无参数时可用</td><td>默认用它</td></tr></tbody></table>
+<p><strong>结论：只要 SQL 里有参数，就必须用 <code>PreparedStatement</code>。</strong></p>
+<hr>
+<h2 id="2-preparedstatement-详解">2. PreparedStatement 详解</h2>
+<h3 id="21-基本用法">2.1 基本用法</h3>
+<pre class="language-java"><code>String sql = "SELECT id, device, temp FROM device_record WHERE device = ? AND temp &gt; ?";
+try (PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setString(1, "sensor-01");   // 第 1 个 ?
+    ps.setDouble(2, 20.0);          // 第 2 个 ?
+    try (ResultSet rs = ps.executeQuery()) {
+        while (rs.next()) {
+            // ...
+        }
+    }
+}</code></pre>
+<p>占位符按顺序编号，从 1 开始。</p>
+<h3 id="22-常用-set-方法">2.2 常用 set 方法</h3>
+<table><thead><tr><th>方法</th><th>对应类型</th></tr></thead><tbody><tr><td><code>setInt(i, v)</code></td><td><code>INT</code></td></tr><tr><td><code>setLong(i, v)</code></td><td><code>BIGINT</code></td></tr><tr><td><code>setDouble(i, v)</code></td><td><code>DOUBLE</code></td></tr><tr><td><code>setString(i, v)</code></td><td><code>VARCHAR</code> / <code>CHAR</code></td></tr><tr><td><code>setBoolean(i, v)</code></td><td><code>BIT</code> / <code>BOOLEAN</code></td></tr><tr><td><code>setTimestamp(i, v)</code></td><td><code>DATETIME</code></td></tr><tr><td><code>setDate(i, v)</code></td><td><code>DATE</code></td></tr><tr><td><code>setObject(i, v)</code></td><td>任意类型（自动判断）</td></tr><tr><td><code>setNull(i, Types.xxx)</code></td><td>显式设置 NULL</td></tr></tbody></table>
+<pre class="language-java"><code>ps.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
+ps.setObject(2, null);
+ps.setNull(3, Types.VARCHAR);</code></pre>
+<h3 id="23-sql-语句怎么写">2.3 SQL 语句怎么写</h3>
+<pre class="language-java"><code>// 查询
+"SELECT * FROM device_record WHERE id = ?"
+
+// 插入
+"INSERT INTO device_record (device, temp) VALUES (?, ?)"
+
+// 更新
+"UPDATE device_record SET temp = ? WHERE id = ?"
+
+// 删除
+"DELETE FROM device_record WHERE id = ?"
+
+// LIKE 模糊查询（注意 % 拼在参数值里，不是 SQL 里）
+"SELECT * FROM device_record WHERE device LIKE ?"
+ps.setString(1, "%sensor%");</code></pre>
+<p><strong>注意</strong>：表名、列名不能用 <code>?</code>，只能拼接（但要确保是代码里的常量，不是用户输入）。</p>
+<hr>
+<h2 id="3-resultset-读取数据">3. ResultSet 读取数据</h2>
+<h3 id="31-遍历">3.1 遍历</h3>
+<pre class="language-java"><code>try (ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) {
+        int id = rs.getInt("id");
+        String device = rs.getString("device");
+        double temp = rs.getDouble("temp");
+        Timestamp time = rs.getTimestamp("created_at");
+        System.out.println(id + " " + device + " " + temp + " " + time);
+    }
+}</code></pre>
+<p><code>rs.next()</code> 的作用：</p>
+<ul><li>第一次调用：游标移到第一行，返回 true；</li><li>继续调用：移到下一行；</li><li>没有更多行：返回 false。</li></ul>
+<h3 id="32-按列名还是按下标">3.2 按列名还是按下标</h3>
+<table><thead><tr><th>写法</th><th>优点</th><th>缺点</th></tr></thead><tbody><tr><td><code>rs.getString("device")</code></td><td>可读性好，改列顺序不受影响</td><td>稍慢（要查列名）</td></tr><tr><td><code>rs.getString(2)</code></td><td>快</td><td>列顺序变了就错</td></tr></tbody></table>
+<p><strong>推荐按列名</strong>，除非是超大结果集追求性能。</p>
+<h3 id="33-取值时的坑">3.3 取值时的坑</h3>
+<table><thead><tr><th>坑</th><th>说明</th><th>处理</th></tr></thead><tbody><tr><td>列不存在</td><td>抛 <code>SQLException</code></td><td>列名写错，先 <code>SELECT</code> 确认</td></tr><tr><td>值为 NULL</td><td><code>getInt</code> 返回 0，<code>getString</code> 返回 null</td><td>用 <code>rs.wasNull()</code> 判断</td></tr><tr><td>类型不匹配</td><td><code>getInt</code> 取字符串会尝试转换</td><td>用 <code>getObject</code> 更灵活</td></tr><tr><td>重复列名</td><td>JOIN 后两列同名</td><td>用别名 <code>AS</code></td></tr></tbody></table>
+<p>判断 NULL：</p>
+<pre class="language-java"><code>int temp = rs.getInt("temp");
+if (rs.wasNull()) {
+    // 这一列是 NULL，不是 0
+}</code></pre>
+<h3 id="34-只查一次结果">3.4 只查一次结果</h3>
+<pre class="language-java"><code>if (rs.next()) {
+    // 只取第一行
+    String device = rs.getString("device");
+}</code></pre>
+<p>统计类查询（<code>COUNT</code>、<code>MAX</code>）用这个写法。</p>
+<hr>
+<h2 id="4-增删改">4. 增删改</h2>
+<h3 id="41-insert">4.1 INSERT</h3>
+<pre class="language-java"><code>String sql = "INSERT INTO device_record (device, temp) VALUES (?, ?)";
+try (Connection con = DbConfig.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setString(1, "sensor-01");
+    ps.setDouble(2, 26.4);
+    int rows = ps.executeUpdate();      // 影响行数
+    System.out.println("插入 " + rows + " 行");
+}</code></pre>
+<h3 id="42-update">4.2 UPDATE</h3>
+<pre class="language-java"><code>String sql = "UPDATE device_record SET temp = ? WHERE id = ?";
+try (PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setDouble(1, 30.0);
+    ps.setInt(2, 1);
+    int rows = ps.executeUpdate();
+    if (rows == 0) {
+        System.out.println("没有这条记录");
+    }
+}</code></pre>
+<h3 id="43-delete">4.3 DELETE</h3>
+<pre class="language-java"><code>String sql = "DELETE FROM device_record WHERE id = ?";
+try (PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setInt(1, 1);
+    ps.executeUpdate();
+}</code></pre>
+<h3 id="44-三个-execute-方法">4.4 三个 execute 方法</h3>
+<table><thead><tr><th>方法</th><th>用途</th><th>返回</th></tr></thead><tbody><tr><td><code>executeQuery()</code></td><td>查询（SELECT）</td><td><code>ResultSet</code></td></tr><tr><td><code>executeUpdate()</code></td><td>增删改（INSERT/UPDATE/DELETE）</td><td>影响行数 int</td></tr><tr><td><code>execute()</code></td><td>不确定时</td><td>boolean（有结果集返回 true）</td></tr></tbody></table>
+<hr>
+<h2 id="5-获取自增主键">5. 获取自增主键</h2>
+<p>插入后想拿到新生成的 id：</p>
+<pre class="language-java"><code>String sql = "INSERT INTO device_record (device, temp) VALUES (?, ?)";
+try (Connection con = DbConfig.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+    ps.setString(1, "sensor-02");
+    ps.setDouble(2, 27.1);
+    ps.executeUpdate();
+
+    try (ResultSet keys = ps.getGeneratedKeys()) {
+        if (keys.next()) {
+            int id = keys.getInt(1);
+            System.out.println("新记录 id = " + id);
+        }
+    }
+}</code></pre>
+<p>要点：<code>prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)</code> 第二参数不能漏。</p>
+<hr>
+<h2 id="6-批量操作">6. 批量操作</h2>
+<p>逐条插入 1000 条很慢，用批量：</p>
+<pre class="language-java"><code>String sql = "INSERT INTO device_record (device, temp) VALUES (?, ?)";
+try (Connection con = DbConfig.getConnection();
+     PreparedStatement ps = con.prepareStatement(sql)) {
+
+    for (int i = 0; i &lt; 1000; i++) {
+        ps.setString(1, "sensor-" + i);
+        ps.setDouble(2, 20 + Math.random() * 10);
+        ps.addBatch();                  // 加入批次
+
+        if (i % 100 == 0) {
+            ps.executeBatch();          // 每 100 条执行一次
+        }
+    }
+    ps.executeBatch();                  // 处理剩下的
+}</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td><code>addBatch()</code></td><td>把当前参数加入批次</td></tr><tr><td><code>executeBatch()</code></td><td>执行所有批次，返回每条的影响行数</td></tr><tr><td><code>clearBatch()</code></td><td>清空批次</td></tr><tr><td>分批大小</td><td>100–1000 条，太大内存高</td></tr><tr><td>MySQL 加速</td><td>URL 加 <code>rewriteBatchedStatements=true</code>，快很多</td></tr></tbody></table>
+<p>批量更新/删除同理。</p>
+<hr>
+<h2 id="7-事务">7. 事务</h2>
+<h3 id="71-什么是事务">7.1 什么是事务</h3>
+<p>一组操作「要么全部成功，要么全部失败」。典型场景：转账（扣钱 + 加钱）、批量入库。</p>
+<h3 id="72-jdbc-事务写法">7.2 JDBC 事务写法</h3>
+<pre class="language-java"><code>Connection con = null;
+try {
+    con = DbConfig.getConnection();
+    con.setAutoCommit(false);          // 1. 关闭自动提交，开启事务
+
+    // 2. 一组操作
+    updateBalance(con, 1, -100);
+    updateBalance(con, 2, +100);
+
+    con.commit();                      // 3. 全部成功，提交
+} catch (Exception e) {
+    if (con != null) {
+        try {
+            con.rollback();            // 4. 出错，回滚
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+        }
+    }
+    throw new RuntimeException(e);
+} finally {
+    if (con != null) {
+        try {
+            con.setAutoCommit(true);   // 恢复默认
+            con.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+}</code></pre>
+<p>三个关键点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>同一连接</td><td>事务必须用同一个 <code>Connection</code>，不能每个方法各开一个</td></tr><tr><td><code>setAutoCommit(false)</code></td><td>手动控制提交</td></tr><tr><td><code>commit</code> / <code>rollback</code></td><td>成功提交，异常回滚</td></tr></tbody></table>
+<h3 id="73-事务模板可复用">7.3 事务模板（可复用）</h3>
+<pre class="language-java"><code>public static void inTransaction(Connection con, Runnable action) throws SQLException {
+    boolean oldAutoCommit = con.getAutoCommit();
+    con.setAutoCommit(false);
+    try {
+        action.run();
+        con.commit();
+    } catch (Exception e) {
+        con.rollback();
+        throw e;
+    } finally {
+        con.setAutoCommit(oldAutoCommit);
+    }
+}</code></pre>
+<h3 id="74-隔离级别">7.4 隔离级别</h3>
+<pre class="language-java"><code>con.setTransactionIsolation(Connection.TRANSACTION_READ_COMMITTED);</code></pre>
+<table><thead><tr><th>级别</th><th>脏读</th><th>不可重复读</th><th>幻读</th></tr></thead><tbody><tr><td><code>READ_UNCOMMITTED</code></td><td>可能</td><td>可能</td><td>可能</td></tr><tr><td><code>READ_COMMITTED</code></td><td>不会</td><td>可能</td><td>可能</td></tr><tr><td><code>REPEATABLE_READ</code>（MySQL 默认）</td><td>不会</td><td>不会</td><td>可能</td></tr><tr><td><code>SERIALIZABLE</code></td><td>不会</td><td>不会</td><td>不会</td></tr></tbody></table>
+<p>一般用默认级别，遇到具体问题时再调整。</p>
+<h3 id="75-保存点">7.5 保存点</h3>
+<pre class="language-java"><code>Savepoint sp = con.setSavepoint("sp1");
+// ... 可能失败的操作
+con.rollback(sp);        // 只回滚到保存点
+con.commit();</code></pre>
+<hr>
+<h2 id="8-元数据">8. 元数据</h2>
+<h3 id="81-resultsetmetadata结果集的列信息">8.1 ResultSetMetaData：结果集的列信息</h3>
+<pre class="language-java"><code>try (ResultSet rs = ps.executeQuery()) {
+    ResultSetMetaData md = rs.getMetaData();
+    int count = md.getColumnCount();
+    for (int i = 1; i &lt;= count; i++) {
+        System.out.println(md.getColumnLabel(i) + " : " + md.getColumnTypeName(i));
+    }
+}</code></pre>
+<p>用途：把查询结果动态转成表格（不知道列名时）。</p>
+<h3 id="82-databasemetadata数据库本身的信息">8.2 DatabaseMetaData：数据库本身的信息</h3>
+<pre class="language-java"><code>DatabaseMetaData db = con.getMetaData();
+System.out.println(db.getDatabaseProductName());    // MySQL
+System.out.println(db.getDatabaseProductVersion()); // 8.0.33
+System.out.println(db.getDriverName());
+System.out.println(db.getURL());</code></pre>
+<p>用途：打印环境信息、判断数据库类型。</p>
+<hr>
+<h2 id="9-分页查询">9. 分页查询</h2>
+<h3 id="91-mysql-的-limit">9.1 MySQL 的 LIMIT</h3>
+<pre class="language-java"><code>String sql = "SELECT * FROM device_record ORDER BY id DESC LIMIT ? OFFSET ?";
+try (PreparedStatement ps = con.prepareStatement(sql)) {
+    ps.setInt(1, pageSize);              // 每页多少条
+    ps.setInt(2, (page - 1) * pageSize); // 跳过多少条
+    // ...
+}</code></pre>
+<h3 id="92-先查总数">9.2 先查总数</h3>
+<pre class="language-java"><code>String countSql = "SELECT COUNT(*) FROM device_record";
+int total;
+try (PreparedStatement ps = con.prepareStatement(countSql);
+     ResultSet rs = ps.executeQuery()) {
+    rs.next();
+    total = rs.getInt(1);
+}
+int totalPages = (total + pageSize - 1) / pageSize;</code></pre>
+<h3 id="93-深分页的坑">9.3 深分页的坑</h3>
+<p><code>OFFSET 100000</code> 会先扫过前 10 万行再丢弃，很慢。大数据量用游标：</p>
+<pre class="language-java"><code>String sql = "SELECT * FROM device_record WHERE id &gt; ? ORDER BY id LIMIT ?";</code></pre>
+<p>用「上一页最后一个 id」作为条件，避免 OFFSET。</p>
+<hr>
+<h2 id="10-本卷小结与练习">10. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>Statement</td><td>有参数就换 PreparedStatement</td></tr><tr><td>占位符</td><td><code>?</code> 从 1 开始，<code>setXxx</code> 按顺序</td></tr><tr><td>查询</td><td><code>executeQuery</code> 返回 ResultSet，<code>next()</code> 遍历</td></tr><tr><td>NULL</td><td>用 <code>wasNull()</code> 判断，不要拿 0 当 NULL</td></tr><tr><td>增删改</td><td><code>executeUpdate</code> 返回影响行数</td></tr><tr><td>主键</td><td><code>RETURN_GENERATED_KEYS</code> + <code>getGeneratedKeys</code></td></tr><tr><td>批量</td><td><code>addBatch</code> + <code>executeBatch</code>，配合 <code>rewriteBatchedStatements</code></td></tr><tr><td>事务</td><td>同一连接、<code>setAutoCommit(false)</code>、commit/rollback</td></tr><tr><td>分页</td><td><code>LIMIT ? OFFSET ?</code>，深分页用游标</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>给 <code>device_record</code> 写一个完整的增删改查（四个方法）；</li><li>插入一条后打印自增 id；</li><li>用批量插入 1000 条，比较开/不开 <code>rewriteBatchedStatements</code> 的耗时；</li><li>写一个事务：插入一条记录 + 更新另一条，故意让第二步失败，验证回滚。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

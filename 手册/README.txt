@@ -16,6 +16,7 @@
   要存一组数据、按键查找、去重  |  集合类使用手册（Java核心/集合类使用手册/README.html）
   想给程序做个窗口界面  |  Swing 使用手册（界面开发/Swing使用手册/README.html） 或 JavaFX 使用手册（界面开发/JavaFX使用手册/README.html）
   想让程序存数据、查数据  |  SQL 查询手册（数据库/SQL查询手册/SQL查询手册.html）
+  想用 Java 连数据库、增删改查  |  JDBC 使用手册（数据库/JDBC使用手册/README.html）
   想做网页、写前端  |  HTML（前端/HTML使用手册/HTML使用手册.html） / CSS（前端/CSS使用手册/CSS使用手册.html） / JavaScript（前端/JavaScript使用手册/JavaScript使用手册.html） / TypeScript（前端/TypeScript使用手册/TypeScript使用手册.html）
   想让两台电脑互相传数据  |  网络通信使用手册（网络与接口/网络通信使用手册/网络通信使用手册.html）
   想调用网站接口  |  HTTP 请求详解（网络与接口/HTTP请求使用手册/README.html）
@@ -60,6 +61,7 @@
   Swing  |  用 JDK 自带工具做桌面窗口  |  ★★☆  |  想做出界面
   JavaFX  |  更好看的桌面界面，支持 CSS  |  ★★☆  |  想要好看
   SQL 查询  |  数据库查询语句大全  |  ★★☆  |  需要存数据
+  JDBC  |  连接、CRUD、事务、连接池  |  ★★☆  |  Java 连数据库时
   网络通信  |  TCP / UDP / HTTP 基础  |  ★★★  |  设备联网
   HTTP 请求详解  |  HTTP 客户端 + 服务端  |  ★★★  |  对接平台接口
   多线程  |  线程、锁、线程池、并发  |  ★★★  |  程序要同时干多件事

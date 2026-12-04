@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JDBC 使用手册（卷三：进阶与实战）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="jdbc-使用手册卷三进阶与实战">JDBC 使用手册（卷三：进阶与实战）</h1>
+<blockquote><p>这一卷解决「能用」之后的问题：连接池、异常、性能、大对象、常见坑，最后给出一个完整可用的 DAO 层写法。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-连接池">连接池</a></li><li><a href="#2-异常处理">异常处理</a></li><li><a href="#3-性能优化">性能优化</a></li><li><a href="#4-大对象与流式查询">大对象与流式查询</a></li><li><a href="#5-常见坑">常见坑</a></li><li><a href="#6-实战完整的-dao-层">实战：完整的 DAO 层</a></li><li><a href="#7-速查表">速查表</a></li><li><a href="#8-附代码与注释对照表">附：代码与注释对照表</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-连接池">1. 连接池</h2>
+<h3 id="11-为什么需要连接池">1.1 为什么需要连接池</h3>
+<p>每次 <code>DriverManager.getConnection</code> 都要：建立 TCP → 认证 → 初始化会话，耗时几十毫秒。高并发下每次都建连，程序会卡在「连接数据库」上。</p>
+<p>连接池提前建好一批连接，用的时候借，用完还：</p>
+<pre class="language-text"><code>程序 ──借──▶ 连接池（5 个空闲连接） ──▶ MySQL
+     ◀──还──</code></pre>
+<h3 id="12-hikaricp推荐">1.2 HikariCP（推荐）</h3>
+<p>依赖：</p>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.zaxxer&lt;/groupId&gt;
+    &lt;artifactId&gt;HikariCP&lt;/artifactId&gt;
+    &lt;version&gt;5.1.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>配置：</p>
+<pre class="language-java"><code>import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+HikariConfig cfg = new HikariConfig();
+cfg.setJdbcUrl("jdbc:mysql://127.0.0.1:3306/demo?useSSL=false&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai");
+cfg.setUsername("root");
+cfg.setPassword("123456");
+cfg.setMaximumPoolSize(10);           // 最大连接数
+cfg.setMinimumIdle(2);                // 最小空闲
+cfg.setConnectionTimeout(3000);       // 借连接超时（毫秒）
+cfg.setIdleTimeout(600000);           // 空闲多久回收（10 分钟）
+cfg.setMaxLifetime(1800000);          // 连接最长寿命（30 分钟）
+
+HikariDataSource ds = new HikariDataSource(cfg);
+
+try (Connection con = ds.getConnection()) {
+    // 用法和以前一样
+}</code></pre>
+<table><thead><tr><th>参数</th><th>建议</th><th>说明</th></tr></thead><tbody><tr><td><code>maximumPoolSize</code></td><td>10–20</td><td>不是越大越好，数据库也有上限</td></tr><tr><td><code>minimumIdle</code></td><td>2–5</td><td>保持少量常驻连接</td></tr><tr><td><code>connectionTimeout</code></td><td>3000ms</td><td>拿不到连接就报错，别无限等</td></tr><tr><td><code>maxLifetime</code></td><td>比数据库 <code>wait_timeout</code> 短</td><td>避免用被服务端断开的连接</td></tr></tbody></table>
+<h3 id="13-druid国内常用">1.3 Druid（国内常用）</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.alibaba&lt;/groupId&gt;
+    &lt;artifactId&gt;druid&lt;/artifactId&gt;
+    &lt;version&gt;1.2.20&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<pre class="language-java"><code>DruidDataSource ds = new DruidDataSource();
+ds.setUrl(url);
+ds.setUsername(user);
+ds.setPassword(password);
+ds.setInitialSize(2);
+ds.setMinIdle(2);
+ds.setMaxActive(10);
+ds.setMaxWait(3000);</code></pre>
+<h3 id="14-手写一个简易池理解原理">1.4 手写一个简易池（理解原理）</h3>
+<pre class="language-java"><code>public class SimplePool {
+    private final BlockingQueue&lt;Connection&gt; pool = new ArrayBlockingQueue&lt;&gt;(10);
+    private final String url, user, password;
+
+    public SimplePool(String url, String user, String password) throws SQLException {
+        this.url = url;
+        this.user = user;
+        this.password = password;
+        for (int i = 0; i &lt; 10; i++) {
+            pool.offer(create());
+        }
+    }
+
+    private Connection create() throws SQLException {
+        return DriverManager.getConnection(url, user, password);
+    }
+
+    public Connection borrow() throws InterruptedException {
+        return pool.take();
+    }
+
+    public void giveBack(Connection con) {
+        if (con != null) {
+            pool.offer(con);
+        }
+    }
+
+    public void close() {
+        for (Connection con : pool) {
+            try {
+                con.close();
+            } catch (SQLException ignored) {
+            }
+        }
+        pool.clear();
+    }
+}</code></pre>
+<p>注意：这只是教学版，<strong>没有健康检查、没有超时、连接失效不会重建</strong>。正式项目用 HikariCP。</p>
+<h3 id="15-自己管理-vs-连接池">1.5 自己管理 vs 连接池</h3>
+<table><thead><tr><th>场景</th><th>用什么</th></tr></thead><tbody><tr><td>写个小工具、练手</td><td><code>DriverManager</code></td></tr><tr><td>桌面程序、后台服务</td><td>HikariCP</td></tr><tr><td>需要监控 SQL</td><td>Druid（自带监控面板）</td></tr></tbody></table>
+<hr>
+<h2 id="2-异常处理">2. 异常处理</h2>
+<h3 id="21-sqlexception-的结构">2.1 SQLException 的结构</h3>
+<pre class="language-java"><code>try {
+    // ...
+} catch (SQLException e) {
+    System.out.println("错误码：" + e.getErrorCode());
+    System.out.println("SQL 状态：" + e.getSQLState());
+    System.out.println("信息：" + e.getMessage());
+}</code></pre>
+<table><thead><tr><th>字段</th><th>含义</th><th>例子</th></tr></thead><tbody><tr><td><code>getErrorCode()</code></td><td>数据库错误码</td><td><code>1062</code> 主键重复</td></tr><tr><td><code>getSQLState()</code></td><td>标准状态码</td><td><code>23000</code> 约束违反</td></tr><tr><td><code>getMessage()</code></td><td>错误描述</td><td><code>Duplicate entry '1' for key 'PRIMARY'</code></td></tr></tbody></table>
+<h3 id="22-mysql-常见错误码">2.2 MySQL 常见错误码</h3>
+<table><thead><tr><th>码</th><th>含义</th><th>处理</th></tr></thead><tbody><tr><td><code>1045</code></td><td>用户名/密码错</td><td>检查配置</td></tr><tr><td><code>1049</code></td><td>库不存在</td><td>建库或改库名</td></tr><tr><td><code>1062</code></td><td>主键/唯一键重复</td><td>先查再插，或忽略</td></tr><tr><td><code>1064</code></td><td>SQL 语法错</td><td>打印 SQL 检查</td></tr><tr><td><code>1146</code></td><td>表不存在</td><td>建表或改表名</td></tr><tr><td><code>1213</code></td><td>死锁</td><td>重试事务</td></tr><tr><td><code>1366</code></td><td>字符集不支持</td><td>改 <code>utf8mb4</code></td></tr><tr><td><code>1451</code> / <code>1452</code></td><td>外键约束</td><td>先处理子表</td></tr><tr><td><code>2003</code></td><td>连不上数据库</td><td>服务/端口/防火墙</td></tr></tbody></table>
+<h3 id="23-异常处理模板">2.3 异常处理模板</h3>
+<pre class="language-java"><code>public DeviceRecord findById(int id) {
+    String sql = "SELECT * FROM device_record WHERE id = ?";
+    try (Connection con = ds.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+
+        ps.setInt(1, id);
+        try (ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return mapRow(rs);
+            }
+            return null;                    // 查不到返回 null
+        }
+    } catch (SQLException e) {
+        throw new RuntimeException("查询失败，id=" + id, e);   // 转成运行时异常
+    }
+}</code></pre>
+<p>两层原则：</p>
+<table><thead><tr><th>层</th><th>处理方式</th></tr></thead><tbody><tr><td>DAO 层</td><td>捕获 <code>SQLException</code>，转成业务异常上抛</td></tr><tr><td>界面/服务层</td><td>展示友好提示，记录日志</td></tr></tbody></table>
+<p>不要把 <code>SQLException</code> 一路抛到界面，也不要在 DAO 里默默 <code>printStackTrace</code>。</p>
+<hr>
+<h2 id="3-性能优化">3. 性能优化</h2>
+<h3 id="31-只查需要的列">3.1 只查需要的列</h3>
+<pre class="language-java"><code>// 差
+SELECT * FROM device_record WHERE id = ?
+
+// 好
+SELECT id, device, temp FROM device_record WHERE id = ?</code></pre>
+<p>少传输、少解析、还能用覆盖索引。</p>
+<h3 id="32-批量代替循环">3.2 批量代替循环</h3>
+<pre class="language-java"><code>// 差：1000 次网络往返
+for (Record r : list) {
+    insertOne(r);
+}
+
+// 好：一次批量
+ps.addBatch(); ...
+ps.executeBatch();</code></pre>
+<p>MySQL 记得加 <code>rewriteBatchedStatements=true</code>，否则驱动还是一条条发。</p>
+<h3 id="33-分页">3.3 分页</h3>
+<pre class="language-java"><code>SELECT * FROM device_record ORDER BY id DESC LIMIT ? OFFSET ?</code></pre>
+<p>深分页用游标：</p>
+<pre class="language-java"><code>SELECT * FROM device_record WHERE id &gt; ? ORDER BY id LIMIT ?</code></pre>
+<h3 id="34-设置超时">3.4 设置超时</h3>
+<pre class="language-java"><code>ps.setQueryTimeout(5);      // 单条 SQL 最多执行 5 秒</code></pre>
+<p>配合 URL 的 <code>connectTimeout</code>、<code>socketTimeout</code>。</p>
+<h3 id="35-预处理复用">3.5 预处理复用</h3>
+<pre class="language-java"><code>// 循环里反复 prepare 很浪费
+for (int i = 0; i &lt; 1000; i++) {
+    PreparedStatement ps = con.prepareStatement(sql);   // 差
+}
+
+// prepare 一次，循环里只 set
+PreparedStatement ps = con.prepareStatement(sql);       // 好
+for (int i = 0; i &lt; 1000; i++) {
+    ps.setInt(1, i);
+    ps.addBatch();
+}</code></pre>
+<h3 id="36-让数据库干的活别拿到-java">3.6 让数据库干的活别拿到 Java</h3>
+<pre class="language-java"><code>// 差：查回来自己算
+SELECT * FROM device_record;
+// 然后 Java 里求平均
+
+// 好：让数据库算
+SELECT AVG(temp) FROM device_record;</code></pre>
+<h3 id="37-优化清单">3.7 优化清单</h3>
+<table><thead><tr><th>做法</th><th>效果</th></tr></thead><tbody><tr><td>只取需要的列</td><td>减少传输</td></tr><tr><td>批量插入/更新</td><td>减少往返</td></tr><tr><td>分页 + 索引</td><td>避免全表扫</td></tr><tr><td>设超时</td><td>防止拖死线程</td></tr><tr><td>连接池</td><td>避免反复建连</td></tr><tr><td>避免 <code>SELECT *</code></td><td>减少解析</td></tr></tbody></table>
+<hr>
+<h2 id="4-大对象与流式查询">4. 大对象与流式查询</h2>
+<h3 id="41-存-blob图片文件">4.1 存 BLOB（图片、文件）</h3>
+<pre class="language-java"><code>String sql = "INSERT INTO attachment (name, content) VALUES (?, ?)";
+try (PreparedStatement ps = con.prepareStatement(sql);
+     InputStream in = Files.newInputStream(Path.of("a.png"))) {
+    ps.setString(1, "a.png");
+    ps.setBinaryStream(2, in);          // 流直接写进去
+    ps.executeUpdate();
+}</code></pre>
+<h3 id="42-取-blob">4.2 取 BLOB</h3>
+<pre class="language-java"><code>try (ResultSet rs = ps.executeQuery()) {
+    if (rs.next()) {
+        try (InputStream in = rs.getBinaryStream("content");
+             OutputStream out = Files.newOutputStream(Path.of("out.png"))) {
+            in.transferTo(out);
+        }
+    }
+}</code></pre>
+<h3 id="43-文本大字段clob--text">4.3 文本大字段（CLOB / TEXT）</h3>
+<pre class="language-java"><code>ps.setCharacterStream(1, new StringReader(longText));
+String text = rs.getString("content");       // 小文本
+Reader reader = rs.getCharacterStream("content");   // 大文本用流</code></pre>
+<h3 id="44-流式查询结果集很大">4.4 流式查询（结果集很大）</h3>
+<p>默认驱动会把结果集<strong>全部读进内存</strong>，几十万行会 OOM。MySQL 要这样开流式：</p>
+<pre class="language-java"><code>PreparedStatement ps = con.prepareStatement(sql,
+        ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY);
+ps.setFetchSize(Integer.MIN_VALUE);     // MySQL 特有的流式标记
+
+try (ResultSet rs = ps.executeQuery()) {
+    while (rs.next()) {
+        // 一行一行处理，不占内存
+    }
+}</code></pre>
+<p>注意：流式查询期间<strong>不能在这个连接上执行别的 SQL</strong>，否则会报错。</p>
+<hr>
+<h2 id="5-常见坑">5. 常见坑</h2>
+<table><thead><tr><th>坑</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>连接不关闭</td><td>连接数涨到上限，程序卡住</td><td>try-with-resources</td></tr><tr><td>用 Statement 拼参数</td><td>SQL 注入</td><td>PreparedStatement</td></tr><tr><td>忘记 <code>commit</code></td><td>数据没保存</td><td>事务里显式提交</td></tr><tr><td>事务跨连接</td><td>回滚不生效</td><td>同一连接</td></tr><tr><td>时区没配</td><td>时间差 8 小时</td><td><code>serverTimezone=Asia/Shanghai</code></td></tr><tr><td>中文乱码</td><td>表情/中文变问号</td><td><code>utf8mb4</code> + <code>characterEncoding</code></td></tr><tr><td>结果集没关</td><td>游标泄漏</td><td>用 try-with-resources</td></tr><tr><td><code>SELECT *</code></td><td>传输慢、列名冲突</td><td>只查需要的列</td></tr><tr><td>批量太慢</td><td>1000 条插很久</td><td>开 <code>rewriteBatchedStatements</code></td></tr><tr><td>大结果集 OOM</td><td>内存爆</td><td>分页或流式</td></tr><tr><td><code>getInt</code> 拿 NULL</td><td>得到 0</td><td><code>wasNull()</code></td></tr><tr><td>异常被吞</td><td>出错没提示</td><td>至少记日志</td></tr><tr><td>连接池泄漏</td><td>借了不还</td><td>借还都放 try/finally</td></tr><tr><td>驱动版本不匹配</td><td>连接报错</td><td>驱动与 MySQL 版本对应</td></tr></tbody></table>
+<hr>
+<h2 id="6-实战完整的-dao-层">6. 实战：完整的 DAO 层</h2>
+<p>一个可复用的结构：</p>
+<pre class="language-text"><code>config.properties   连接参数
+DbConfig.java       读取配置
+DbUtil.java         连接池 + 连接获取
+DeviceRecord.java   实体
+DeviceRecordDao.java CRUD</code></pre>
+<p><strong>DbUtil.java</strong></p>
+<pre class="language-java"><code>package app;
+
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Properties;
+
+public final class DbUtil {
+    private static final HikariDataSource DS;
+
+    static {
+        Properties prop = new Properties();
+        try (Reader reader = Files.newBufferedReader(
+                Path.of("config.properties"), StandardCharsets.UTF_8)) {
+            prop.load(reader);
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(e);
+        }
+
+        HikariConfig cfg = new HikariConfig();
+        cfg.setJdbcUrl(prop.getProperty("db.url"));
+        cfg.setUsername(prop.getProperty("db.user"));
+        cfg.setPassword(prop.getProperty("db.password"));
+        cfg.setMaximumPoolSize(10);
+        cfg.setConnectionTimeout(3000);
+        DS = new HikariDataSource(cfg);
+    }
+
+    private DbUtil() {
+    }
+
+    public static Connection getConnection() throws SQLException {
+        return DS.getConnection();
+    }
+
+    public static void close() {
+        DS.close();
+    }
+}</code></pre>
+<p><strong>DeviceRecord.java</strong></p>
+<pre class="language-java"><code>package app;
+
+public class DeviceRecord {
+    private int id;
+    private String device;
+    private double temp;
+    private String createdAt;
+
+    // getter / setter 省略
+}</code></pre>
+<p><strong>DeviceRecordDao.java</strong></p>
+<pre class="language-java"><code>package app;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+
+public class DeviceRecordDao {
+
+    /** 插入，返回自增 id */
+    public int insert(DeviceRecord r) {
+        String sql = "INSERT INTO device_record (device, temp) VALUES (?, ?)";
+        try (Connection con = DbUtil.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+
+            ps.setString(1, r.getDevice());
+            ps.setDouble(2, r.getTemp());
+            ps.executeUpdate();
+
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                return keys.next() ? keys.getInt(1) : -1;
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("插入失败", e);
+        }
+    }
+
+    /** 按 id 查询 */
+    public DeviceRecord findById(int id) {
+        String sql = "SELECT id, device, temp, created_at FROM device_record WHERE id = ?";
+        try (Connection con = DbUtil.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? mapRow(rs) : null;
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("查询失败", e);
+        }
+    }
+
+    /** 分页查询 */
+    public List&lt;DeviceRecord&gt; findPage(int page, int pageSize) {
+        String sql = "SELECT id, device, temp, created_at FROM device_record "
+                + "ORDER BY id DESC LIMIT ? OFFSET ?";
+        List&lt;DeviceRecord&gt; list = new ArrayList&lt;&gt;();
+        try (Connection con = DbUtil.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, pageSize);
+            ps.setInt(2, (page - 1) * pageSize);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        } catch (Exception e) {
+            throw new RuntimeException("分页查询失败", e);
+        }
+        return list;
+    }
+
+    /** 更新 */
+    public int update(DeviceRecord r) {
+        String sql = "UPDATE device_record SET device = ?, temp = ? WHERE id = ?";
+        try (Connection con = DbUtil.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, r.getDevice());
+            ps.setDouble(2, r.getTemp());
+            ps.setInt(3, r.getId());
+            return ps.executeUpdate();
+        } catch (Exception e) {
+            throw new RuntimeException("更新失败", e);
+        }
+    }
+
+    /** 删除 */
+    public int delete(int id) {
+        String sql = "DELETE FROM device_record WHERE id = ?";
+        try (Connection con = DbUtil.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setInt(1, id);
+            return ps.executeUpdate();
+        } catch (Exception e) {
+            throw new RuntimeException("删除失败", e);
+        }
+    }
+
+    /** 行 → 实体 */
+    private DeviceRecord mapRow(ResultSet rs) throws Exception {
+        DeviceRecord r = new DeviceRecord();
+        r.setId(rs.getInt("id"));
+        r.setDevice(rs.getString("device"));
+        r.setTemp(rs.getDouble("temp"));
+        r.setCreatedAt(String.valueOf(rs.getTimestamp("created_at")));
+        return r;
+    }
+}</code></pre>
+<p><strong>使用</strong></p>
+<pre class="language-java"><code>DeviceRecordDao dao = new DeviceRecordDao();
+
+DeviceRecord r = new DeviceRecord();
+r.setDevice("sensor-01");
+r.setTemp(26.4);
+int id = dao.insert(r);
+System.out.println("新 id = " + id);
+
+System.out.println(dao.findById(id).getDevice());
+System.out.println(dao.findPage(1, 10).size());</code></pre>
+<h3 id="事务--dao">事务 + DAO</h3>
+<pre class="language-java"><code>public void transfer(int fromId, int toId, double amount) {
+    try (Connection con = DbUtil.getConnection()) {
+        boolean autoCommit = con.getAutoCommit();
+        con.setAutoCommit(false);
+        try {
+            new DeviceRecordDao().decrease(con, fromId, amount);
+            new DeviceRecordDao().increase(con, toId, amount);
+            con.commit();
+        } catch (Exception e) {
+            con.rollback();
+            throw new RuntimeException("转账失败", e);
+        } finally {
+            con.setAutoCommit(autoCommit);
+        }
+    } catch (Exception e) {
+        throw new RuntimeException(e);
+    }
+}</code></pre>
+<p>注意：事务里的 DAO 方法要接收同一个 <code>con</code>，不能各自 <code>getConnection()</code>。</p>
+<hr>
+<h2 id="7-速查表">7. 速查表</h2>
+<h3 id="71-连接">7.1 连接</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>获取连接</td><td><code>DriverManager.getConnection(url, user, pwd)</code></td></tr><tr><td>连接池取</td><td><code>dataSource.getConnection()</code></td></tr><tr><td>关闭</td><td>try-with-resources</td></tr><tr><td>关自动提交</td><td><code>con.setAutoCommit(false)</code></td></tr><tr><td>提交/回滚</td><td><code>con.commit()</code> / <code>con.rollback()</code></td></tr></tbody></table>
+<h3 id="72-执行">7.2 执行</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>预编译</td><td><code>con.prepareStatement(sql)</code></td></tr><tr><td>设参数</td><td><code>ps.setString(1, v)</code></td></tr><tr><td>查询</td><td><code>ps.executeQuery()</code></td></tr><tr><td>增删改</td><td><code>ps.executeUpdate()</code></td></tr><tr><td>自增 id</td><td><code>RETURN_GENERATED_KEYS</code> + <code>getGeneratedKeys</code></td></tr><tr><td>批量</td><td><code>addBatch()</code> + <code>executeBatch()</code></td></tr><tr><td>超时</td><td><code>ps.setQueryTimeout(5)</code></td></tr></tbody></table>
+<h3 id="73-结果集">7.3 结果集</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>遍历</td><td><code>while (rs.next())</code></td></tr><tr><td>取整数</td><td><code>rs.getInt("id")</code></td></tr><tr><td>取字符串</td><td><code>rs.getString("device")</code></td></tr><tr><td>取时间</td><td><code>rs.getTimestamp("created_at")</code></td></tr><tr><td>判 NULL</td><td><code>rs.wasNull()</code></td></tr><tr><td>列信息</td><td><code>rs.getMetaData()</code></td></tr></tbody></table>
+<hr>
+<h2 id="8-附代码与注释对照表">8. 附：代码与注释对照表</h2>
+<table><thead><tr><th>代码</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><code>DriverManager.getConnection(url, u, p)</code></td><td>获取连接</td><td><code>url</code>：<code>jdbc:mysql://...</code></td></tr><tr><td><code>con.setAutoCommit(false)</code></td><td>开启事务</td><td>之后需手动 commit</td></tr><tr><td><code>con.commit()</code></td><td>提交</td><td>事务成功后调用</td></tr><tr><td><code>con.rollback()</code></td><td>回滚</td><td>异常时调用</td></tr><tr><td><code>con.prepareStatement(sql)</code></td><td>预编译</td><td>防注入</td></tr><tr><td><code>prepareStatement(sql, RETURN_GENERATED_KEYS)</code></td><td>要自增 id</td><td>第二参数</td></tr><tr><td><code>ps.setInt(1, v)</code></td><td>设参数</td><td>下标从 1 开始</td></tr><tr><td><code>ps.executeQuery()</code></td><td>执行查询</td><td>返回 <code>ResultSet</code></td></tr><tr><td><code>ps.executeUpdate()</code></td><td>执行增删改</td><td>返回影响行数</td></tr><tr><td><code>ps.addBatch()</code></td><td>加入批</td><td>循环里用</td></tr><tr><td><code>ps.executeBatch()</code></td><td>执行批</td><td>返回 int[]</td></tr><tr><td><code>ps.setQueryTimeout(5)</code></td><td>超时秒数</td><td>防止卡死</td></tr><tr><td><code>rs.next()</code></td><td>下移一行</td><td>false 表示结束</td></tr><tr><td><code>rs.getString("col")</code></td><td>取字符串</td><td>列不存在抛异常</td></tr><tr><td><code>rs.getInt("col")</code></td><td>取整数</td><td>NULL 会得到 0</td></tr><tr><td><code>rs.wasNull()</code></td><td>上列是否 NULL</td><td>配合 getInt</td></tr><tr><td><code>rs.getMetaData()</code></td><td>列信息</td><td>动态表头用</td></tr><tr><td><code>ds.getConnection()</code></td><td>从池借</td><td>用完 close 即归还</td></tr><tr><td><code>ps.setFetchSize(Integer.MIN_VALUE)</code></td><td>MySQL 流式</td><td>大结果集用</td></tr></tbody></table>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>连接池</td><td>正式项目必须用，HikariCP 首选</td></tr><tr><td>异常</td><td>errorCode + SQLState，DAO 层转成业务异常</td></tr><tr><td>性能</td><td>只查需要的列、批量、分页、超时</td></tr><tr><td>大对象</td><td>用流，不要一次读进内存</td></tr><tr><td>流式查询</td><td>MySQL 用 <code>Integer.MIN_VALUE</code></td></tr><tr><td>DAO</td><td>一个方法只干一件事，连接靠池，事务靠传参</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 HikariCP 改造卷一的连接获取方式；</li><li>给 DAO 加一个批量插入方法，插入 1000 条并计时；</li><li>写一个带事务的「插入 + 更新」方法，故意让更新失败，验证回滚；</li><li>用流式查询把 10 万行数据逐行处理，观察内存占用。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

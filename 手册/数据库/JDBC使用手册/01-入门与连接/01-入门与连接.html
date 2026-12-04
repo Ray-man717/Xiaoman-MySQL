@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JDBC 使用手册（卷一：入门与连接）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="jdbc-使用手册卷一入门与连接">JDBC 使用手册（卷一：入门与连接）</h1>
+<blockquote><p>JDBC（Java Database Connectivity）是 Java 访问数据库的标准接口。这一卷讲清楚：JDBC 是什么、怎么连上 MySQL、第一个程序、连接参数的坑。环境：JDK 17 + MySQL 5.7/8.x + mysql-connector 驱动。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-jdbc-是什么">JDBC 是什么</a></li><li><a href="#2-准备工作">准备工作</a></li><li><a href="#3-第一个-jdbc-程序">第一个 JDBC 程序</a></li><li><a href="#4-连接-url-与参数">连接 URL 与参数</a></li><li><a href="#5-drivermanager-与-datasource">DriverManager 与 DataSource</a></li><li><a href="#6-把连接参数放进配置文件">把连接参数放进配置文件</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-jdbc-是什么">1. JDBC 是什么</h2>
+<p><strong>JDBC 是一套接口，不是一个库。</strong> 它定义「Java 怎么和数据库说话」，具体的实现由各家数据库的驱动提供。</p>
+<pre class="language-text"><code>你的 Java 程序
+     ↓ 调用 java.sql.*（接口）
+JDBC 驱动（mysql-connector-java.jar）
+     ↓ 翻译成 MySQL 协议
+MySQL 服务器</code></pre>
+<p>核心接口（都在 <code>java.sql</code> 包里）：</p>
+<table><thead><tr><th>接口</th><th>作用</th></tr></thead><tbody><tr><td><code>DriverManager</code></td><td>管理驱动、获取连接</td></tr><tr><td><code>Connection</code></td><td>一个数据库连接</td></tr><tr><td><code>Statement</code></td><td>执行静态 SQL</td></tr><tr><td><code>PreparedStatement</code></td><td>预编译 SQL，带参数（推荐）</td></tr><tr><td><code>ResultSet</code></td><td>查询结果集</td></tr><tr><td><code>SQLException</code></td><td>数据库操作异常</td></tr></tbody></table>
+<p>一次完整的数据库操作只有四步：</p>
+<pre class="language-java"><code>// 1. 获取连接
+Connection con = DriverManager.getConnection(url, user, password);
+
+// 2. 准备 SQL
+PreparedStatement ps = con.prepareStatement("SELECT * FROM device_record WHERE id = ?");
+
+// 3. 执行并处理结果
+ps.setInt(1, 1);
+ResultSet rs = ps.executeQuery();
+while (rs.next()) {
+    System.out.println(rs.getString("device"));
+}
+
+// 4. 关闭（用 try-with-resources 自动关）</code></pre>
+<hr>
+<h2 id="2-准备工作">2. 准备工作</h2>
+<h3 id="21-下载驱动">2.1 下载驱动</h3>
+<table><thead><tr><th>数据库</th><th>驱动 jar</th><th>驱动类名</th></tr></thead><tbody><tr><td>MySQL 5.x</td><td><code>mysql-connector-java-5.1.49.jar</code></td><td><code>com.mysql.jdbc.Driver</code></td></tr><tr><td>MySQL 8.x</td><td><code>mysql-connector-j-8.x.x.jar</code></td><td><code>com.mysql.cj.jdbc.Driver</code></td></tr><tr><td>MariaDB</td><td><code>mariadb-java-client.jar</code></td><td><code>org.mariadb.jdbc.Driver</code></td></tr><tr><td>PostgreSQL</td><td><code>postgresql-42.x.jar</code></td><td><code>org.postgresql.Driver</code></td></tr></tbody></table>
+<h3 id="22-放进-classpath">2.2 放进 classpath</h3>
+<pre class="language-bash"><code># 编译
+javac -encoding UTF-8 -d out -cp "mysql-connector-java-5.1.49.jar" src/app/Main.java
+
+# 运行
+java -cp "out;mysql-connector-java-5.1.49.jar" app.Main</code></pre>
+<p>Windows 用分号分隔，Linux/macOS 用冒号。</p>
+<p>Maven 项目：</p>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;mysql&lt;/groupId&gt;
+    &lt;artifactId&gt;mysql-connector-java&lt;/artifactId&gt;
+    &lt;version&gt;5.1.49&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<h3 id="23-加载驱动">2.3 加载驱动</h3>
+<p>JDBC 4.0 之后，驱动 jar 里有 <code>META-INF/services/java.sql.Driver</code>，<strong>会自动加载</strong>，不用写 <code>Class.forName</code>。</p>
+<p>老代码里常见：</p>
+<pre class="language-java"><code>Class.forName("com.mysql.jdbc.Driver");   // 兼容老驱动，写了也没坏处</code></pre>
+<p>如果运行报 <code>No suitable driver</code>，先检查：</p>
+<ol><li>classpath 里有没有驱动 jar；</li><li>URL 前缀对不对（<code>jdbc:mysql://</code>）；</li><li>驱动类名和版本是否匹配。</li></ol>
+<hr>
+<h2 id="3-第一个-jdbc-程序">3. 第一个 JDBC 程序</h2>
+<p>假设有一张表：</p>
+<pre class="language-sql"><code><span class="kw">CREATE</span> <span class="kw">TABLE</span> device_record (
+    id <span class="kw">INT</span> <span class="kw">PRIMARY</span> <span class="kw">KEY</span> <span class="kw">AUTO_INCREMENT</span>,
+    device <span class="kw">VARCHAR</span>(50) <span class="kw">NOT</span> <span class="kw">NULL</span>,
+    temp <span class="kw">DOUBLE</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> 0,
+    created_at <span class="kw">DATETIME</span> <span class="kw">NOT</span> <span class="kw">NULL</span> <span class="kw">DEFAULT</span> <span class="kw">CURRENT_TIMESTAMP</span>
+);</code></pre>
+<p>查询并打印：</p>
+<pre class="language-java"><code>package app;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+public class FirstJdbc {
+    public static void main(String[] args) throws Exception {
+        String url = "jdbc:mysql://127.0.0.1:3306/demo"
+                + "?useSSL=false&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai";
+        String user = "root";
+        String password = "123456";
+
+        String sql = "SELECT id, device, temp, created_at FROM device_record ORDER BY id DESC LIMIT 10";
+
+        try (Connection con = DriverManager.getConnection(url, user, password);
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                System.out.printf("%d | %s | %.1f | %s%n",
+                        rs.getInt("id"),
+                        rs.getString("device"),
+                        rs.getDouble("temp"),
+                        rs.getTimestamp("created_at"));
+            }
+        }
+    }
+}</code></pre>
+<p>三个关键点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td><code>try-with-resources</code></td><td>连接、语句、结果集都会自动关闭，不会泄漏</td></tr><tr><td><code>getXXX("列名")</code></td><td>按列名取值，也可以按下标 <code>getString(1)</code></td></tr><tr><td><code>rs.next()</code></td><td>游标下移一行，返回 false 表示没有更多数据</td></tr></tbody></table>
+<p>运行成功后，数据库这条链路就通了，后面都是这四步的变化。</p>
+<hr>
+<h2 id="4-连接-url-与参数">4. 连接 URL 与参数</h2>
+<pre class="language-text"><code>jdbc:mysql://主机:端口/数据库名?参数1=值1&amp;参数2=值2</code></pre>
+<table><thead><tr><th>参数</th><th>作用</th><th>建议</th></tr></thead><tbody><tr><td><code>useSSL</code></td><td>是否用 SSL</td><td>本地 <code>false</code>，生产 <code>true</code></td></tr><tr><td><code>characterEncoding</code></td><td>字符编码</td><td><code>utf8</code> 或 <code>utf8mb4</code></td></tr><tr><td><code>serverTimezone</code></td><td>服务器时区</td><td><code>Asia/Shanghai</code>（不写可能报时区错）</td></tr><tr><td><code>useUnicode</code></td><td>使用 Unicode</td><td><code>true</code>（老驱动需要）</td></tr><tr><td><code>allowPublicKeyRetrieval</code></td><td>允许取公钥</td><td>MySQL 8 首次连接常需要 <code>true</code></td></tr><tr><td><code>rewriteBatchedStatements</code></td><td>批量改写成多值插入</td><td>批量插入时 <code>true</code>，快很多</td></tr><tr><td><code>connectTimeout</code></td><td>连接超时（毫秒）</td><td><code>3000</code></td></tr><tr><td><code>socketTimeout</code></td><td>读写超时（毫秒）</td><td><code>5000</code></td></tr></tbody></table>
+<p>完整示例：</p>
+<pre class="language-java"><code>String url = "jdbc:mysql://127.0.0.1:3306/demo"
+        + "?useSSL=false"
+        + "&amp;characterEncoding=utf8"
+        + "&amp;serverTimezone=Asia/Shanghai"
+        + "&amp;rewriteBatchedStatements=true"
+        + "&amp;connectTimeout=3000"
+        + "&amp;socketTimeout=5000";</code></pre>
+<h3 id="41-url-常见报错">4.1 URL 常见报错</h3>
+<table><thead><tr><th>报错</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td><code>No suitable driver found for jdbc:mysql://...</code></td><td>classpath 没有驱动</td><td>加 jar</td></tr><tr><td><code>The server time zone value ... is unrecognized</code></td><td>没配时区</td><td>加 <code>serverTimezone=Asia/Shanghai</code></td></tr><tr><td><code>Public Key Retrieval is not allowed</code></td><td>MySQL 8 认证方式</td><td>加 <code>allowPublicKeyRetrieval=true</code></td></tr><tr><td><code>Access denied for user</code></td><td>用户名/密码/授权 IP 不对</td><td>检查账号和 <code>grant</code></td></tr><tr><td><code>Unknown database</code></td><td>库名错</td><td>先 <code>SHOW DATABASES</code></td></tr><tr><td><code>Communications link failure</code></td><td>服务没起/端口/防火墙</td><td><code>Test-NetConnection</code> 测端口</td></tr><tr><td>中文乱码</td><td>编码不一致</td><td><code>characterEncoding=utf8mb4</code></td></tr></tbody></table>
+<hr>
+<h2 id="5-drivermanager-与-datasource">5. DriverManager 与 DataSource</h2>
+<h3 id="51-drivermanager简单直接">5.1 DriverManager（简单直接）</h3>
+<pre class="language-java"><code>Connection con = DriverManager.getConnection(url, user, password);</code></pre>
+<ul><li>每次调用都<strong>新建一个物理连接</strong>，用完 close 就断开；</li><li>适合练手、小工具、一次性脚本；</li><li>高并发下频繁建连很慢（TCP + 认证 + 初始化）。</li></ul>
+<h3 id="52-datasource推荐">5.2 DataSource（推荐）</h3>
+<p><code>javax.sql.DataSource</code> 是「连接工厂」的标准接口，通常由<strong>连接池</strong>实现：</p>
+<pre class="language-java"><code>DataSource ds = ...;              // 连接池
+try (Connection con = ds.getConnection()) {
+    // 用连接
+}</code></pre>
+<table><thead><tr><th></th><th>DriverManager</th><th>DataSource（连接池）</th></tr></thead><tbody><tr><td>连接复用</td><td>否</td><td>是</td></tr><tr><td>性能</td><td>每次建连慢</td><td>快</td></tr><tr><td>超时/健康检查</td><td>自己写</td><td>池自带</td></tr><tr><td>适用</td><td>练手、脚本</td><td>正式项目</td></tr></tbody></table>
+<p>连接池的用法见卷三。</p>
+<hr>
+<h2 id="6-把连接参数放进配置文件">6. 把连接参数放进配置文件</h2>
+<p>硬编码密码不安全，也不方便换环境。用 <code>config.properties</code>：</p>
+<pre class="language-properties"><code>db.url=jdbc:mysql://127.0.0.1:3306/demo?useSSL=false&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai
+db.user=root
+db.password=123456</code></pre>
+<p>读取：</p>
+<pre class="language-java"><code>import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.util.Properties;
+
+public class DbConfig {
+    private static final Properties PROPS = new Properties();
+
+    static {
+        try (Reader reader = Files.newBufferedReader(
+                Path.of("config.properties"), StandardCharsets.UTF_8)) {
+            PROPS.load(reader);
+        } catch (Exception e) {
+            throw new IllegalStateException("读取配置失败", e);
+        }
+    }
+
+    public static Connection getConnection() throws Exception {
+        return DriverManager.getConnection(
+                PROPS.getProperty("db.url"),
+                PROPS.getProperty("db.user"),
+                PROPS.getProperty("db.password"));
+    }
+}</code></pre>
+<p>使用：</p>
+<pre class="language-java"><code>try (Connection con = DbConfig.getConnection()) {
+    // ...
+}</code></pre>
+<p>注意：</p>
+<ul><li><code>config.properties</code> 里如果有 <code>&amp;</code>，<strong>不用转义</strong>（properties 文件不是 XML）；</li><li>配置文件不要提交到 Git（加进 <code>.gitignore</code>）；</li><li>生产环境用环境变量或密钥管理，别把密码写死。</li></ul>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>JDBC</td><td>一套接口，驱动负责实现</td></tr><tr><td>四步</td><td>连接 → 预编译 SQL → 执行 → 关闭</td></tr><tr><td>驱动</td><td>jar 放 classpath，JDBC 4 会自动加载</td></tr><tr><td>URL</td><td>协议 + 主机 + 端口 + 库名 + 参数</td></tr><tr><td>参数</td><td>编码、时区、SSL、超时，缺一个就可能报错</td></tr><tr><td>连接</td><td>练手用 <code>DriverManager</code>，正式项目用连接池</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>建一张 <code>device_record</code> 表，插 3 条数据，用 JDBC 查出来打印；</li><li>故意把 <code>serverTimezone</code> 去掉，看报什么错，再补回去；</li><li>把连接参数放到 <code>config.properties</code>，写一个 <code>DbConfig</code> 类读取。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
