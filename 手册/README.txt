@@ -13,7 +13,7 @@
   完全没写过代码  |  零基础入门手册（零基础入门手册/零基础入门手册.html）
   会写一点，想把语法补齐  |  Java 基础语法使用手册（Java基础语法使用手册/Java基础语法使用手册.html）
   想处理文字、拼接、截取、正则  |  字符串使用手册（字符串使用手册/字符串使用手册.html）
-  想给程序做个窗口界面  |  Swing 使用手册（Swing使用手册/Swing使用手册.html） 或 JavaFX 使用手册（JavaFX使用手册/JavaFX使用手册.html）
+  想给程序做个窗口界面  |  Swing 使用手册（Swing使用手册/README.html） 或 JavaFX 使用手册（JavaFX使用手册/README.html）
   想让程序存数据、查数据  |  SQL 查询手册（SQL查询手册/SQL查询手册.html）
   想做网页、写前端  |  HTML（HTML使用手册/HTML使用手册.html） / CSS（CSS使用手册/CSS使用手册.html） / JavaScript（JavaScript使用手册/JavaScript使用手册.html） / TypeScript（TypeScript使用手册/TypeScript使用手册.html）
   想让两台电脑互相传数据  |  网络通信使用手册（网络通信使用手册/网络通信使用手册.html）

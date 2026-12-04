@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaFX使用手册（基础与界面）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="javafx使用手册基础与界面">JavaFX使用手册（基础与界面）</h1>
+<blockquote><p>本卷内容：JavaFX 是什么、环境、第一个程序、场景图、布局、控件</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-javafx-是什么和-swing-怎么选">1. JavaFX 是什么，和 Swing 怎么选</a></li><li><a href="#2-环境准备最容易卡住的一步">2. 环境准备（最容易卡住的一步）</a></li><li><a href="#3-第一个程序">3. 第一个程序</a></li><li><a href="#4-场景图stagescenenode">4. 场景图：Stage、Scene、Node</a></li><li><a href="#5-布局面板">5. 布局面板</a></li><li><a href="#6-常用控件">6. 常用控件</a></li></ol>
+<hr>
+<h2 id="1-javafx-是什么和-swing-怎么选">1. JavaFX 是什么，和 Swing 怎么选</h2>
+<p>JavaFX 是 Java 的另一个桌面 UI 工具包，和 Swing 并列，但设计更现代：</p>
+<table><thead><tr><th>维度</th><th>Swing</th><th>JavaFX</th></tr></thead><tbody><tr><td>出场时间</td><td>1998 年，JDK 1.x</td><td>2008 年，JDK 11 起移出 JDK</td></tr><tr><td>外观</td><td>传统控件风格，可换肤</td><td>默认扁平，支持 CSS 深度定制</td></tr><tr><td>界面描述</td><td>纯 Java 代码</td><td>Java 代码 或 FXML（XML）</td></tr><tr><td>数据绑定</td><td>手动监听</td><td>属性绑定（<code>bind</code>）</td></tr><tr><td>动画</td><td><code>Timer</code> + <code>repaint</code></td><td><code>Timeline</code>、<code>Transition</code> 内置</td></tr><tr><td>图表</td><td>无（要自己画）</td><td><code>LineChart</code>、<code>BarChart</code> 等自带</td></tr><tr><td>依赖</td><td>JDK 自带</td><td>需额外下载 JavaFX SDK</td></tr><tr><td>生态与教程</td><td>老、多</td><td>新、少一些</td></tr></tbody></table>
+<p>怎么选：</p>
+<table><thead><tr><th>情况</th><th>选择</th></tr></thead><tbody><tr><td>课程作业、机房环境、必须「一个 jar 就能跑」</td><td>Swing</td></tr><tr><td>想要好看的界面、图表、动画</td><td>JavaFX</td></tr><tr><td>团队没有构建工具（纯 javac）</td><td>Swing 更省事</td></tr><tr><td>愿意配 Maven/Gradle</td><td>JavaFX 完全可以</td></tr></tbody></table>
+<p>本项目现在用 Swing 已经能跑；如果只是想把界面做漂亮，JavaFX 值得一试，但要知道它多了一步「配置 JavaFX 库」的成本（第 2 章）。</p>
+<hr>
+<h2 id="2-环境准备最容易卡住的一步">2. 环境准备（最容易卡住的一步）</h2>
+<h3 id="21-下载-javafx-sdk">2.1 下载 JavaFX SDK</h3>
+<ol><li>打开 &lt;https://openjfx.io&gt;，点 Download；</li><li>选 <strong>JavaFX 17 LTS</strong>（和 JDK 17 匹配）；</li><li>下载 Windows x64 的 SDK zip，解压，例如：</li></ol>
+<pre class="language-text"><code>E:\javafx-sdk-17.0.9\
+└── lib\
+    ├── javafx.base.jar
+    ├── javafx.controls.jar
+    ├── javafx.fxml.jar
+    ├── javafx.graphics.jar
+    ├── javafx.media.jar
+    └── ...</code></pre>
+<p>记住 <code>lib</code> 目录的路径，后面要用。</p>
+<h3 id="22-命令行运行">2.2 命令行运行</h3>
+<p>JavaFX 不能只放进 <code>-cp</code>，必须用 <code>--module-path</code> 并把需要的模块加进来：</p>
+<pre class="language-bash"><code># 编译（和普通 Java 一样，classpath 里加 JavaFX 的 jar）
+javac -encoding UTF-8 -d out --module-path "E:\javafx-sdk-17.0.9\lib" ^
+      --add-modules javafx.controls,javafx.fxml ^
+      src\com\github\rayman717\ui\EmsFxApp.java
+
+# 运行
+java --module-path "E:\javafx-sdk-17.0.9\lib" ^
+     --add-modules javafx.controls,javafx.fxml ^
+     -cp "out;mysql-connector-java-5.1.49.jar" ^
+     com.github.rayman717.ui.EmsFxApp</code></pre>
+<p>关键参数：</p>
+<table><thead><tr><th>参数</th><th>作用</th></tr></thead><tbody><tr><td><code>--module-path</code></td><td>告诉 JVM 去哪找 JavaFX 模块</td></tr><tr><td><code>--add-modules javafx.controls</code></td><td>界面控件、布局、图表</td></tr><tr><td><code>--add-modules javafx.fxml</code></td><td>用 FXML 时需要</td></tr><tr><td><code>-cp</code></td><td>自己的类 + 数据库驱动</td></tr></tbody></table>
+<p>少了 <code>--add-modules</code> 会报：</p>
+<pre class="language-text"><code>Error: JavaFX runtime components are missing, and are required to run this application</code></pre>
+<h3 id="23-idea-里配置">2.3 IDEA 里配置</h3>
+<ol><li><strong>File → Project Structure → Libraries → + → Java</strong>，选 <code>E:\javafx-sdk-17.0.9\lib</code>，添加；</li><li><strong>Run → Edit Configurations → VM options</strong> 填：</li></ol>
+<pre class="language-text"><code>--module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,javafx.fxml</code></pre>
+<ol><li>运行主类即可。</li></ol>
+<p>如果报「找不到 javafx 包」，检查 Libraries 是否加到了当前 Module（Modules → Dependencies）。</p>
+<h3 id="24-maven有构建工具时">2.4 Maven（有构建工具时）</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.openjfx&lt;/groupId&gt;
+    &lt;artifactId&gt;javafx-controls&lt;/artifactId&gt;
+    &lt;version&gt;17.0.9&lt;/version&gt;
+&lt;/dependency&gt;
+&lt;dependency&gt;
+    &lt;groupId&gt;org.openjfx&lt;/groupId&gt;
+    &lt;artifactId&gt;javafx-fxml&lt;/artifactId&gt;
+    &lt;version&gt;17.0.9&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>Maven 的 <code>javafx-maven-plugin</code> 会自动处理 module-path，命令行 <code>mvn javafx:run</code> 就能跑。</p>
+<hr>
+<h2 id="3-第一个程序">3. 第一个程序</h2>
+<pre class="language-java"><code>package com.github.rayman717.ui;
+
+import javafx.application.Application;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
+
+public class HelloFx extends Application {
+
+    @Override
+    public void start(Stage stage) {
+        Label label = new Label("EMS 环境监测");
+
+        StackPane root = new StackPane(label);
+
+        Scene scene = new Scene(root, 420, 240);
+
+        stage.setTitle("JavaFX 示例");
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}</code></pre>
+<p>四条固定套路：</p>
+<table><thead><tr><th>步骤</th><th>代码</th><th>说明</th></tr></thead><tbody><tr><td>继承</td><td><code>extends Application</code></td><td>入口类</td></tr><tr><td>入口</td><td><code>launch(args)</code></td><td>由 JavaFX 启动，内部会调 <code>start</code></td></tr><tr><td>界面</td><td><code>start(Stage stage)</code></td><td>在这里创建 Scene、加控件</td></tr><tr><td>显示</td><td><code>stage.show()</code></td><td>少了它窗口不出现</td></tr></tbody></table>
+<p>和 Swing 最大的区别：<strong>没有 EDT 的繁文缛节</strong>，但有类似的规则——界面更新必须在 JavaFX 应用线程（FX Application Thread）上，后台任务要用 <code>Platform.runLater</code> 或 <code>Task</code>（第 12 章）。</p>
+<hr>
+<h2 id="4-场景图stagescenenode">4. 场景图：Stage、Scene、Node</h2>
+<p>JavaFX 的界面是一棵树：</p>
+<pre class="language-text"><code>Stage（窗口）
+└── Scene（场景）
+    └── Parent（根布局，如 BorderPane）
+        ├── Label
+        ├── Button
+        └── TableView</code></pre>
+<table><thead><tr><th>概念</th><th>对应 Swing</th><th>说明</th></tr></thead><tbody><tr><td><code>Stage</code></td><td><code>JFrame</code></td><td>窗口，有标题、图标、大小</td></tr><tr><td><code>Scene</code></td><td><code>JPanel</code> 的容器</td><td>场景，管理内容树的根</td></tr><tr><td><code>Parent</code></td><td><code>JPanel</code></td><td>容器，负责子节点布局</td></tr><tr><td><code>Node</code></td><td><code>JComponent</code></td><td>任何可见元素</td></tr></tbody></table>
+<pre class="language-java"><code>Stage stage = new Stage();
+stage.setTitle("EMS");
+stage.setWidth(800);
+stage.setHeight(600);
+
+BorderPane root = new BorderPane();
+Scene scene = new Scene(root, 800, 600);
+stage.setScene(scene);
+stage.show();
+
+// 换根节点
+stage.getScene().setRoot(new StackPane());</code></pre>
+<p>多窗口就是多个 <code>Stage</code>：</p>
+<pre class="language-java"><code>Stage dialog = new Stage();
+dialog.initOwner(stage);          // 设置父窗口
+dialog.initModality(Modality.WINDOW_MODAL);
+dialog.setScene(new Scene(new Label("子窗口")));
+dialog.show();</code></pre>
+<hr>
+<h2 id="5-布局面板">5. 布局面板</h2>
+<p>JavaFX 的布局面板都是 <code>Parent</code> 的子类，用法和 Swing 的布局管理器类似：</p>
+<table><thead><tr><th>面板</th><th>作用</th><th>类似 Swing</th></tr></thead><tbody><tr><td><code>VBox</code></td><td>竖排</td><td><code>BoxLayout.Y_AXIS</code></td></tr><tr><td><code>HBox</code></td><td>横排</td><td><code>BoxLayout.X_AXIS</code></td></tr><tr><td><code>BorderPane</code></td><td>东南西北中</td><td><code>BorderLayout</code></td></tr><tr><td><code>GridPane</code></td><td>网格</td><td><code>GridBagLayout</code> / <code>GridLayout</code></td></tr><tr><td><code>FlowPane</code></td><td>自动换行</td><td><code>FlowLayout</code></td></tr><tr><td><code>StackPane</code></td><td>层叠（居中）</td><td>无直接对应</td></tr><tr><td><code>AnchorPane</code></td><td>锚点定位</td><td>几乎等于绝对布局</td></tr><tr><td><code>ScrollPane</code></td><td>滚动容器</td><td><code>JScrollPane</code></td></tr><tr><td><code>TabPane</code></td><td>分页</td><td><code>JTabbedPane</code></td></tr><tr><td><code>SplitPane</code></td><td>分栏</td><td><code>JSplitPane</code></td></tr></tbody></table>
+<pre class="language-java"><code>// VBox：竖排 + 间距 + 内边距
+VBox box = new VBox(8);
+box.setPadding(new Insets(12));
+box.getChildren().addAll(new Label("温度"), new TextField(), new Button("确定"));
+
+// HBox：横排，按钮靠右
+HBox bar = new HBox(8);
+bar.setAlignment(Pos.CENTER_RIGHT);
+bar.getChildren().addAll(new Button("刷新"), new Button("导出"));
+
+// BorderPane：上中下
+BorderPane root = new BorderPane();
+root.setTop(new Label("EMS 监控"));
+root.setCenter(new TableView&lt;&gt;());
+root.setBottom(new Label("就绪"));
+
+// GridPane：两列表单
+GridPane grid = new GridPane();
+grid.setHgap(8);
+grid.setVgap(8);
+grid.setPadding(new Insets(12));
+grid.add(new Label("温度："), 0, 0);
+grid.add(new TextField(), 1, 0);
+grid.add(new Label("湿度："), 0, 1);
+grid.add(new TextField(), 1, 1);</code></pre>
+<p>让某个控件在 <code>HBox</code> 里占满剩余空间：</p>
+<pre class="language-java"><code>HBox.setHgrow(searchField, Priority.ALWAYS);   // 横向拉伸</code></pre>
+<p><code>VBox</code> 里用 <code>VBox.setVgrow(node, Priority.ALWAYS)</code>。</p>
+<hr>
+<h2 id="6-常用控件">6. 常用控件</h2>
+<table><thead><tr><th>需求</th><th>控件</th></tr></thead><tbody><tr><td>文字</td><td><code>Label</code></td></tr><tr><td>按钮</td><td><code>Button</code></td></tr><tr><td>单行输入</td><td><code>TextField</code></td></tr><tr><td>密码</td><td><code>PasswordField</code></td></tr><tr><td>多行文本</td><td><code>TextArea</code></td></tr><tr><td>勾选</td><td><code>CheckBox</code></td></tr><tr><td>单选</td><td><code>RadioButton</code> + <code>ToggleGroup</code></td></tr><tr><td>下拉</td><td><code>ComboBox</code></td></tr><tr><td>列表</td><td><code>ListView</code></td></tr><tr><td>表格</td><td><code>TableView</code></td></tr><tr><td>树</td><td><code>TreeView</code></td></tr><tr><td>进度</td><td><code>ProgressBar</code> / <code>ProgressIndicator</code></td></tr><tr><td>滑动</td><td><code>Slider</code></td></tr><tr><td>分页</td><td><code>TabPane</code></td></tr><tr><td>菜单</td><td><code>MenuBar</code> / <code>Menu</code> / <code>MenuItem</code></td></tr></tbody></table>
+<pre class="language-java"><code>Label status = new Label("就绪");
+Button refresh = new Button("刷新");
+
+TextField tempField = new TextField();
+tempField.setPromptText("请输入温度");        // 占位提示（Swing 没有，JavaFX 原生支持）
+
+TextArea logArea = new TextArea();
+logArea.setEditable(false);
+logArea.setPrefRowCount(6);
+
+CheckBox autoRefresh = new CheckBox("自动刷新");
+boolean on = autoRefresh.isSelected();
+
+RadioButton byDay = new RadioButton("按天");
+RadioButton byHour = new RadioButton("按小时");
+ToggleGroup group = new ToggleGroup();
+byDay.setToggleGroup(group);
+byHour.setToggleGroup(group);
+
+ComboBox&lt;String&gt; rangeCombo = new ComboBox&lt;&gt;();
+rangeCombo.getItems().addAll("最近 10 条", "最近 50 条", "全部");
+rangeCombo.getSelectionModel().selectFirst();
+
+ListView&lt;String&gt; deviceList = new ListView&lt;&gt;();
+deviceList.getItems().addAll("设备 A", "设备 B");
+
+ProgressBar bar = new ProgressBar(0.35);      // 0~1 的小数，不是百分比
+
+Slider slider = new Slider(0, 100, 40);</code></pre>
+<p>几个和 Swing 不一样的地方：</p>
+<table><thead><tr><th>项目</th><th>Swing</th><th>JavaFX</th></tr></thead><tbody><tr><td>占位提示</td><td>要自己用 <code>FocusListener</code> 模拟</td><td><code>setPromptText("...")</code></td></tr><tr><td>进度值</td><td>0~100 整数</td><td>0~1 小数，或 <code>setProgress(-1)</code> 表示不确定</td></tr><tr><td>单选互斥</td><td><code>ButtonGroup</code></td><td><code>ToggleGroup</code></td></tr><tr><td>列表数据</td><td><code>DefaultListModel</code></td><td><code>ObservableList</code></td></tr><tr><td>文本换行</td><td><code>setLineWrap(true)</code></td><td>默认自动换行</td></tr></tbody></table>
+<hr>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>结构</td><td><code>Application</code> → <code>start(Stage)</code> → <code>Scene</code></td></tr><tr><td>环境</td><td>需要 JavaFX SDK，运行时加 <code>--module-path</code></td></tr><tr><td>场景图</td><td>Stage → Scene → Parent → Node</td></tr><tr><td>布局</td><td><code>VBox</code>/<code>HBox</code>/<code>BorderPane</code>/<code>GridPane</code></td></tr><tr><td>控件</td><td>文字、按钮、输入、下拉、列表</td></tr><tr><td>事件</td><td><code>setOnAction</code>、<code>addListener</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li><strong>待办清单</strong>：输入框 + 添加按钮 + <code>ListView</code>，点添加把内容加进列表；</li><li><strong>布局练习</strong>：用 <code>BorderPane</code> 做「上标题、中列表、下状态」；</li><li><strong>样式</strong>：给按钮加圆角和 hover 颜色（内联 <code>setStyle</code> 即可）。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

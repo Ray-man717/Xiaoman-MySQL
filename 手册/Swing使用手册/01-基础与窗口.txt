@@ -1,0 +1,615 @@
+﻿Swing使用手册（基础与窗口）
+============================================================
+
+  本卷内容：Swing 入门、窗口、布局、常用组件、事件、对话框
+
+目录
+------------------------------------------------------------
+
+  1. 1. 先懂三件事：组件、容器、EDT
+  2. 2. 第一个窗口
+  3. 3. 布局管理器
+  4. 4. 常用组件
+  5. 5. 事件处理
+  6. 6. 对话框与文件选择
+
+------------------------------------------------------------------------
+
+1. 先懂三件事：组件、容器、EDT
+------------------------------------------------------------
+
+写 Swing 只有三个概念需要先记住：
+
+① 组件（Component）：窗口里看得到的每一个东西。JButton、JLabel、JTextField、JTable 都是组件。
+
+② 容器（Container）：能装别的组件的组件。JFrame（窗口）、JPanel（面板）、JScrollPane（滚动面板）都是容器。
+
+③ EDT（事件分发线程）：Swing 所有绘制和事件回调都在这一条线程里执行。规则只有一条：界面更新放 EDT，耗时操作放后台。
+
+一个典型界面的组件树：
+
+    JFrame（窗口，默认 BorderLayout）
+    ├── JPanel（North，放工具栏）
+    │   ├── JButton「刷新」
+    │   └── JButton「添加记录」
+    ├── JScrollPane（Center，包住表格）
+    │   └── JTable
+    └── JPanel（South，状态栏）
+        └── JLabel「共 50 条记录」
+
+Java 代码里对应的写法就是「先建容器、定布局、加组件、显示」：
+
+    JFrame frame = new JFrame("EMS");
+    JPanel top = new JPanel();
+    top.add(new JButton("刷新"));
+    frame.add(top, BorderLayout.NORTH);       // add(组件, 位置)
+    frame.setVisible(true);                   // 最后一步才显示
+
+  Swing 组件是「轻量级」的：由 Java 自己绘制，不依赖操作系统控件，所以不同系统上外观一致，但启动比 AWT 稍慢。
+
+------------------------------------------------------------------------
+
+2. 第一个窗口
+------------------------------------------------------------
+
+2.1 最小可运行窗口
+········································
+
+    import javax.swing.SwingUtilities;
+    import javax.swing.JFrame;
+    
+    public class HelloSwing {
+        public static void main(String[] args) {
+            SwingUtilities.invokeLater(() -> {          // 在 EDT 上创建界面
+                JFrame frame = new JFrame("EMS 环境监测");
+                frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+                frame.setSize(600, 400);
+                frame.setLocationRelativeTo(null);      // 窗口居中
+                frame.setVisible(true);                 // 放在最后
+            });
+        }
+    }
+
+保存为 HelloSwing.java，编译运行就能看到一个空窗口。
+
+2.2 每一行在做什么
+········································
+
+  代码  |  作用
+  SwingUtilities.invokeLater(...)  |  把创建界面的代码交给 EDT 执行，避免线程问题
+  new JFrame("标题")  |  创建窗口并设置标题
+  setDefaultCloseOperation(...)  |  点右上角 × 时做什么，见下表
+  setSize(600, 400)  |  窗口宽高（像素）
+  setLocationRelativeTo(null)  |  屏幕居中；传 null 表示相对屏幕
+  setVisible(true)  |  真正显示窗口，漏了它界面永远不出现
+  dispose()  |  关闭并释放窗口资源（对话框常用）
+
+关闭动作的三种常见值：
+
+  常量  |  点 × 后
+  JFrame.EXIT_ON_CLOSE  |  退出程序，进程结束
+  JFrame.HIDE_ON_CLOSE  |  只隐藏窗口，程序还在后台（默认值）
+  JFrame.DISPOSE_ON_CLOSE  |  关闭当前窗口，释放资源，其他窗口不受影响
+  JFrame.DO_NOTHING_ON_CLOSE  |  什么都不做，配合 WindowListener 自定义
+
+2.3 窗口和内容面板
+········································
+
+JFrame.add(...) 实际是加到了它的内容面板（getContentPane()），默认布局是 BorderLayout。要改整体布局：
+
+    frame.setLayout(new BorderLayout());   // 等价于 frame.getContentPane().setLayout(...)
+    JPanel panel = new JPanel();
+    frame.add(panel, BorderLayout.CENTER);
+
+2.4 窗口大小和最小尺寸
+········································
+
+    frame.setSize(800, 600);
+    frame.setMinimumSize(new Dimension(600, 400));   // 用户拖动缩小时的下限
+    frame.pack();                                    // 或者按内容自动算大小（对话框常用）
+
+------------------------------------------------------------------------
+
+3. 布局管理器
+------------------------------------------------------------
+
+Swing 不用手写坐标，靠布局管理器自动排。界面乱、组件重叠、组件不显示，八成是布局用错了。
+
+  布局  |  特点  |  适合
+  BorderLayout  |  分东南西北中五区，中区会拉伸  |  窗口整体框架
+  FlowLayout  |  从左到右排，放不下换行，默认居中  |  工具栏、按钮组
+  GridLayout  |  等分成网格  |  表单、九宫格按钮
+  GridBagLayout  |  最灵活也最啰嗦，可设权重和跨行列  |  复杂表单
+  BoxLayout  |  单方向排列，可加弹簧和间距  |  侧边栏、竖排按钮
+  null（绝对布局）  |  自己 setBounds 指定坐标  |  不推荐
+
+3.1 BorderLayout
+········································
+
+    JFrame frame = new JFrame("BorderLayout");
+    frame.setLayout(new BorderLayout(8, 8));   // 第二、三参数是水平/垂直间距
+    frame.add(new JButton("北"), BorderLayout.NORTH);
+    frame.add(new JButton("南"), BorderLayout.SOUTH);
+    frame.add(new JButton("西"), BorderLayout.WEST);
+    frame.add(new JButton("东"), BorderLayout.EAST);
+    frame.add(new JButton("中"), BorderLayout.CENTER);   // 只有中区会跟着窗口伸缩
+
+注意：同一个区域重复 add 会覆盖前一个，只保留最后一个。
+
+3.2 FlowLayout
+········································
+
+    JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));   // 左对齐，水平间距 10，垂直 8
+    panel.add(new JButton("刷新"));
+    panel.add(new JButton("添加"));
+    panel.add(new JButton("删除"));
+
+JPanel 的默认布局就是 FlowLayout，所以 new JPanel() 不加布局参数时就是「一行按钮」。
+
+3.3 GridLayout
+········································
+
+    JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));   // 3 行 2 列，间距 8
+    form.add(new JLabel("光照 ALI："));
+    form.add(new JTextField());
+    form.add(new JLabel("温度 Temp："));
+    form.add(new JTextField());
+    form.add(new JLabel("湿度 Humidity："));
+    form.add(new JTextField());
+
+每个格子大小相同。组件数超过格子数时会自动增加行。
+
+3.4 GridBagLayout（登录表单示例）
+········································
+
+    JPanel panel = new JPanel(new GridBagLayout());
+    GridBagConstraints c = new GridBagConstraints();
+    c.insets = new Insets(6, 6, 6, 6);   // 四周留白
+    c.fill = GridBagConstraints.HORIZONTAL;
+    c.weightx = 1;                        // 横向拉伸权重
+    
+    c.gridx = 0; c.gridy = 0;
+    panel.add(new JLabel("用户名："), c);
+    
+    c.gridx = 1;
+    panel.add(new JTextField(15), c);
+    
+    c.gridx = 0; c.gridy = 1;
+    panel.add(new JLabel("密　码："), c);
+    
+    c.gridx = 1;
+    panel.add(new JPasswordField(15), c);
+    
+    c.gridx = 0; c.gridy = 2; c.gridwidth = 2;   // 占两列
+    panel.add(new JButton("登录"), c);
+
+关键参数：gridx/gridy 位置、gridwidth/gridheight 跨几格、weightx/weighty 拉伸权重、fill 填充方式、anchor 对齐方向。
+
+3.5 BoxLayout
+········································
+
+    JPanel side = new JPanel();
+    side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));   // 竖向排列
+    side.add(new JButton("刷新"));
+    side.add(Box.createVerticalStrut(10));                   // 固定 10 像素空隙
+    side.add(new JButton("导出"));
+    side.add(Box.createVerticalGlue());                      // 弹簧，把上面的组件顶上去
+    side.add(new JButton("退出"));
+
+横向用 BoxLayout.X_AXIS，配合 Box.createHorizontalStrut(n) 和 createHorizontalGlue()。
+
+3.6 绝对布局（为什么不推荐）
+········································
+
+    panel.setLayout(null);              // 关闭布局管理器
+    button.setBounds(20, 20, 120, 32);  // x, y, 宽, 高
+    panel.add(button);
+
+窗口一放大组件位置就错、换字体就重叠，除非做「固定尺寸的小工具窗口」，否则别用。
+
+3.7 组合布局的思路
+········································
+
+实际界面几乎都是嵌套：外层 BorderLayout 定框架，中间放 JPanel（GridLayout 做表单、FlowLayout 放按钮），底部状态栏 BorderLayout 或者单独 JPanel。
+
+    JFrame frame = new JFrame("组合布局");
+    frame.setLayout(new BorderLayout(6, 6));
+    
+    JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    toolbar.add(new JButton("刷新"));
+    toolbar.add(new JButton("添加"));
+    frame.add(toolbar, BorderLayout.NORTH);
+    
+    JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+    form.add(new JLabel("温度："));
+    form.add(new JTextField(10));
+    form.add(new JLabel("湿度："));
+    form.add(new JTextField(10));
+    frame.add(form, BorderLayout.CENTER);
+    
+    frame.add(new JLabel("就绪"), BorderLayout.SOUTH);
+
+------------------------------------------------------------------------
+
+4. 常用组件
+------------------------------------------------------------
+
+4.1 全部组件一页速查
+········································
+
+  想做什么  |  用哪个组件  |  关键方法
+  显示文字  |  JLabel  |  setText、setHorizontalAlignment
+  点一下执行动作  |  JButton  |  addActionListener、setEnabled
+  单行输入  |  JTextField  |  getText、setText、setColumns
+  密码输入  |  JPasswordField  |  getPassword() 返回 char[]
+  多行文本  |  JTextArea  |  append、setLineWrap，配 JScrollPane
+  勾选  |  JCheckBox  |  isSelected、setSelected
+  单选（互斥）  |  JRadioButton + ButtonGroup  |  isSelected
+  下拉选择  |  JComboBox  |  addItem、getSelectedItem
+  列表  |  JList + DefaultListModel  |  addElement、getSelectedValue
+  表格  |  JTable + DefaultTableModel  |  见第 7 章
+  数字/日期调节  |  JSpinner  |  getValue、SpinnerNumberModel
+  拖动取值  |  JSlider  |  getValue、addChangeListener
+  进度  |  JProgressBar  |  setValue、setStringPainted(true)
+  分页  |  JTabbedPane  |  addTab
+  左右分栏  |  JSplitPane  |  HORIZONTAL_SPLIT、VERTICAL_SPLIT
+  滚动  |  JScrollPane  |  把组件包起来
+  弹窗提示  |  JOptionPane  |  见第 6 章
+  选文件  |  JFileChooser  |  见第 6 章
+  菜单  |  JMenuBar + JMenu + JMenuItem  |  见第 8 章
+
+4.2 文本输入
+········································
+
+    JLabel label = new JLabel("温度：");
+    JTextField tempField = new JTextField(10);          // 10 列宽（约 10 个字符）
+    tempField.setText("25.0");
+    String text = tempField.getText().trim();           // 取值，务必 trim
+    
+    JPasswordField pwdField = new JPasswordField(10);
+    char[] pwd = pwdField.getPassword();                // 不返回 String，是出于安全考虑
+    String pwdStr = new String(pwd);
+    
+    JTextArea logArea = new JTextArea(8, 30);           // 8 行 30 列
+    logArea.setLineWrap(true);                          // 自动换行
+    logArea.setWrapStyleWord(true);                     // 按单词边界换行
+    logArea.append("开始读取数据…" + System.lineSeparator());
+    JScrollPane logScroll = new JScrollPane(logArea);   // 必须包滚动面板
+
+JTextField 没有原生占位符（placeholder），想实现「请输入温度」的灰字提示，用 FocusListener 在获得/失去焦点时切换文字和颜色，或者干脆用 JLabel 提示。
+
+4.3 勾选与单选
+········································
+
+    JCheckBox autoRefresh = new JCheckBox("自动刷新", true);   // 第二个参数是默认是否选中
+    boolean on = autoRefresh.isSelected();
+    
+    JRadioButton c1 = new JRadioButton("按天", true);
+    JRadioButton c2 = new JRadioButton("按小时");
+    ButtonGroup group = new ButtonGroup();   // 放进同一个组才会互斥
+    group.add(c1);
+    group.add(c2);
+
+注意：JRadioButton 不加进 ButtonGroup 就不会互斥，多个能同时选中。
+
+4.4 下拉框
+········································
+
+    JComboBox<String> combo = new JComboBox<>(new String[]{"最近 10 条", "最近 50 条", "全部"});
+    combo.setSelectedIndex(0);
+    combo.addActionListener(e -> {
+        String choice = (String) combo.getSelectedItem();
+        System.out.println("选了：" + choice);
+    });
+
+getSelectedItem() 返回 Object，泛型写法可以强转成 String。
+
+4.5 列表
+········································
+
+    DefaultListModel<String> listModel = new DefaultListModel<>();
+    listModel.addElement("记录 A");
+    listModel.addElement("记录 B");
+    
+    JList<String> list = new JList<>(listModel);
+    list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+    list.addListSelectionListener(e -> {
+        if (!e.getValueIsAdjusting()) {                 // 拖动选择时会触发多次，过滤一下
+            System.out.println(list.getSelectedValue());
+        }
+    });
+    
+    JScrollPane listScroll = new JScrollPane(list);
+
+直接让 JList 长在窗口里不放 JScrollPane，内容一多就显示不全。
+
+4.6 微调器、滑块、进度条
+········································
+
+    JSpinner spinner = new JSpinner(new SpinnerNumberModel(25.0, -20.0, 60.0, 0.5)); // 初值/最小/最大/步长
+    double value = ((Number) spinner.getValue()).doubleValue();
+    
+    JSlider slider = new JSlider(0, 100, 40);
+    slider.setPaintTicks(true);
+    slider.setMajorTickSpacing(20);
+    slider.setPaintLabels(true);
+    
+    JProgressBar bar = new JProgressBar(0, 100);
+    bar.setValue(35);
+    bar.setStringPainted(true);   // 显示「35%」
+
+4.7 分页与分栏
+········································
+
+    JTabbedPane tabs = new JTabbedPane();
+    tabs.addTab("实时监控", monitorPanel);
+    tabs.addTab("历史查询", historyPanel);
+    tabs.addTab("设置", settingPanel);
+    
+    JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftPanel, rightPanel);
+    split.setDividerLocation(220);          // 分隔条位置
+    split.setResizeWeight(0.2);             // 拖动窗口时左栏占 20% 的伸缩量
+
+4.8 滚动面板
+········································
+
+    JScrollPane scroll = new JScrollPane(table);
+    scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+    scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+
+规则很简单：JTable、JList、JTextArea 这类内容会变长的组件，一律包一层 JScrollPane。
+
+------------------------------------------------------------------------
+
+5. 事件处理
+------------------------------------------------------------
+
+5.1 按钮点击的三种写法
+········································
+
+    JButton btn = new JButton("刷新");
+    
+    // ① lambda（最推荐，ActionListener 是函数式接口）
+    btn.addActionListener(e -> loadData());
+    
+    // ② 匿名内部类（需要访问旧版 Java 或写多行时）
+    btn.addActionListener(new ActionListener() {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            loadData();
+        }
+    });
+    
+    // ③ 方法引用
+    btn.addActionListener(this::loadData);   // loadData(ActionEvent e) 时可用
+    
+    // ④ 只写一次、处处复用的按钮监听（实现 ActionListener 的类）
+
+5.2 常用监听器
+········································
+
+  监听器  |  什么时候触发  |  常用场景
+  ActionListener  |  按钮点击、回车、菜单项  |  按钮、菜单
+  ItemListener  |  勾选/取消勾选  |  JCheckBox
+  ChangeListener  |  值变化  |  JSlider、JSpinner、JTabbedPane
+  DocumentListener  |  文本框内容变化  |  实时校验、搜索框
+  ListSelectionListener  |  列表/表格选中行变化  |  JList、JTable
+  MouseListener  |  鼠标点击/双击  |  右键菜单、双击打开
+  WindowListener  |  窗口打开/关闭  |  关窗前确认
+  KeyListener  |  键盘按键  |  不建议，用键绑定替代
+
+5.3 事件源与动作命令
+········································
+
+    JButton save = new JButton("保存");
+    JButton open = new JButton("打开");
+    
+    ActionListener handler = e -> {
+        JButton source = (JButton) e.getSource();       // 谁触发的
+        System.out.println("点了：" + source.getText());
+        System.out.println("命令：" + e.getActionCommand());   // 默认就是按钮文字
+    };
+    save.addActionListener(handler);
+    open.addActionListener(handler);
+    
+    save.setActionCommand("cmd-save");   // 改动作命令，方便统一判断
+
+5.4 快捷键与回车键
+········································
+
+    // 回车键触发某个按钮（登录框、搜索框最常用）
+    getRootPane().setDefaultButton(refreshButton);   // 在 JFrame / JDialog 里写
+    
+    // 按钮助记符：Alt + 首字母
+    JButton ok = new JButton("确定");
+    ok.setMnemonic('Y');    // 按 Alt+Y 相当于点击
+    
+    // 菜单快捷键
+    menuItem.setAccelerator(KeyStroke.getKeyStroke("control S"));
+    
+    // 全局键绑定（不依赖焦点）：F5 刷新
+    InputMap im = getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+    im.put(KeyStroke.getKeyStroke("F5"), "refresh");
+    getRootPane().getActionMap().put("refresh", new AbstractAction() {
+        @Override
+        public void actionPerformed(ActionEvent e) {
+            loadData();
+        }
+    });
+
+5.5 关窗前确认
+········································
+
+    frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+    frame.addWindowListener(new WindowAdapter() {
+        @Override
+        public void windowClosing(WindowEvent e) {
+            int r = JOptionPane.showConfirmDialog(frame, "确定要退出吗？", "退出",
+                    JOptionPane.YES_NO_OPTION);
+            if (r == JOptionPane.YES_OPTION) {
+                System.exit(0);
+            }
+        }
+    });
+
+WindowAdapter 是空实现类，只覆盖你关心的方法，比实现整个 WindowListener 省事。
+
+------------------------------------------------------------------------
+
+6. 对话框与文件选择
+------------------------------------------------------------
+
+6.1 JOptionPane 五种用法
+········································
+
+    // ① 提示信息
+    JOptionPane.showMessageDialog(this, "保存成功", "提示", JOptionPane.INFORMATION_MESSAGE);
+    
+    // ② 警告 / 错误（图标不同）
+    JOptionPane.showMessageDialog(this, "请输入数字", "格式错误", JOptionPane.WARNING_MESSAGE);
+    JOptionPane.showMessageDialog(this, "数据库连接失败", "错误", JOptionPane.ERROR_MESSAGE);
+    
+    // ③ 确认（返回 int）
+    int ret = JOptionPane.showConfirmDialog(this, "确定删除这一行？", "确认",
+            JOptionPane.YES_NO_OPTION);
+    if (ret == JOptionPane.YES_OPTION) {
+        // 执行删除
+    }
+    
+    // ④ 输入（返回 String，取消时返回 null）
+    String name = JOptionPane.showInputDialog(this, "请输入设备编号：");
+    if (name != null) {
+        System.out.println(name.trim());
+    }
+    
+    // ⑤ 自定义组件（表单、复选框之类）
+    JTextField field = new JTextField("300", 8);
+    JPanel p = new JPanel(new GridLayout(1, 2, 8, 8));
+    p.add(new JLabel("光照 ALI："));
+    p.add(field);
+    int ok = JOptionPane.showConfirmDialog(this, p, "输入参数",
+            JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+    if (ok == JOptionPane.OK_OPTION) {
+        System.out.println(field.getText());
+    }
+
+this 是父窗口：传父窗口对话框会居中在父窗口上；传 null 居中在屏幕。
+
+6.2 输入校验：别让用户点了确定才发现错
+········································
+
+    while (true) {
+        String text = JOptionPane.showInputDialog(this, "温度（-20 ~ 60）：");
+        if (text == null) return;                       // 用户点了取消
+        try {
+            double v = Double.parseDouble(text.trim());
+            if (v < -20 || v > 60) {
+                JOptionPane.showMessageDialog(this, "超出范围，请重新输入");
+                continue;
+            }
+            break;                                      // 合法，跳出
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "请输入数字");
+        }
+    }
+
+6.3 自定义 JDialog
+········································
+
+    public class AddRecordDialog extends JDialog {
+        private final JTextField ali = new JTextField(8);
+        private final JTextField temp = new JTextField(8);
+        private final JTextField hum = new JTextField(8);
+        private boolean confirmed = false;
+    
+        public AddRecordDialog(JFrame owner) {
+            super(owner, "添加监测记录", true);          // true = 模态，挡住父窗口
+            setLayout(new BorderLayout(8, 8));
+    
+            JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
+            form.add(new JLabel("光照 ALI："));
+            form.add(ali);
+            form.add(new JLabel("温度："));
+            form.add(temp);
+            form.add(new JLabel("湿度："));
+            form.add(hum);
+            add(form, BorderLayout.CENTER);
+    
+            JButton ok = new JButton("确定");
+            JButton cancel = new JButton("取消");
+            ok.addActionListener(e -> { confirmed = true; dispose(); });
+            cancel.addActionListener(e -> dispose());
+    
+            JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            bottom.add(ok);
+            bottom.add(cancel);
+            add(bottom, BorderLayout.SOUTH);
+    
+            getRootPane().setDefaultButton(ok);
+            pack();                                     // 按内容算大小
+            setLocationRelativeTo(owner);               // 居中在父窗口上
+        }
+    
+        public boolean isConfirmed() {
+            return confirmed;
+        }
+    
+        public double getAli() {
+            return Double.parseDouble(ali.getText().trim());
+        }
+    }
+
+调用：
+
+    AddRecordDialog dialog = new AddRecordDialog(this);
+    dialog.setVisible(true);        // 模态对话框：这行会阻塞，直到对话框关闭
+    if (dialog.isConfirmed()) {
+        System.out.println(dialog.getAli());
+    }
+
+6.4 选文件：JFileChooser
+········································
+
+    JFileChooser chooser = new JFileChooser();
+    chooser.setDialogTitle("导入数据文件");
+    chooser.setFileFilter(new FileNameExtensionFilter("CSV 表格 (*.csv)", "csv", "txt"));
+    
+    // 打开
+    if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+        File file = chooser.getSelectedFile();
+        System.out.println("选中的文件：" + file.getAbsolutePath());
+    }
+    
+    // 保存（会自动询问是否覆盖）
+    JFileChooser saveChooser = new JFileChooser();
+    saveChooser.setSelectedFile(new File("ems_export.csv"));   // 默认文件名
+    if (saveChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+        File out = saveChooser.getSelectedFile();
+    }
+
+写完文件后提示一句 JOptionPane.showMessageDialog(this, "已导出：" + out.getName())，体验更好。
+
+------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  组件树  |  窗口里的一切都是组件，容器负责摆放
+  EDT  |  界面更新只能在 EDT 上做，耗时要放后台
+  窗口  |  setSize + setLocationRelativeTo(null) + setVisible(true)
+  布局  |  外层 BorderLayout，里面套 JPanel 组合
+  事件  |  addActionListener + lambda
+  对话框  |  JOptionPane 够用，复杂表单用 JDialog
+
+练习
+········································
+
+  1. 登录窗口：两个输入框（账号、密码）+ 登录按钮，点按钮弹提示（不用真连数据库）；
+  2. 布局练习：用 BorderLayout + GridLayout 做一个「上工具栏、中表单、下状态栏」的窗口；
+  3. 事件练习：给窗口加「按 F5 刷新」的键绑定，刷新时状态栏显示当前时间。

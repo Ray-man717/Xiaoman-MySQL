@@ -1,0 +1,887 @@
+﻿Swing使用手册（实战与进阶）
+============================================================
+
+  本卷内容：完整实战、常见错误、表格进阶、树与列表、输入模型
+
+目录
+------------------------------------------------------------
+
+  1. 12. 实战：EMS 数据监控窗口
+  2. 13. 常见错误与坑
+  3. 14. 表格进阶
+  4. 15. 树与列表进阶
+  5. 16. 输入框与文档模型
+
+------------------------------------------------------------------------
+
+12. 实战：EMS 数据监控窗口
+------------------------------------------------------------
+
+把前面所有内容串起来：一个能连 EMS 数据库、表格展示最新 50 条记录、支持自动刷新和插入记录的窗口。
+
+12.1 完整代码（EmsMonitorFrame.java）
+········································
+
+    package com.github.rayman717.ui;
+    
+    import com.github.rayman717.entity.DbConfig;
+    import com.github.rayman717.util.ConfigManager;
+    
+    import javax.swing.BorderFactory;
+    import javax.swing.Box;
+    import javax.swing.JButton;
+    import javax.swing.JCheckBox;
+    import javax.swing.JComponent;
+    import javax.swing.JFrame;
+    import javax.swing.JLabel;
+    import javax.swing.JOptionPane;
+    import javax.swing.JPanel;
+    import javax.swing.JScrollPane;
+    import javax.swing.JTable;
+    import javax.swing.JTextField;
+    import javax.swing.JToolBar;
+    import javax.swing.ListSelectionModel;
+    import javax.swing.SwingWorker;
+    import javax.swing.Timer;
+    import javax.swing.WindowConstants;
+    import javax.swing.table.DefaultTableModel;
+    import java.awt.BorderLayout;
+    import java.awt.GridLayout;
+    import java.sql.Connection;
+    import java.sql.DriverManager;
+    import java.sql.PreparedStatement;
+    import java.sql.ResultSet;
+    import java.sql.SQLException;
+    import java.sql.Statement;
+    import java.text.SimpleDateFormat;
+    import java.util.List;
+    
+    /**
+     * EMS 数据监控窗口。
+     * <p>
+     * 表格展示 ems 表最近的记录，支持手动刷新、每 5 秒自动刷新、插入新记录。
+     * 数据库连接参数复用项目的 ConfigManager / DbConfig。
+     */
+    public class EmsMonitorFrame extends JFrame {
+    
+        private static final String[] COLUMNS = {"ID", "光照 ALI", "温度(℃)", "湿度(%)", "记录时间"};
+        private static final int LIMIT = 50;
+    
+        /** 表格模型：只读，避免用户直接改单元格 */
+        private final DefaultTableModel model = new DefaultTableModel(COLUMNS, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+    
+        private final JTable table = new JTable(model);
+        private final JLabel statusLabel = new JLabel(" 就绪");
+        private final JCheckBox autoRefreshBox = new JCheckBox("自动刷新(5 秒)");
+        private final JButton refreshBtn = new JButton("刷新");
+        private final JButton addBtn = new JButton("添加记录");
+        private final Timer autoTimer;
+        private final DbConfig config;
+    
+        public EmsMonitorFrame() {
+            super("EMS 环境监测 · 数据监控");
+    
+            // 1. 读取数据库配置（同项目原有逻辑）
+            ConfigManager.initConfig();
+            config = ConfigManager.getDbConfig();
+    
+            // 2. 窗口基础属性
+            setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+            setSize(880, 520);
+            setLocationRelativeTo(null);
+            setLayout(new BorderLayout());
+    
+            // 3. 组装界面
+            add(buildToolBar(), BorderLayout.NORTH);
+            add(buildTablePanel(), BorderLayout.CENTER);
+            add(buildStatusBar(), BorderLayout.SOUTH);
+    
+            // 4. 事件
+            refreshBtn.addActionListener(e -> loadData());
+            addBtn.addActionListener(e -> showAddDialog());
+            getRootPane().setDefaultButton(refreshBtn);
+    
+            autoTimer = new Timer(5000, e -> loadData());
+            autoRefreshBox.addActionListener(e -> {
+                if (autoRefreshBox.isSelected()) {
+                    autoTimer.start();
+                } else {
+                    autoTimer.stop();
+                }
+            });
+    
+            // 5. 首次加载
+            loadData();
+        }
+    
+        /** 顶部工具栏 */
+        private JToolBar buildToolBar() {
+            JToolBar bar = new JToolBar();
+            bar.setFloatable(false);
+            bar.add(refreshBtn);
+            bar.addSeparator();
+            bar.add(addBtn);
+            bar.add(Box.createHorizontalGlue());
+            bar.add(autoRefreshBox);
+            return bar;
+        }
+    
+        /** 中部表格 */
+        private JComponent buildTablePanel() {
+            table.setRowHeight(26);
+            table.setAutoCreateRowSorter(true);
+            table.setFillsViewportHeight(true);
+            table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            table.getColumnModel().getColumn(0).setPreferredWidth(60);
+            table.getColumnModel().getColumn(4).setPreferredWidth(170);
+    
+            JScrollPane scroll = new JScrollPane(table);
+            scroll.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
+            return scroll;
+        }
+    
+        /** 底部状态栏 */
+        private JPanel buildStatusBar() {
+            JPanel panel = new JPanel(new BorderLayout());
+            panel.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+            panel.add(statusLabel, BorderLayout.WEST);
+            return panel;
+        }
+    
+        /** 读取数据：耗时操作放后台，界面更新回 EDT */
+        private void loadData() {
+            statusLabel.setText(" 正在读取…");
+            model.setRowCount(0);
+    
+            new SwingWorker<Void, Object[]>() {
+                private final SimpleDateFormat fmt = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
+    
+                @Override
+                protected Void doInBackground() throws Exception {
+                    String sql = "SELECT id, ALI, Temp, Humidity, `Time` FROM ems "
+                            + "ORDER BY id DESC LIMIT " + LIMIT;
+                    try (Connection con = openConnection();
+                         Statement st = con.createStatement();
+                         ResultSet rs = st.executeQuery(sql)) {
+                        while (rs.next()) {
+                            publish(new Object[]{
+                                    rs.getInt("id"),
+                                    String.format("%.1f", rs.getDouble("ALI")),
+                                    String.format("%.1f", rs.getDouble("Temp")),
+                                    String.format("%.1f", rs.getDouble("Humidity")),
+                                    fmt.format(rs.getTimestamp("Time"))
+                            });
+                        }
+                    }
+                    return null;
+                }
+    
+                @Override
+                protected void process(List<Object[]> chunks) {
+                    for (Object[] row : chunks) {
+                        model.addRow(row);
+                    }
+                }
+    
+                @Override
+                protected void done() {
+                    try {
+                        get();                        // 把后台异常抛出来
+                        statusLabel.setText(" 共 " + model.getRowCount() + " 条记录");
+                    } catch (Exception ex) {
+                        statusLabel.setText(" 读取失败：" + ex.getCause());
+                    }
+                }
+            }.execute();
+        }
+    
+        /** 弹出表单，插入一条记录 */
+        private void showAddDialog() {
+            JLabel aliLabel = new JLabel("光照 ALI：");
+            JLabel tempLabel = new JLabel("温度(℃)：");
+            JLabel humLabel = new JLabel("湿度(%)：");
+            JTextField aliField = new JTextField("300", 8);
+            JTextField tempField = new JTextField("25.0", 8);
+            JTextField humField = new JTextField("50.0", 8);
+    
+            JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
+            form.add(aliLabel);
+            form.add(aliField);
+            form.add(tempLabel);
+            form.add(tempField);
+            form.add(humLabel);
+            form.add(humField);
+    
+            int ret = JOptionPane.showConfirmDialog(this, form, "添加监测记录",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (ret != JOptionPane.OK_OPTION) {
+                return;
+            }
+    
+            try {
+                double ali = Double.parseDouble(aliField.getText().trim());
+                double temp = Double.parseDouble(tempField.getText().trim());
+                double hum = Double.parseDouble(humField.getText().trim());
+                insertRecord(ali, temp, hum);
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "三个字段都要填数字", "格式错误",
+                        JOptionPane.WARNING_MESSAGE);
+            }
+        }
+    
+        /** 插入记录，同样放后台执行 */
+        private void insertRecord(double ali, double temp, double hum) {
+            statusLabel.setText(" 正在保存…");
+    
+            new SwingWorker<Void, Void>() {
+                @Override
+                protected Void doInBackground() throws Exception {
+                    String sql = "INSERT INTO ems (ALI, Temp, Humidity) VALUES (?, ?, ?)";
+                    try (Connection con = openConnection();
+                         PreparedStatement ps = con.prepareStatement(sql)) {
+                        ps.setDouble(1, ali);
+                        ps.setDouble(2, temp);
+                        ps.setDouble(3, hum);
+                        ps.executeUpdate();
+                    }
+                    return null;
+                }
+    
+                @Override
+                protected void done() {
+                    try {
+                        get();
+                        loadData();                   // 刷新表格
+                    } catch (Exception ex) {
+                        statusLabel.setText(" 保存失败：" + ex.getCause());
+                    }
+                }
+            }.execute();
+        }
+    
+        /** 按项目配置打开数据库连接 */
+        private Connection openConnection() throws SQLException {
+            String url = "jdbc:mysql://" + config.ip + ":3306/" + config.dbName
+                    + "?useSSL=false&characterEncoding=utf8";
+            return DriverManager.getConnection(url, config.user, config.password);
+        }
+    }
+
+启动入口：
+
+    package com.github.rayman717.ui;
+    
+    import javax.swing.SwingUtilities;
+    
+    public class EmsApp {
+        public static void main(String[] args) {
+            SwingUtilities.invokeLater(() -> new EmsMonitorFrame().setVisible(true));
+        }
+    }
+
+12.2 这个窗口用到了手册里的哪些点
+········································
+
+  界面部分  |  用到的知识
+  窗口居中、关闭即退出  |  第 2 章
+  工具栏在 NORTH、表格在 CENTER、状态栏在 SOUTH  |  第 3 章 BorderLayout
+  JToolBar、JCheckBox、JLabel  |  第 4 章
+  按钮点击、复选框选中、回车刷新  |  第 5 章
+  添加记录的输入对话框  |  第 6 章 JOptionPane
+  只读表格、排序、列宽、行高  |  第 7 章 JTable
+  查询和插入放后台、Timer 自动刷新  |  第 10 章
+  从 ConfigManager 取连接参数  |  复用项目已有代码
+
+12.3 运行步骤
+········································
+
+    # 1. 编译（在项目根目录 E:\UP\MySQL 下，-sourcepath 会自动编译依赖的类）
+    javac -encoding UTF-8 -d out -cp "mysql-connector-java-5.1.49.jar" -sourcepath src src\com\github\rayman717\ui\EmsApp.java
+    
+    # 2. 运行
+    java -cp "out;mysql-connector-java-5.1.49.jar" com.github.rayman717.ui.EmsApp
+
+第一次运行如果 config.properties 不存在（例如换电脑克隆项目后），ConfigManager 会让你在控制台输入 IP、端口、用户、密码、库名，输入完成后窗口就会连上 EMS 库并显示数据。文件已存在时直接读取，不会询问。
+
+  依赖 ems 表和 user 表的存在，见 SqlUtil.CreateTable。如果表还没建，窗口里会显示「读取失败」，先执行建表语句。
+
+------------------------------------------------------------------------
+
+13. 常见错误与坑
+------------------------------------------------------------
+
+  现象  |  原因  |  解决
+  界面完全不出现  |  忘了 setVisible(true)，或窗口建在后台线程  |  最后一行调用 setVisible(true)，整个创建过程放进 invokeLater
+  加了组件但看不到  |  布局没给位置（BorderLayout 只放了一个区）或组件大小为 0  |  检查布局与区域，必要时 revalidate() + repaint()
+  组件挤成一团  |  用了 null 布局或忘了设布局  |  用 BorderLayout + JPanel 嵌套组合
+  界面点了没反应、窗口「未响应」  |  在 EDT 里查数据库、sleep、读写大文件  |  改用 SwingWorker，见第 10 章
+  中文显示成方块  |  字体不含中文  |  指定「微软雅黑」「宋体」，见 9.2
+  表格内容显示不全  |  没包 JScrollPane  |  new JScrollPane(table)
+  表格数据更新了但界面不变  |  直接改了 Object[][] 或 Vector 的副本  |  通过 model.addRow / fireTableDataChanged() 更新
+  排序后取到了错误的行  |  没做 convertRowIndexToModel  |  见 7.4
+  关掉窗口程序还不退出  |  还有非守护线程在跑（自定义线程、连接池、java.util.Timer）  |  System.exit(0) 或把线程设成 daemon
+  报 HeadlessException  |  运行环境没有图形界面（远程服务器、无桌面）  |  只能在有桌面的环境跑，或改用 Web 界面
+  运行报 No suitable driver  |  classpath 里没有 JDBC 驱动 jar  |  -cp 加上 mysql-connector-java-5.1.49.jar
+  打包 jar 后图片/配置找不到  |  用了相对文件路径  |  用 getClass().getResource("/...")，或把资源一起打进 jar
+  双击 jar 一闪而过  |  有异常但控制台看不到  |  用 java -jar xxx.jar 在终端运行，或写 .bat 加 pause
+  字体缩小后重叠  |  固定了组件大小又换了大字体  |  少用 setPreferredSize 硬编码，交给布局管理器
+  对话框关不掉程序  |  模态对话框没 dispose()，或父窗口已关  |  对话框里按钮监听中调用 dispose()
+
+------------------------------------------------------------------------
+
+14. 表格进阶
+------------------------------------------------------------
+
+第 7 章讲的是「能用」，这一章讲「用得好」：自定义模型、按值变色、下拉编辑、过滤搜索、排序、分页。
+
+14.1 自定义 TableModel
+········································
+
+DefaultTableModel 内部用 Vector 存数据，适合小表格。数据来自数据库、需要控制列类型和编辑权限时，继承 AbstractTableModel 更灵活：
+
+    import javax.swing.table.AbstractTableModel;
+    import java.util.ArrayList;
+    import java.util.List;
+    
+    public class EmsTableModel extends AbstractTableModel {
+    
+        private final String[] columns = {"ID", "光照", "温度", "湿度", "时间"};
+        private final List<Object[]> rows = new ArrayList<>();
+    
+        @Override
+        public int getRowCount() {
+            return rows.size();
+        }
+    
+        @Override
+        public int getColumnCount() {
+            return columns.length;
+        }
+    
+        @Override
+        public String getColumnName(int column) {
+            return columns[column];
+        }
+    
+        @Override
+        public Object getValueAt(int rowIndex, int columnIndex) {
+            return rows.get(rowIndex)[columnIndex];
+        }
+    
+        @Override
+        public boolean isCellEditable(int rowIndex, int columnIndex) {
+            return false;                     // 全部只读
+        }
+    
+        /** 整批替换数据：清空 + 通知刷新 */
+        public void setRows(List<Object[]> newRows) {
+            rows.clear();
+            rows.addAll(newRows);
+            fireTableDataChanged();
+        }
+    
+        public Object[] getRow(int rowIndex) {
+            return rows.get(rowIndex);
+        }
+    }
+
+数据变了必须「通知」表格，否则界面不刷新：
+
+  方法  |  使用场景
+  fireTableDataChanged()  |  整表数据全变了
+  fireTableRowsInserted(first, last)  |  插入了若干行
+  fireTableRowsUpdated(first, last)  |  修改了若干行
+  fireTableRowsDeleted(first, last)  |  删除了若干行
+  fireTableStructureChanged()  |  列变了（列数、列名）
+
+    public void addRow(Object[] row) {
+        rows.add(row);
+        fireTableRowsInserted(rows.size() - 1, rows.size() - 1);
+    }
+    
+    public void removeRow(int index) {
+        rows.remove(index);
+        fireTableRowsDeleted(index, index);
+    }
+
+14.2 按值变色：单元格渲染器
+········································
+
+温度超过 30℃ 标红、湿度超标标黄，是最常见的需求。渲染器负责「怎么画」，不负责「存什么」。
+
+    import javax.swing.table.DefaultTableCellRenderer;
+    import java.awt.Color;
+    import java.awt.Component;
+    
+    public class TempCellRenderer extends DefaultTableCellRenderer {
+    
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+    
+            Component c = super.getTableCellRendererComponent(
+                    table, value, isSelected, hasFocus, row, column);
+    
+            setHorizontalAlignment(SwingConstants.CENTER);
+    
+            if (!isSelected && value != null) {
+                try {
+                    double temp = Double.parseDouble(value.toString());
+                    c.setForeground(temp > 30 ? Color.RED : table.getForeground());
+                } catch (NumberFormatException ignored) {
+                    c.setForeground(table.getForeground());
+                }
+            }
+            return c;
+        }
+    }
+    
+    // 只给温度列（第 3 列）设置
+    table.getColumnModel().getColumn(2).setCellRenderer(new TempCellRenderer());
+
+三个要点：
+
+  - 一定要调 super.getTableCellRendererComponent(...)，否则选中高亮、边框都会丢；
+  - 判断 isSelected，选中时不要改前景色（否则选中行颜色怪）；
+  - 渲染器会被反复调用（每次重绘都会），里面只做轻量判断，不要查库、不要 new 图片。
+
+14.3 用进度条渲染单元格
+········································
+
+想让「湿度」列显示成进度条：
+
+    public class ProgressRenderer extends JProgressBar implements TableCellRenderer {
+    
+        public ProgressRenderer() {
+            super(0, 100);
+            setStringPainted(true);
+        }
+    
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                boolean isSelected, boolean hasFocus, int row, int column) {
+            int v = value == null ? 0 : (int) Double.parseDouble(value.toString());
+            setValue(Math.max(0, Math.min(100, v)));
+            setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            return this;
+        }
+    }
+    
+    table.getColumnModel().getColumn(3).setCellRenderer(new ProgressRenderer());
+
+14.4 下拉框编辑某一列
+········································
+
+    JComboBox<String> statusCombo = new JComboBox<>(new String[]{"在线", "离线", "未知"});
+    table.getColumnModel().getColumn(4).setCellEditor(new DefaultCellEditor(statusCombo));
+
+注意两点：
+
+  1. 模型里对应列的 isCellEditable 必须返回 true；
+  2. 编辑结果是写回模型的 setValueAt，DefaultTableModel 会自动处理；自定义模型要重写 setValueAt。
+
+    @Override
+    public void setValueAt(Object value, int rowIndex, int columnIndex) {
+        rows.get(rowIndex)[columnIndex] = value;
+        fireTableCellUpdated(rowIndex, columnIndex);
+    }
+
+14.5 表头设置
+········································
+
+    JTableHeader header = table.getTableHeader();
+    header.setReorderingAllowed(false);          // 禁止拖动列顺序
+    header.setFont(new Font("微软雅黑", Font.BOLD, 13));
+    header.setBackground(new Color(240, 244, 250));
+
+自定义表头渲染器（居中、加图标）继承 DefaultTableCellRenderer，然后 header.setDefaultRenderer(...)。
+
+14.6 搜索过滤
+········································
+
+输入框一打字，表格只显示匹配行：
+
+    TableRowSorter<EmsTableModel> sorter = new TableRowSorter<>(model);
+    table.setRowSorter(sorter);
+    
+    JTextField searchField = new JTextField(15);
+    searchField.getDocument().addDocumentListener(new DocumentListener() {
+        private void apply() {
+            String text = searchField.getText().trim();
+            if (text.isEmpty()) {
+                sorter.setRowFilter(null);
+            } else {
+                // 用 Pattern.quote 防止用户输入被当成正则
+                sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text)));
+            }
+        }
+    
+        @Override public void insertUpdate(DocumentEvent e) { apply(); }
+        @Override public void removeUpdate(DocumentEvent e) { apply(); }
+        @Override public void changedUpdate(DocumentEvent e) { apply(); }
+    });
+
+过滤只影响「显示」，不改变底层数据；取选中行时仍然要 convertRowIndexToModel。
+
+14.7 自定义排序
+········································
+
+数字列如果存成字符串，默认按字典序排（"10" 会排在 "9" 前面）。给排序列指定比较器：
+
+    sorter.setComparator(1, Comparator.comparingDouble(
+            v -> Double.parseDouble(v.toString())));
+    sorter.setComparator(4, Comparator.comparing(
+            v -> (java.sql.Timestamp) v));
+
+14.8 隐藏列、固定列宽
+········································
+
+    // 隐藏 ID 列
+    TableColumn idColumn = table.getColumnModel().getColumn(0);
+    idColumn.setMinWidth(0);
+    idColumn.setMaxWidth(0);
+    idColumn.setPreferredWidth(0);
+    
+    // 关闭自动拉伸，让列宽按设置值显示
+    table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+
+14.9 选中行与选中单元格
+········································
+
+    table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);   // 多选（默认）
+    table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);             // 单选
+    table.setCellSelectionEnabled(true);                                     // 单元格级选中
+    
+    int[] viewRows = table.getSelectedRows();
+    for (int viewRow : viewRows) {
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        Object[] row = model.getRow(modelRow);
+        // ...
+    }
+
+注意 getSelectedRows() 返回的顺序是用户点击顺序，不是从上到下，需要排序的话自己排。
+
+14.10 分页
+········································
+
+数据量大时一次查全部会卡，分页有两种做法：
+
+  做法  |  说明
+  数据库分页（推荐）  |  LIMIT ? OFFSET ?，只查当前页
+  内存分页  |  一次查全部，subList 切页显示，适合几千条以内
+
+    int pageSize = 50;
+    int page = 0;                         // 第 0 页
+    
+    String sql = "SELECT id, ALI, Temp, Humidity, `Time` FROM ems ORDER BY id LIMIT ? OFFSET ?";
+    try (PreparedStatement ps = con.prepareStatement(sql)) {
+        ps.setInt(1, pageSize);
+        ps.setInt(2, page * pageSize);
+        try (ResultSet rs = ps.executeQuery()) {
+            // 填充 model
+        }
+    }
+
+界面底部配「上一页 / 下一页 / 第 N 页」和总条数即可。
+
+------------------------------------------------------------------------
+
+15. 树与列表进阶
+------------------------------------------------------------
+
+15.1 JTree 基础
+········································
+
+树适合展示「有层级」的数据：设备 → 日期 → 记录。
+
+    import javax.swing.tree.DefaultMutableTreeNode;
+    import javax.swing.tree.DefaultTreeModel;
+    import javax.swing.tree.TreePath;
+    
+    DefaultMutableTreeNode root = new DefaultMutableTreeNode("EMS 设备");
+    DefaultMutableTreeNode dev1 = new DefaultMutableTreeNode("设备 A");
+    dev1.add(new DefaultMutableTreeNode("2026-01-01"));
+    dev1.add(new DefaultMutableTreeNode("2026-01-02"));
+    root.add(dev1);
+    root.add(new DefaultMutableTreeNode("设备 B"));
+    
+    DefaultTreeModel treeModel = new DefaultTreeModel(root);
+    JTree tree = new JTree(treeModel);
+    tree.setRootVisible(true);
+    tree.setShowsRootHandles(true);
+    tree.setRowHeight(24);
+
+常用操作：
+
+    // 全部展开 / 折叠
+    for (int i = 0; i < tree.getRowCount(); i++) {
+        tree.expandRow(i);
+    }
+    tree.collapseRow(0);
+    
+    // 选中节点
+    tree.setSelectionPath(new TreePath(dev1.getPath()));
+    
+    // 读取选中的节点
+    tree.addTreeSelectionListener(e -> {
+        TreePath path = e.getNewLeadSelectionPath();
+        if (path != null) {
+            DefaultMutableTreeNode node = (DefaultMutableTreeNode) path.getLastPathComponent();
+            System.out.println("选中：" + node.getUserObject());
+        }
+    });
+    
+    // 动态加节点
+    DefaultMutableTreeNode child = new DefaultMutableTreeNode("2026-01-03");
+    treeModel.insertNodeInto(child, dev1, dev1.getChildCount());
+
+15.2 自定义树渲染器
+········································
+
+默认渲染器只显示文字，想加图标或颜色就继承 DefaultTreeCellRenderer：
+
+    import javax.swing.tree.DefaultTreeCellRenderer;
+    
+    class EmsTreeRenderer extends DefaultTreeCellRenderer {
+        @Override
+        public Component getTreeCellRendererComponent(JTree tree, Object value,
+                boolean selected, boolean expanded, boolean leaf, int row, boolean hasFocus) {
+    
+            Component c = super.getTreeCellRendererComponent(
+                    tree, value, selected, expanded, leaf, row, hasFocus);
+    
+            String text = value.toString();
+            if (text.contains("设备")) {
+                setIcon(null);
+                setForeground(selected ? Color.WHITE : new Color(30, 100, 200));
+            } else {
+                setForeground(selected ? Color.WHITE : tree.getForeground());
+            }
+            return c;
+        }
+    }
+    
+    tree.setCellRenderer(new EmsTreeRenderer());
+
+15.3 JList 自定义渲染器
+········································
+
+列表的渲染器和表格类似：
+
+    class DeviceRenderer extends DefaultListCellRenderer {
+        @Override
+        public Component getListCellRendererComponent(JList<?> list, Object value,
+                int index, boolean isSelected, boolean cellHasFocus) {
+    
+            Component c = super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+            String text = value.toString();
+            setText("● " + text);
+            setForeground(isSelected ? Color.WHITE
+                    : (text.contains("离线") ? Color.GRAY : new Color(0, 150, 0)));
+            return c;
+        }
+    }
+    
+    list.setCellRenderer(new DeviceRenderer());
+
+15.4 列表与树的联动
+········································
+
+「左边选设备，右边查这台设备的数据」是经典布局：
+
+    JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, new JScrollPane(deviceList), new JScrollPane(table));
+    split.setDividerLocation(200);
+    
+    deviceList.addListSelectionListener(e -> {
+        if (e.getValueIsAdjusting()) {
+            return;                       // 拖动选择时避免重复查询
+        }
+        String device = deviceList.getSelectedValue();
+        if (device != null) {
+            loadRecords(device);          // 后台查库，更新表格
+        }
+    });
+
+------------------------------------------------------------------------
+
+16. 输入框与文档模型
+------------------------------------------------------------
+
+16.1 Document 与 DocumentListener
+········································
+
+JTextField 的内容由 Document 管理。想「边输入边校验/统计」，监听 Document 变化：
+
+    JTextField tempField = new JTextField(10);
+    JLabel hint = new JLabel();
+    
+    tempField.getDocument().addDocumentListener(new DocumentListener() {
+        @Override
+        public void insertUpdate(DocumentEvent e) {
+            check();
+        }
+    
+        @Override
+        public void removeUpdate(DocumentEvent e) {
+            check();
+        }
+    
+        @Override
+        public void changedUpdate(DocumentEvent e) {
+            // 纯文本组件不会触发，写空方法即可
+        }
+    
+        private void check() {
+            String text = tempField.getText().trim();
+            try {
+                double v = Double.parseDouble(text);
+                boolean ok = v >= -20 && v <= 60;
+                hint.setText(ok ? "✓" : "超出 -20~60 范围");
+                hint.setForeground(ok ? new Color(0, 130, 0) : Color.RED);
+            } catch (NumberFormatException ex) {
+                hint.setText(text.isEmpty() ? "" : "请输入数字");
+                hint.setForeground(Color.RED);
+            }
+        }
+    });
+
+注意：不要在 DocumentListener 里直接改同一个 Document（会递归触发），要改的话用 SwingUtilities.invokeLater(...) 包一层。
+
+16.2 DocumentFilter：限制只能输数字
+········································
+
+DocumentListener 只能「看到」，DocumentFilter 能「拦住」。
+
+    import javax.swing.text.AbstractDocument;
+    import javax.swing.text.AttributeSet;
+    import javax.swing.text.BadLocationException;
+    import javax.swing.text.DocumentFilter;
+    
+    ((AbstractDocument) tempField.getDocument()).setDocumentFilter(new DocumentFilter() {
+        @Override
+        public void insertString(FilterBypass fb, int offset, String string, AttributeSet attr)
+                throws BadLocationException {
+            if (string != null && string.matches("[0-9.]*")) {
+                super.insertString(fb, offset, string, attr);
+            }
+        }
+    
+        @Override
+        public void replace(FilterBypass fb, int offset, int length, String text, AttributeSet attrs)
+                throws BadLocationException {
+            if (text == null || text.matches("[0-9.]*")) {
+                super.replace(fb, offset, length, text, attrs);
+            }
+        }
+    
+        @Override
+        public void remove(FilterBypass fb, int offset, int length) throws BadLocationException {
+            super.remove(fb, offset, length);
+        }
+    });
+
+粘贴、删除、替换都会走 replace / remove，只覆盖 insertString 拦不住粘贴。
+
+16.3 InputVerifier：失焦时校验
+········································
+
+用户切到别的控件时才校验，不通过就不让走：
+
+    tempField.setInputVerifier(new InputVerifier() {
+        @Override
+        public boolean verify(JComponent input) {
+            JTextField field = (JTextField) input;
+            String text = field.getText().trim();
+            try {
+                double v = Double.parseDouble(text);
+                return v >= -20 && v <= 60;
+            } catch (NumberFormatException e) {
+                return false;
+            }
+        }
+    });
+
+校验失败时焦点会停在这个输入框上。
+
+16.4 格式化输入：JFormattedTextField
+········································
+
+日期、编号这类固定格式，用 MaskFormatter：
+
+    import javax.swing.text.MaskFormatter;
+    
+    MaskFormatter dateMask = new MaskFormatter("####-##-##");
+    dateMask.setPlaceholderCharacter('_');
+    JFormattedTextField dateField = new JFormattedTextField(dateMask);
+    dateField.setColumns(10);
+    
+    MaskFormatter codeMask = new MaskFormatter("EMS-****");
+    JFormattedTextField codeField = new JFormattedTextField(codeMask);
+
+* 表示字母或数字，# 表示数字；MaskFormatter 的构造会抛 ParseException，用 try/catch 包一下。
+
+16.5 JSpinner 模型
+········································
+
+    // 数字：初值 25，范围 -20~60，步长 0.5
+    SpinnerNumberModel tempModel = new SpinnerNumberModel(25.0, -20.0, 60.0, 0.5);
+    JSpinner tempSpinner = new JSpinner(tempModel);
+    double temp = ((Number) tempSpinner.getValue()).doubleValue();
+    
+    // 日期
+    SpinnerDateModel dateModel = new SpinnerDateModel();
+    JSpinner dateSpinner = new JSpinner(dateModel);
+    JSpinner.DateEditor editor = new JSpinner.DateEditor(dateSpinner, "yyyy-MM-dd");
+    dateSpinner.setEditor(editor);
+
+16.6 可编辑 JComboBox 与简单补全
+········································
+
+    JComboBox<String> combo = new JComboBox<>(new String[]{"ems-01", "ems-02", "ems-03"});
+    combo.setEditable(true);
+    
+    // 监听编辑框内容，自动选中匹配项（简单补全）
+    combo.getEditor().getEditorComponent().addKeyListener(new KeyAdapter() {
+        @Override
+        public void keyReleased(KeyEvent e) {
+            String text = combo.getEditor().getItem().toString();
+            for (int i = 0; i < combo.getItemCount(); i++) {
+                if (combo.getItemAt(i).startsWith(text)) {
+                    combo.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+    });
+
+补全只是「选中匹配项」，不会自动填字；要做真正的下拉过滤，需要自定义 ComboBoxModel 或过滤列表。
+
+------------------------------------------------------------------------
+
+------------------------------------------------------------------------
+
+本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  实战  |  窗口只做界面，查询放 SwingWorker，状态栏反馈进度
+  常见错误  |  不显示先查布局和 setVisible，卡死先查 EDT
+  表格进阶  |  渲染器管「怎么画」，模型管「存什么」
+  过滤排序  |  TableRowSorter + RowFilter，取行要转换
+  树与列表  |  DefaultMutableTreeNode、DefaultListModel
+  输入校验  |  DocumentFilter 拦截，InputVerifier 失焦校验
+
+练习
+········································
+
+  1. 搜索框：在实战窗口加搜索框，输入关键字实时过滤表格；
+  2. 高温标红：给温度列加渲染器，超过 30℃ 变红；
+  3. 设备树：左边用 JTree 列出设备，选中后右边表格只显示该设备数据。

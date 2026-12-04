@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaFX使用手册（FXML与数据）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="javafx使用手册fxml与数据">JavaFX使用手册（FXML与数据）</h1>
+<blockquote><p>本卷内容：FXML、事件绑定、CSS、表格、属性、并发</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#7-fxml把界面和代码分开">7. FXML：把界面和代码分开</a></li><li><a href="#8-事件处理与属性绑定">8. 事件处理与属性绑定</a></li><li><a href="#9-css-样式">9. CSS 样式</a></li><li><a href="#10-表格-tableview">10. 表格 TableView</a></li><li><a href="#11-属性与观察者">11. 属性与观察者</a></li><li><a href="#12-并发后台任务与界面更新">12. 并发：后台任务与界面更新</a></li></ol>
+<hr>
+<h2 id="7-fxml把界面和代码分开">7. FXML：把界面和代码分开</h2>
+<p>FXML 是「用 XML 写界面」的方式。先把一个窗口的两种写法放在一起看，就明白它是什么了。</p>
+<p>同一个窗口，<strong>纯 Java 代码</strong>写法：</p>
+<pre class="language-java"><code>VBox root = new VBox(12);
+root.setPrefWidth(320);
+
+Label label = new Label("点一下按钮");
+Button button = new Button("点我");
+button.setOnAction(e -&gt; label.setText("你好，FXML"));
+
+root.getChildren().addAll(label, button);
+
+Scene scene = new Scene(root);
+stage.setScene(scene);</code></pre>
+<p><strong>FXML</strong> 写法（界面部分单独放一个文件）：</p>
+<pre class="language-xml"><code>&lt;VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="app.HelloController"
+      spacing="12" prefWidth="320"&gt;
+    &lt;Label fx:id="messageLabel" text="点一下按钮"/&gt;
+    &lt;Button fx:id="helloButton" text="点我" onAction="#handleClick"/&gt;
+&lt;/VBox&gt;</code></pre>
+<p>Java 代码里只剩「加载这个 FXML」和「处理点击」：</p>
+<pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
+Parent root = loader.load();
+stage.setScene(new Scene(root));</code></pre>
+<p>为什么要把界面拆出去：</p>
+<table><thead><tr><th>好处</th><th>说明</th></tr></thead><tbody><tr><td>界面和逻辑分开</td><td>改布局不用碰业务代码</td></tr><tr><td>可视化编辑</td><td>Scene Builder 拖控件直接生成 FXML</td></tr><tr><td>多人协作</td><td>一个人写 Java，一个人调界面</td></tr><tr><td>结构清晰</td><td>一眼能看出界面层级</td></tr></tbody></table>
+<p>看不懂 FXML，多半是卡在这三件事：<strong>文件放哪里、<code>fx:</code> 是什么、Controller 怎么关联</strong>。下面逐个讲。</p>
+<hr>
+<h3 id="71-一个最小可运行的例子三个文件">7.1 一个最小可运行的例子（三个文件）</h3>
+<p>目录结构（普通 javac 项目）：</p>
+<pre class="language-text"><code>项目根目录/
+└── src/
+    └── app/
+        ├── Main.java            程序入口
+        ├── hello.fxml           界面
+        └── HelloController.java 事件处理</code></pre>
+<p><strong>① hello.fxml</strong>（界面）</p>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+
+&lt;?import javafx.scene.control.Button?&gt;
+&lt;?import javafx.scene.control.Label?&gt;
+&lt;?import javafx.scene.layout.VBox?&gt;
+
+&lt;VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="app.HelloController"
+      spacing="12" prefWidth="320" prefHeight="200"
+      alignment="CENTER"&gt;
+
+    &lt;Label fx:id="messageLabel" text="点一下按钮"/&gt;
+
+    &lt;Button fx:id="helloButton" text="点我" onAction="#handleClick"/&gt;
+
+&lt;/VBox&gt;</code></pre>
+<p><strong>② HelloController.java</strong>（控制器）</p>
+<pre class="language-java"><code>package app;
+
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+
+public class HelloController {
+
+    @FXML
+    private Label messageLabel;      // 对应 FXML 里 fx:id="messageLabel"
+
+    @FXML
+    private void handleClick() {     // 对应 FXML 里 onAction="#handleClick"
+        messageLabel.setText("你好，FXML");
+    }
+}</code></pre>
+<p><strong>③ Main.java</strong>（入口）</p>
+<pre class="language-java"><code>package app;
+
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+public class Main extends Application {
+
+    @Override
+    public void start(Stage stage) throws Exception {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
+        Parent root = loader.load();      // 这里会创建界面 + 创建 Controller + 注入控件
+        stage.setScene(new Scene(root));
+        stage.setTitle("FXML 示例");
+        stage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}</code></pre>
+<p><strong>运行</strong>（注意 <code>-cp</code> 里要有 <code>src</code>，因为 fxml 不是 class 文件，javac 不会复制它）：</p>
+<pre class="language-bash"><code>javac -encoding UTF-8 -d out --module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,javafx.fxml -cp "src" src\app\*.java
+
+java --module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,javafx.fxml -cp "out;src" app.Main</code></pre>
+<p>看到窗口，点按钮，文字变成「你好，FXML」，说明三件套跑通了。</p>
+<hr>
+<h3 id="72-逐行读懂-fxml">7.2 逐行读懂 FXML</h3>
+<h4 id="第一行xml-声明">第一行：XML 声明</h4>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;</code></pre>
+<p>告诉解析器「这是 XML，用 UTF-8 编码」。<strong>必须写</strong>，否则中文可能乱码。</p>
+<h4 id="第二段import">第二段：<code>&lt;?import?&gt;</code></h4>
+<pre class="language-xml"><code>&lt;?import javafx.scene.control.Button?&gt;
+&lt;?import javafx.scene.control.Label?&gt;
+&lt;?import javafx.scene.layout.VBox?&gt;</code></pre>
+<p>等同于 Java 里的 <code>import</code>。</p>
+<p><strong>用了什么控件，就必须 import 什么类</strong>，否则 FXML 加载时报「ClassNotFoundException」或「不知道 Button 是什么」。</p>
+<p>常见类的包名速查：</p>
+<table><thead><tr><th>控件 / 容器</th><th>包</th></tr></thead><tbody><tr><td><code>Label</code>、<code>Button</code>、<code>TextField</code>、<code>TableView</code>、<code>ComboBox</code></td><td><code>javafx.scene.control</code></td></tr><tr><td><code>VBox</code>、<code>HBox</code>、<code>BorderPane</code>、<code>GridPane</code>、<code>StackPane</code></td><td><code>javafx.scene.layout</code></td></tr><tr><td><code>Image</code>、<code>ImagePattern</code></td><td><code>javafx.scene.image</code></td></tr><tr><td><code>Insets</code>、<code>Pos</code></td><td><code>javafx.geometry</code></td></tr></tbody></table>
+<h4 id="根元素与两个命名空间">根元素与两个命名空间</h4>
+<pre class="language-xml"><code>&lt;VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"&gt;</code></pre>
+<ul><li>最外层只能有<strong>一个</strong>根元素（这里是 <code>VBox</code>），所有控件都在里面；</li><li><code>xmlns</code> 是默认命名空间，写 JavaFX 版本（17 或 8 都可以，影响不大）；</li><li><code>xmlns:fx</code> 让 <code>fx:</code> 这个前缀可用，<strong>这是 FXML 的语法标记</strong>，不写的话 <code>fx:controller</code> 会报错。</li></ul>
+<p>记住：<strong><code>fx:</code> 开头的是「FXML 指令」，不是控件属性</strong>。</p>
+<h4 id="fxcontroller指定控制器"><code>fx:controller</code>：指定控制器</h4>
+<pre class="language-xml"><code>fx:controller="app.HelloController"</code></pre>
+<ul><li>值是<strong>完整类名</strong>（包含包名），不是文件名；</li><li><code>FXMLLoader.load()</code> 时会 <code>new</code> 这个类的实例；</li><li>一个 FXML 只能指定一个 controller。</li></ul>
+<h4 id="fxid给控件起个名字"><code>fx:id</code>：给控件起个名字</h4>
+<pre class="language-xml"><code>&lt;Label fx:id="messageLabel" text="点一下按钮"/&gt;</code></pre>
+<ul><li><code>fx:id</code> 的值会去 Controller 里找<strong>同名的字段</strong>，然后自动赋值（注入）；</li><li>字段名必须<strong>一模一样</strong>（区分大小写）；</li><li>不需要 <code>fx:id</code> 的控件就不用写（比如只是显示文字、不用代码改它）。</li></ul>
+<h4 id="普通属性直接对应-setter">普通属性：直接对应 setter</h4>
+<pre class="language-xml"><code>&lt;Button text="点我" prefWidth="200" disable="true"/&gt;</code></pre>
+<table><thead><tr><th>FXML 属性</th><th>对应的 Java 方法</th><th>说明</th></tr></thead><tbody><tr><td><code>text="点我"</code></td><td><code>setText("点我")</code></td><td>文字</td></tr><tr><td><code>prefWidth="200"</code></td><td><code>setPrefWidth(200)</code></td><td>首选宽度</td></tr><tr><td><code>prefHeight="120"</code></td><td><code>setPrefHeight(120)</code></td><td>首选高度</td></tr><tr><td><code>spacing="12"</code></td><td><code>setSpacing(12)</code></td><td>子元素间距（VBox/HBox）</td></tr><tr><td><code>alignment="CENTER"</code></td><td><code>setAlignment(Pos.CENTER)</code></td><td>对齐方式</td></tr><tr><td><code>disable="true"</code></td><td><code>setDisable(true)</code></td><td>禁用</td></tr><tr><td><code>visible="false"</code></td><td><code>setVisible(false)</code></td><td>隐藏</td></tr><tr><td><code>style="-fx-text-fill: red;"</code></td><td><code>setStyle(...)</code></td><td>内联 CSS</td></tr><tr><td><code>padding="10"</code></td><td><code>setPadding(new Insets(10))</code></td><td>内边距（会自动转换）</td></tr></tbody></table>
+<p><strong>规律：FXML 属性名 = 去掉 <code>set</code>、首字母小写的 Java 方法名。</strong></p>
+<h4 id="嵌套子元素就是子节点">嵌套：子元素就是子节点</h4>
+<pre class="language-xml"><code>&lt;VBox spacing="12"&gt;
+    &lt;Label text="第一行"/&gt;
+    &lt;Button text="第二行"/&gt;
+&lt;/VBox&gt;</code></pre>
+<p>等价于 Java：</p>
+<pre class="language-java"><code>VBox box = new VBox(12);
+box.getChildren().add(new Label("第一行"));
+box.getChildren().add(new Button("第二行"));</code></pre>
+<p>嵌套的层级就是控件树的层级，<strong>标签必须正确闭合</strong>。</p>
+<h4 id="children-什么时候用"><code>&lt;children&gt;</code> 什么时候用</h4>
+<p>大多数容器（<code>VBox</code>、<code>HBox</code>、<code>StackPane</code>）的「默认属性」就是 <code>children</code>，所以子控件可以直接写。</p>
+<p>但有些容器有多个位置属性，比如 <code>BorderPane</code> 的 top / center / bottom，就要用命名元素：</p>
+<pre class="language-xml"><code>&lt;BorderPane&gt;
+    &lt;top&gt;
+        &lt;ToolBar&gt;
+            &lt;Button text="刷新"/&gt;
+        &lt;/ToolBar&gt;
+    &lt;/top&gt;
+    &lt;center&gt;
+        &lt;TableView/&gt;
+    &lt;/center&gt;
+    &lt;bottom&gt;
+        &lt;Label text="就绪"/&gt;
+    &lt;/bottom&gt;
+&lt;/BorderPane&gt;</code></pre>
+<p>对照 Java 就是 <code>setTop(...)</code>、<code>setCenter(...)</code>、<code>setBottom(...)</code>。</p>
+<h4 id="事件onaction-绑定方法">事件：<code>onAction</code> 绑定方法</h4>
+<pre class="language-xml"><code>&lt;Button onAction="#handleClick"/&gt;</code></pre>
+<ul><li><code>#handleClick</code> 是 Controller 里的方法名，前面加 <code>#</code>；</li><li>方法必须加 <code>@FXML</code>，参数可以没有，也可以是 <code>ActionEvent</code>。</li></ul>
+<hr>
+<h3 id="73-controller-怎么写">7.3 Controller 怎么写</h3>
+<pre class="language-java"><code>package app;
+
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+
+public class HelloController {
+
+    @FXML private Label messageLabel;      // 对应 fx:id="messageLabel"
+    @FXML private Button helloButton;      // 对应 fx:id="helloButton"
+
+    @FXML
+    private void handleClick() {
+        messageLabel.setText("你好，FXML");
+        helloButton.setDisable(true);
+    }
+
+    @FXML
+    private void initialize() {
+        // 所有 fx:id 都注入完之后，自动调用
+        // 适合在这里初始化表格列、下拉框选项
+    }
+}</code></pre>
+<p>三个要点：</p>
+<table><thead><tr><th>要点</th><th>说明</th></tr></thead><tbody><tr><td><code>@FXML</code></td><td>字段/方法必须加，否则注入失败、事件找不到</td></tr><tr><td>字段名</td><td>必须和 <code>fx:id</code> <strong>完全一致</strong></td></tr><tr><td><code>initialize()</code></td><td>控件注入完成后自动调用，是初始化界面状态的最佳位置</td></tr></tbody></table>
+<p><strong>加载顺序</strong>（出了问题对照这个流程）：</p>
+<pre class="language-text"><code>1. new FXMLLoader(resource)
+2. 读取 XML，创建所有控件
+3. 创建 fx:controller 指定的 Controller 实例（无参构造）
+4. 把 fx:id 对应的控件赋值给 Controller 的 @FXML 字段
+5. 调用 Controller 的 initialize()
+6. load() 返回根节点</code></pre>
+<p>所以：<strong>Controller 里不能在字段声明时直接访问其他控件</strong>（那时还没注入），要放到 <code>initialize()</code> 里。</p>
+<h4 id="给-controller-传参数">给 Controller 传参数</h4>
+<p>默认要求无参构造。想传数据（比如一个数据库连接），用 <code>setControllerFactory</code>：</p>
+<pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
+loader.setControllerFactory(type -&gt; {
+    if (type == HelloController.class) {
+        return new HelloController(myService);   // 用自己的构造
+    }
+    return null;
+});
+Parent root = loader.load();</code></pre>
+<p>或者加载后从 <code>getController()</code> 拿实例再设值：</p>
+<pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
+Parent root = loader.load();
+HelloController controller = loader.getController();
+controller.setService(myService);</code></pre>
+<hr>
+<h3 id="74-fxml-文件放哪里">7.4 fxml 文件放哪里</h3>
+<p><code>getResource("/hello.fxml")</code> 是从 <strong>classpath</strong> 找文件。所以 fxml 必须在运行时能找到的位置。</p>
+<table><thead><tr><th>项目类型</th><th>放哪</th><th>说明</th></tr></thead><tbody><tr><td>Maven / Gradle</td><td><code>src/main/resources/</code> 下</td><td>打包自动进 classpath，最省事</td></tr><tr><td>普通 javac 项目</td><td><code>src/</code> 下，运行时把 <code>src</code> 加进 <code>-cp</code></td><td>fxml 不是 class，javac 不会复制</td></tr><tr><td>想和 class 放一起</td><td>手动复制到 <code>out/</code> 目录</td><td>运行 <code>-cp out</code> 就够了</td></tr></tbody></table>
+<p>路径规则：</p>
+<table><thead><tr><th>写法</th><th>含义</th></tr></thead><tbody><tr><td><code>"/hello.fxml"</code></td><td>从 classpath 根开始（推荐）</td></tr><tr><td><code>"hello.fxml"</code></td><td>相对于当前类所在包</td></tr><tr><td><code>"/fxml/login.fxml"</code></td><td>子目录</td></tr></tbody></table>
+<p><strong>最常见错误</strong>：路径写错，<code>getResource</code> 返回 <code>null</code>，然后 <code>loader.load()</code> 抛 <code>NullPointerException</code> 或 <code>Location is not set</code>。</p>
+<hr>
+<h3 id="75-加载-fxml-的三种方式">7.5 加载 FXML 的三种方式</h3>
+<p><strong>方式一：最简单</strong></p>
+<pre class="language-java"><code>Parent root = FXMLLoader.load(getClass().getResource("/hello.fxml"));</code></pre>
+<p><strong>方式二：需要拿到 Controller</strong></p>
+<pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
+Parent root = loader.load();
+HelloController controller = loader.getController();   // 加载后才能取</code></pre>
+<p><strong>方式三：换根节点 / 部分加载</strong>（少见，知道有就行）</p>
+<pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
+Region root = loader.load();</code></pre>
+<hr>
+<h3 id="76-纯代码-vs-fxml-对照表">7.6 纯代码 vs FXML 对照表</h3>
+<p>同一个界面，两种写法逐项对照：</p>
+<table><thead><tr><th>界面元素</th><th>纯代码</th><th>FXML</th></tr></thead><tbody><tr><td>容器</td><td><code>new VBox(12)</code></td><td><code>&lt;VBox spacing="12"&gt;</code></td></tr><tr><td>文字</td><td><code>new Label("就绪")</code></td><td><code>&lt;Label text="就绪"/&gt;</code></td></tr><tr><td>按钮</td><td><code>new Button("确定")</code></td><td><code>&lt;Button text="确定"/&gt;</code></td></tr><tr><td>加子元素</td><td><code>box.getChildren().add(btn)</code></td><td>直接嵌套 <code>&lt;Button/&gt;</code></td></tr><tr><td>控件命名</td><td><code>private Label status;</code></td><td><code>fx:id="status"</code> + <code>@FXML</code> 字段</td></tr><tr><td>事件</td><td><code>btn.setOnAction(e -&gt; ...)</code></td><td><code>onAction="#handleClick"</code></td></tr><tr><td>布局位置</td><td><code>borderPane.setTop(bar)</code></td><td><code>&lt;BorderPane&gt;&lt;top&gt;...&lt;/top&gt;&lt;/BorderPane&gt;</code></td></tr><tr><td>宽度</td><td><code>setPrefWidth(200)</code></td><td><code>prefWidth="200"</code></td></tr><tr><td>样式</td><td><code>setStyle("-fx-text-fill: red;")</code></td><td><code>style="-fx-text-fill: red;"</code></td></tr><tr><td>隐藏</td><td><code>setVisible(false)</code></td><td><code>visible="false"</code></td></tr></tbody></table>
+<p>看明白这张表，FXML 基本就懂了——它就是「Java 代码的 XML 写法」。</p>
+<hr>
+<h3 id="77-事件绑定细节">7.7 事件绑定细节</h3>
+<pre class="language-xml"><code>&lt;Button fx:id="btn1" text="按钮 1" onAction="#handleAny"/&gt;
+&lt;Button fx:id="btn2" text="按钮 2" onAction="#handleAny"/&gt;</code></pre>
+<pre class="language-java"><code>@FXML
+private void handleAny(ActionEvent event) {
+    Button source = (Button) event.getSource();   // 谁触发的
+    System.out.println("点了：" + source.getText());
+}</code></pre>
+<table><thead><tr><th>写法</th><th>说明</th></tr></thead><tbody><tr><td><code>onAction="#method"</code></td><td>方法名前面加 <code>#</code></td></tr><tr><td>方法参数</td><td>可以无参，也可以是 <code>ActionEvent</code></td></tr><tr><td>方法修饰</td><td>必须 <code>@FXML</code>，<code>private</code> 也可以</td></tr><tr><td>多个控件共用</td><td>同一个方法名，用 <code>event.getSource()</code> 区分</td></tr></tbody></table>
+<p>其他事件（比如 <code>onMouseClicked</code>、<code>onKeyPressed</code>）同理，写成 <code>onMouseClicked="#handleClick"</code>。</p>
+<hr>
+<h3 id="78-数据绑定表达式-进阶">7.8 数据绑定表达式 <code>${...}</code>（进阶）</h3>
+<p>不常用，但看到别慌。它能把 FXML 里的属性直接绑到 Controller 的字段上：</p>
+<pre class="language-xml"><code>&lt;Label text="${controller.title}"/&gt;</code></pre>
+<pre class="language-java"><code>public class HelloController {
+    private final StringProperty title = new SimpleStringProperty("标题");
+    public StringProperty titleProperty() { return title; }
+}</code></pre>
+<p>含义：Label 的 <code>text</code> 跟着 <code>controller.title</code> 变。日常项目里少用，用 <code>@FXML</code> 注入 + 代码设置更直观。</p>
+<hr>
+<h3 id="79-用-scene-builder-画界面">7.9 用 Scene Builder 画界面</h3>
+<p>Scene Builder 是 JavaFX 官方的可视化编辑器（&lt;https://gluonhq.com/products/scene-builder/&gt;）：</p>
+<ol><li>下载安装；</li><li>打开后 <strong>File → Open</strong> 选你的 <code>.fxml</code>；</li><li>左边「Library」拖控件到中间画布；</li><li>右边「Properties」改文字、大小，<strong>Code 栏填 fx:id</strong>；</li><li>左下「Controller」填 <code>app.HelloController</code>，并把 <code>fx:id</code> 和事件方法名对上；</li><li>保存，回到 IDEA 里写 Controller 和 Main。</li></ol>
+<p>它生成的 FXML 和手写的一模一样，只是省了敲标签。<strong>初学建议先手写一遍</strong>，知道每个标签干什么，再用工具。</p>
+<hr>
+<h3 id="710-常见错误排查">7.10 常见错误排查</h3>
+<table><thead><tr><th>报错 / 现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td><code>Location is not set</code></td><td><code>getResource</code> 路径错，返回 null</td><td>检查路径、文件是否在 classpath</td></tr><tr><td><code>NullPointerException</code>（load 时）</td><td>同上，或 fxml 没放进运行目录</td><td>把 <code>src</code> 加进 <code>-cp</code>，或复制到 <code>out</code></td></tr><tr><td>控件在 Controller 里是 <code>null</code></td><td><code>fx:id</code> 与字段名不一致，或字段没加 <code>@FXML</code></td><td>名字对齐、加注解</td></tr><tr><td><code>Controller method not found</code></td><td><code>onAction</code> 方法名拼错、没加 <code>@FXML</code></td><td>对齐名字、加注解</td></tr><tr><td><code>ClassNotFoundException</code></td><td><code>fx:controller</code> 的类名或包名错</td><td>写完整类名，和 package 一致</td></tr><tr><td><code>NoSuchMethodException</code></td><td>没有无参构造 / <code>initialize</code> 签名不对</td><td>加无参构造，<code>void initialize()</code></td></tr><tr><td>界面空白</td><td>根节点没有尺寸、或 fxml 没加载成功</td><td>设 <code>prefWidth/prefHeight</code></td></tr><tr><td>中文乱码</td><td>fxml 保存成了 GBK</td><td>用 UTF-8 保存文件</td></tr><tr><td>点击按钮没反应</td><td><code>onAction</code> 没写 <code>#</code> 或方法名错</td><td>写 <code>onAction="#handleClick"</code></td></tr><tr><td>报「Unknown property」</td><td>属性名写错（不是 setter 对应的名字）</td><td>核对属性拼写</td></tr></tbody></table>
+<hr>
+<h3 id="711-完整示例登录窗口">7.11 完整示例：登录窗口</h3>
+<p><strong>login.fxml</strong></p>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+
+&lt;?import javafx.scene.control.Button?&gt;
+&lt;?import javafx.scene.control.Label?&gt;
+&lt;?import javafx.scene.control.PasswordField?&gt;
+&lt;?import javafx.scene.control.TextField?&gt;
+&lt;?import javafx.scene.layout.VBox?&gt;
+
+&lt;VBox xmlns="http://javafx.com/javafx/17"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="app.LoginController"
+      spacing="14" prefWidth="320" prefHeight="240"
+      alignment="CENTER" padding="24"&gt;
+
+    &lt;Label text="请登录" style="-fx-font-size: 18px; -fx-font-weight: bold;"/&gt;
+
+    &lt;TextField fx:id="userField" promptText="用户名" prefWidth="240"/&gt;
+
+    &lt;PasswordField fx:id="passwordField" promptText="密码" prefWidth="240"/&gt;
+
+    &lt;Button fx:id="loginButton" text="登录" prefWidth="240" onAction="#handleLogin"/&gt;
+
+    &lt;Label fx:id="hintLabel" text=""/&gt;
+
+&lt;/VBox&gt;</code></pre>
+<p><strong>LoginController.java</strong></p>
+<pre class="language-java"><code>package app;
+
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.TextField;
+
+public class LoginController {
+
+    @FXML private TextField userField;
+    @FXML private PasswordField passwordField;
+    @FXML private Label hintLabel;
+
+    @FXML
+    private void handleLogin() {
+        String user = userField.getText().trim();
+        String password = passwordField.getText();
+
+        if (user.isEmpty() || password.isEmpty()) {
+            hintLabel.setText("用户名和密码不能为空");
+            hintLabel.setStyle("-fx-text-fill: red;");
+            return;
+        }
+
+        if ("admin".equals(user) &amp;&amp; "123456".equals(password)) {
+            hintLabel.setText("登录成功");
+            hintLabel.setStyle("-fx-text-fill: green;");
+        } else {
+            hintLabel.setText("用户名或密码错误");
+            hintLabel.setStyle("-fx-text-fill: red;");
+        }
+    }
+}</code></pre>
+<p><strong>LoginMain.java</strong></p>
+<pre class="language-java"><code>package app;
+
+import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Stage;
+
+public class LoginMain extends Application {
+
+    @Override
+    public void start(Stage stage) throws Exception {
+        Parent root = FXMLLoader.load(getClass().getResource("/app/login.fxml"));
+        stage.setScene(new Scene(root));
+        stage.setTitle("登录");
+        stage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}</code></pre>
+<p>注意路径：fxml 和类在同一个包 <code>app</code> 下，所以路径写 <code>/app/login.fxml</code>（从 classpath 根开始）。</p>
+<p>运行后：输入 <code>admin</code> / <code>123456</code> 提示登录成功，输入别的提示错误。</p>
+<hr>
+<h2 id="8-事件处理与属性绑定">8. 事件处理与属性绑定</h2>
+<h3 id="81-事件">8.1 事件</h3>
+<pre class="language-java"><code>Button refresh = new Button("刷新");
+refresh.setOnAction(e -&gt; loadData());
+
+TextField tempField = new TextField();
+tempField.textProperty().addListener((obs, oldValue, newValue) -&gt; {
+    System.out.println("输入变化：" + newValue);
+});
+
+ComboBox&lt;String&gt; combo = new ComboBox&lt;&gt;();
+combo.setOnAction(e -&gt; {
+    String value = combo.getSelectionModel().getSelectedItem();
+    System.out.println("选了：" + value);
+});
+
+CheckBox check = new CheckBox("自动刷新");
+check.selectedProperty().addListener((obs, oldV, newV) -&gt; {
+    if (newV) {
+        timer.play();
+    } else {
+        timer.stop();
+    }
+});
+
+// 鼠标、键盘
+Button btn = new Button("点我");
+btn.setOnMouseClicked(e -&gt; System.out.println("鼠标点击"));
+btn.setOnKeyPressed(e -&gt; {
+    if (e.getCode() == KeyCode.F5) {
+        loadData();
+    }
+});</code></pre>
+<h3 id="82-属性绑定">8.2 属性绑定</h3>
+<p>这是 JavaFX 比 Swing 最好用的地方：一个值变了，另一个自动跟着变。</p>
+<pre class="language-java"><code>TextField input = new TextField();
+Label preview = new Label();
+
+// 单向绑定：preview 的文字永远等于输入框文字
+preview.textProperty().bind(input.textProperty());
+
+// 解除绑定
+preview.textProperty().unbind();
+
+// 双向绑定：两边互相影响
+TextField a = new TextField();
+TextField b = new TextField();
+a.textProperty().bindBidirectional(b.textProperty());
+
+// 表达式绑定
+Label summary = new Label();
+summary.textProperty().bind(
+        Bindings.concat("温度：", input.textProperty(), " ℃")
+);
+
+// 数值计算绑定
+doubleProperty total = new SimpleDoubleProperty(0);
+Label totalLabel = new Label();
+totalLabel.textProperty().bind(total.asString("%.1f"));</code></pre>
+<p>和 Swing 的对应：</p>
+<table><thead><tr><th>JavaFX</th><th>Swing 做法</th></tr></thead><tbody><tr><td><code>bind</code></td><td>在监听器里手动 <code>setText</code></td></tr><tr><td><code>bindBidirectional</code></td><td>两个 <code>DocumentListener</code> 互相写</td></tr><tr><td><code>Bindings.concat</code></td><td><code>String.format</code></td></tr><tr><td><code>asString("%.1f")</code></td><td><code>String.format</code></td></tr></tbody></table>
+<hr>
+<h2 id="9-css-样式">9. CSS 样式</h2>
+<p>JavaFX 用 CSS 写样式，选择器规则和网页几乎一样：</p>
+<pre class="language-css"><code>/* 全局 */
+.root {
+    -fx-background-color: #f2f5f8;
+    -fx-font-family: "Microsoft YaHei";
+    -fx-font-size: 13px;
+}
+
+/* 按钮 */
+.button {
+    -fx-background-color: #2f6fdd;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+    -fx-padding: 6 16 6 16;
+}
+
+/* 悬停 */
+.button:hover {
+    -fx-background-color: #1f5fd0;
+}
+
+/* 按 id 选中 */
+#statusLabel {
+    -fx-text-fill: #666;
+}
+
+/* 表格表头 */
+.table-view .column-header {
+    -fx-background-color: #e8eef7;
+}</code></pre>
+<p>三种用法：</p>
+<pre class="language-java"><code>// ① 外部样式表
+scene.getStylesheets().add(getClass().getResource("/css/ems.css").toExternalForm());
+
+// ② 组件加样式类
+button.getStyleClass().add("primary-button");
+
+// ③ 内联样式（临时调试用）
+button.setStyle("-fx-background-color: #ff6b6b; -fx-text-fill: white;");</code></pre>
+<p>常用属性：</p>
+<table><thead><tr><th>CSS 属性</th><th>作用</th></tr></thead><tbody><tr><td><code>-fx-background-color</code></td><td>背景色</td></tr><tr><td><code>-fx-text-fill</code></td><td>文字颜色</td></tr><tr><td><code>-fx-font-size</code> / <code>-fx-font-family</code></td><td>字体</td></tr><tr><td><code>-fx-background-radius</code></td><td>圆角</td></tr><tr><td><code>-fx-border-color</code> / <code>-fx-border-width</code></td><td>边框</td></tr><tr><td><code>-fx-padding</code></td><td>内边距</td></tr><tr><td><code>-fx-effect</code></td><td>阴影</td></tr><tr><td><code>-fx-opacity</code></td><td>透明度</td></tr></tbody></table>
+<p>注意：JavaFX 的 CSS 是<strong>自己实现的子集</strong>，不是完整 CSS（没有 flexbox、没有 float），属性名都带 <code>-fx-</code> 前缀。</p>
+<hr>
+<h2 id="10-表格-tableview">10. 表格 TableView</h2>
+<pre class="language-java"><code>import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.cell.PropertyValueFactory;
+
+ObservableList&lt;EmsRecord&gt; data = FXCollections.observableArrayList();
+TableView&lt;EmsRecord&gt; table = new TableView&lt;&gt;(data);
+
+TableColumn&lt;EmsRecord, Integer&gt; idCol = new TableColumn&lt;&gt;("ID");
+idCol.setCellValueFactory(new PropertyValueFactory&lt;&gt;("id"));
+
+TableColumn&lt;EmsRecord, Double&gt; tempCol = new TableColumn&lt;&gt;("温度");
+tempCol.setCellValueFactory(cell -&gt; cell.getValue().tempProperty().asObject());
+
+TableColumn&lt;EmsRecord, String&gt; timeCol = new TableColumn&lt;&gt;("时间");
+timeCol.setCellValueFactory(cell -&gt; cell.getValue().timeProperty());
+
+table.getColumns().addAll(idCol, tempCol, timeCol);
+table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);</code></pre>
+<p><code>setCellValueFactory</code> 有两种写法：</p>
+<table><thead><tr><th>写法</th><th>适用</th></tr></thead><tbody><tr><td><code>new PropertyValueFactory&lt;&gt;("id")</code></td><td>实体属性是 JavaFX 属性（<code>SimpleIntegerProperty</code> 等）</td></tr><tr><td><code>cell -&gt; cell.getValue().tempProperty().asObject()</code></td><td>实体属性是普通字段，或需要转换</td></tr><tr><td><code>cell -&gt; new ReadOnlyObjectWrapper&lt;&gt;(cell.getValue().getTemp())</code></td><td>属性不是 JavaFX Property 时</td></tr></tbody></table>
+<h3 id="101-实体类javafx-属性风格">10.1 实体类（JavaFX 属性风格）</h3>
+<pre class="language-java"><code>public class EmsRecord {
+    private final SimpleIntegerProperty id;
+    private final SimpleDoubleProperty temp;
+    private final SimpleStringProperty time;
+
+    public EmsRecord(int id, double temp, String time) {
+        this.id = new SimpleIntegerProperty(id);
+        this.temp = new SimpleDoubleProperty(temp);
+        this.time = new SimpleStringProperty(time);
+    }
+
+    public int getId() { return id.get(); }
+    public void setId(int v) { id.set(v); }
+    public SimpleIntegerProperty idProperty() { return id; }
+
+    public double getTemp() { return temp.get(); }
+    public void setTemp(double v) { temp.set(v); }
+    public SimpleDoubleProperty tempProperty() { return temp; }
+
+    public String getTime() { return time.get(); }
+    public void setTime(String v) { time.set(v); }
+    public SimpleStringProperty timeProperty() { return time; }
+}</code></pre>
+<p>规律：每个字段三个方法——<code>getXxx()</code>、<code>setXxx()</code>、<code>xxxProperty()</code>。</p>
+<h3 id="102-自定义单元格按温度变色">10.2 自定义单元格（按温度变色）</h3>
+<pre class="language-java"><code>tempCol.setCellFactory(col -&gt; new TableCell&lt;EmsRecord, Double&gt;() {
+    @Override
+    protected void updateItem(Double value, boolean empty) {
+        super.updateItem(value, empty);
+        if (empty || value == null) {
+            setText(null);
+            setStyle("");
+        } else {
+            setText(String.format("%.1f", value));
+            setStyle(value &gt; 30 ? "-fx-text-fill: red; -fx-font-weight: bold;" : "");
+        }
+    }
+});</code></pre>
+<h3 id="103-选中行">10.3 选中行</h3>
+<pre class="language-java"><code>EmsRecord selected = table.getSelectionModel().getSelectedItem();
+if (selected != null) {
+    System.out.println("选中：" + selected.getId());
+}
+
+// 只允许单选
+table.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
+
+table.getItems().remove(selected);            // 删掉选中行
+table.getItems().add(new EmsRecord(1, 25.5, "2026-01-01"));
+table.getItems().clear();</code></pre>
+<p><code>TableView</code> 的数据变化（增删改）会自动刷新界面，不用手动通知——这是 <code>ObservableList</code> 的功劳。</p>
+<hr>
+<h2 id="11-属性与观察者">11. 属性与观察者</h2>
+<p>JavaFX 的核心设计：<strong>一切可观察</strong>。</p>
+<pre class="language-java"><code>SimpleStringProperty name = new SimpleStringProperty("EMS");
+SimpleDoubleProperty temp = new SimpleDoubleProperty(26.4);
+SimpleIntegerProperty count = new SimpleIntegerProperty(0);
+SimpleBooleanProperty running = new SimpleBooleanProperty(false);
+
+// 监听变化
+temp.addListener((obs, oldValue, newValue) -&gt; {
+    System.out.println("温度从 " + oldValue + " 变成 " + newValue);
+});
+
+// 手动改
+temp.set(27.1);
+
+// 绑定：另一个属性跟着变
+SimpleStringProperty label = new SimpleStringProperty();
+label.bind(Bindings.concat("温度：", temp.asString("%.1f"), " ℃"));
+
+// 数值运算
+SimpleDoubleProperty doubled = new SimpleDoubleProperty();
+doubled.bind(temp.multiply(2));</code></pre>
+<p>集合也可以观察：</p>
+<pre class="language-java"><code>ObservableList&lt;String&gt; list = FXCollections.observableArrayList();
+
+list.addListener((ListChangeListener&lt;String&gt;) change -&gt; {
+    while (change.next()) {
+        if (change.wasAdded()) {
+            System.out.println("新增：" + change.getAddedSubList());
+        }
+        if (change.wasRemoved()) {
+            System.out.println("删除：" + change.getRemoved());
+        }
+    }
+});</code></pre>
+<hr>
+<h2 id="12-并发后台任务与界面更新">12. 并发：后台任务与界面更新</h2>
+<p>规则和 Swing 一样：<strong>界面更新必须在 JavaFX 应用线程上，耗时操作放后台</strong>。</p>
+<h3 id="121-platformrunlater">12.1 Platform.runLater</h3>
+<pre class="language-java"><code>new Thread(() -&gt; {
+    String result = queryDatabase();          // 后台
+    Platform.runLater(() -&gt; {
+        statusLabel.setText("结果：" + result); // 回界面线程
+    });
+}).start();</code></pre>
+<h3 id="122-task带进度和结果">12.2 Task（带进度和结果）</h3>
+<pre class="language-java"><code>import javafx.concurrent.Task;
+
+Task&lt;List&lt;EmsRecord&gt;&gt; task = new Task&lt;&gt;() {
+    @Override
+    protected List&lt;EmsRecord&gt; call() throws Exception {
+        return queryAll();                     // 后台执行
+    }
+
+    @Override
+    protected void succeeded() {
+        table.getItems().setAll(getValue());   // 界面线程
+        statusLabel.setText("共 " + getValue().size() + " 条");
+    }
+
+    @Override
+    protected void failed() {
+        statusLabel.setText("失败：" + getException().getMessage());
+    }
+};
+
+new Thread(task).start();</code></pre>
+<h3 id="123-service可复用的任务">12.3 Service（可复用的任务）</h3>
+<pre class="language-java"><code>Service&lt;List&lt;EmsRecord&gt;&gt; service = new Service&lt;&gt;() {
+    @Override
+    protected Task&lt;List&lt;EmsRecord&gt;&gt; createTask() {
+        return new Task&lt;&gt;() {
+            @Override
+            protected List&lt;EmsRecord&gt; call() throws Exception {
+                return queryAll();
+            }
+        };
+    }
+};
+
+service.setOnSucceeded(e -&gt; table.getItems().setAll(service.getValue()));
+service.restart();          // 每次刷新都调 restart</code></pre>
+<h3 id="124-定时刷新">12.4 定时刷新</h3>
+<pre class="language-java"><code>Timeline autoRefresh = new Timeline(
+        new KeyFrame(Duration.seconds(5), e -&gt; loadData())
+);
+autoRefresh.setCycleCount(Timeline.INDEFINITE);
+autoRefresh.play();          // 开始
+autoRefresh.stop();          // 停止</code></pre>
+<p>和 Swing 的对应：</p>
+<table><thead><tr><th>Swing</th><th>JavaFX</th></tr></thead><tbody><tr><td><code>SwingWorker</code></td><td><code>Task</code> / <code>Service</code></td></tr><tr><td><code>SwingUtilities.invokeLater</code></td><td><code>Platform.runLater</code></td></tr><tr><td><code>javax.swing.Timer</code></td><td><code>Timeline</code> / <code>AnimationTimer</code></td></tr><tr><td><code>setProgress()</code> + 监听</td><td><code>task.progressProperty().addListener</code></td></tr></tbody></table>
+<p>进度条绑定：</p>
+<pre class="language-java"><code>ProgressBar bar = new ProgressBar(0);
+bar.progressProperty().bind(task.progressProperty());</code></pre>
+<hr>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>FXML</td><td>界面放 XML，逻辑放 Controller，<code>fx:id</code> 和字段同名</td></tr><tr><td>三件套</td><td><code>fx:controller</code>、<code>fx:id</code>、<code>onAction</code></td></tr><tr><td>注入</td><td><code>@FXML</code> 字段 + <code>initialize()</code></td></tr><tr><td>绑定</td><td><code>bind</code>、<code>bindBidirectional</code></td></tr><tr><td>表格</td><td><code>ObservableList</code> + <code>TableView</code> + <code>CellValueFactory</code></td></tr><tr><td>并发</td><td><code>Task</code> + <code>Platform.runLater</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li><strong>FXML 登录窗口</strong>：把 7.11 的登录窗口改成 FXML 版；</li><li><strong>表格刷新</strong>：用 <code>Task</code> 定时拉数据，<code>succeeded()</code> 里 <code>items.setAll(...)</code>；</li><li><strong>输入联动</strong>：输入框内容实时绑定到一个 <code>Label</code> 上显示。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

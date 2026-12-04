@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swing使用手册（绘图与工程）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="swing使用手册绘图与工程">Swing使用手册（绘图与工程）</h1>
+<blockquote><p>本卷内容：自定义绘制、窗口进阶、MVC、调试、速查、附录</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#17-自定义绘制与动画">17. 自定义绘制与动画</a></li><li><a href="#18-窗口进阶">18. 窗口进阶</a></li><li><a href="#19-应用结构与-mvc">19. 应用结构与 MVC</a></li><li><a href="#20-调试与性能">20. 调试与性能</a></li><li><a href="#21-组件速查补充">21. 组件速查补充</a></li><li><a href="#22-速查表">22. 速查表</a></li><li><a href="#附代码与注释对照表">附：代码与注释对照表</a></li><li><a href="#附打包运行与-20-个常见问题">附：打包运行与 20 个常见问题</a></li></ol>
+<hr>
+<h2 id="17-自定义绘制与动画">17. 自定义绘制与动画</h2>
+<h3 id="171-重写-paintcomponent">17.1 重写 paintComponent</h3>
+<p>Swing 的组件都是「画」出来的。自定义绘图只需继承 <code>JPanel</code> 重写 <code>paintComponent</code>：</p>
+<pre class="language-java"><code>class ChartPanel extends JPanel {
+    private final List&lt;Double&gt; values = new ArrayList&lt;&gt;();
+
+    public void setValues(List&lt;Double&gt; values) {
+        this.values.clear();
+        this.values.addAll(values);
+        repaint();                        // 数据变了要重绘
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);          // 必须先调用：清背景
+        Graphics2D g2 = (Graphics2D) g;
+
+        // 抗锯齿，让线条更平滑
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+
+        int w = getWidth();
+        int h = getHeight();
+
+        // 画坐标轴
+        g2.setColor(Color.GRAY);
+        g2.drawLine(40, 10, 40, h - 30);
+        g2.drawLine(40, h - 30, w - 10, h - 30);
+
+        if (values.size() &lt; 2) {
+            return;
+        }
+
+        // 数据映射到坐标
+        double max = values.stream().mapToDouble(Double::doubleValue).max().orElse(1);
+        double min = values.stream().mapToDouble(Double::doubleValue).min().orElse(0);
+        double range = Math.max(1e-6, max - min);
+
+        g2.setColor(new Color(220, 70, 70));
+        g2.setStroke(new BasicStroke(2f));
+
+        int prevX = -1;
+        int prevY = -1;
+        for (int i = 0; i &lt; values.size(); i++) {
+            int x = 40 + (int) ((w - 60) * i / (double) (values.size() - 1));
+            int y = (h - 30) - (int) ((h - 40) * (values.get(i) - min) / range);
+            if (prevX &gt;= 0) {
+                g2.drawLine(prevX, prevY, x, y);
+            }
+            prevX = x;
+            prevY = y;
+        }
+    }
+}</code></pre>
+<p>三条规则：</p>
+<table><thead><tr><th>规则</th><th>原因</th></tr></thead><tbody><tr><td>先调 <code>super.paintComponent(g)</code></td><td>否则背景不刷新，残留旧图像</td></tr><tr><td>不要在里面查库、读文件</td><td>每次重绘都会执行，卡死界面</td></tr><tr><td>数据变了调 <code>repaint()</code></td><td>不调就不会重画</td></tr></tbody></table>
+<h3 id="172-graphics2d-常用操作">17.2 Graphics2D 常用操作</h3>
+<pre class="language-java"><code>g2.setColor(new Color(30, 120, 200));               // 颜色
+g2.setFont(new Font("微软雅黑", Font.BOLD, 14));      // 字体
+g2.setStroke(new BasicStroke(2.0f));                 // 线宽
+g2.fillRect(10, 10, 100, 50);                        // 实心矩形
+g2.drawRect(10, 10, 100, 50);                        // 空心矩形
+g2.fillOval(10, 10, 30, 30);                         // 圆
+g2.drawString("温度", 50, 100);                       // 文字
+g2.drawLine(0, 0, 100, 100);                         // 线
+
+// 渐变
+GradientPaint paint = new GradientPaint(0, 0, new Color(200, 230, 255), 0, 100, Color.WHITE);
+g2.setPaint(paint);
+g2.fillRect(0, 0, getWidth(), 100);</code></pre>
+<h3 id="173-用-timer-做动画">17.3 用 Timer 做动画</h3>
+<pre class="language-java"><code>int[] angle = {0};
+Timer timer = new Timer(30, e -&gt; {
+    angle[0] = (angle[0] + 3) % 360;
+    chartPanel.repaint();
+});
+timer.start();</code></pre>
+<p><code>javax.swing.Timer</code> 的回调在 EDT 上，直接 <code>repaint()</code> 是安全的；不要用 <code>Thread.sleep</code> 做动画。</p>
+<h3 id="174-重绘性能">17.4 重绘性能</h3>
+<table><thead><tr><th>做法</th><th>说明</th></tr></thead><tbody><tr><td><code>repaint()</code></td><td>重绘整个组件</td></tr><tr><td><code>repaint(x, y, w, h)</code></td><td>只重绘指定区域，局部动画更快</td></tr><tr><td>缓存 Font / Color / 图片</td><td>不要每次绘制都 new</td></tr><tr><td>避免在 paint 里循环上万次</td><td>数据先降采样再画</td></tr><tr><td>双缓冲</td><td>Swing 默认开启，一般不用管</td></tr></tbody></table>
+<hr>
+<h2 id="18-窗口进阶">18. 窗口进阶</h2>
+<h3 id="181-图标最大化窗口状态">18.1 图标、最大化、窗口状态</h3>
+<pre class="language-java"><code>setIconImage(new ImageIcon("icons/app.png").getImage());
+setExtendedState(JFrame.MAXIMIZED_BOTH);          // 最大化
+setLocationRelativeTo(null);                       // 居中（非最大化时）</code></pre>
+<h3 id="182-记住窗口大小和位置">18.2 记住窗口大小和位置</h3>
+<p>把窗口的位置、大小存进 <code>config.properties</code>，下次打开还原：</p>
+<pre class="language-java"><code>private void restoreBounds() {
+    Properties prop = loadConfig();
+    int x = Integer.parseInt(prop.getProperty("win.x", "-1"));
+    int y = Integer.parseInt(prop.getProperty("win.y", "-1"));
+    int w = Integer.parseInt(prop.getProperty("win.w", "880"));
+    int h = Integer.parseInt(prop.getProperty("win.h", "520"));
+    if (x &gt;= 0 &amp;&amp; y &gt;= 0) {
+        setBounds(x, y, w, h);
+    } else {
+        setSize(w, h);
+        setLocationRelativeTo(null);
+    }
+}
+
+private void saveBounds() {
+    Properties prop = loadConfig();
+    prop.setProperty("win.x", String.valueOf(getX()));
+    prop.setProperty("win.y", String.valueOf(getY()));
+    prop.setProperty("win.w", String.valueOf(getWidth()));
+    prop.setProperty("win.h", String.valueOf(getHeight()));
+    storeConfig(prop);
+}
+
+// 关窗前保存
+addWindowListener(new WindowAdapter() {
+    @Override
+    public void windowClosing(WindowEvent e) {
+        saveBounds();
+    }
+});</code></pre>
+<h3 id="183-系统托盘">18.3 系统托盘</h3>
+<pre class="language-java"><code>if (SystemTray.isSupported()) {
+    SystemTray tray = SystemTray.getSystemTray();
+    Image image = Toolkit.getDefaultToolkit().getImage("icons/tray.png");
+
+    PopupMenu menu = new PopupMenu();
+    MenuItem showItem = new MenuItem("显示窗口");
+    showItem.addActionListener(e -&gt; setVisible(true));
+    MenuItem exitItem = new MenuItem("退出");
+    exitItem.addActionListener(e -&gt; System.exit(0));
+    menu.add(showItem);
+    menu.addSeparator();
+    menu.add(exitItem);
+
+    TrayIcon trayIcon = new TrayIcon(image, "EMS 监控", menu);
+    trayIcon.addActionListener(e -&gt; setVisible(true));
+    tray.add(trayIcon);
+}</code></pre>
+<p>注意 <code>SystemTray.isSupported()</code> 在无桌面环境会返回 <code>false</code>，要先判断。</p>
+<h3 id="184-启动画面">18.4 启动画面</h3>
+<pre class="language-java"><code>// 程序启动时显示，加载完成后自动消失
+SplashScreen splash = SplashScreen.getSplashScreen();
+if (splash != null) {
+    Graphics2D g = splash.createGraphics();
+    g.setColor(Color.WHITE);
+    g.drawString("正在连接数据库…", 20, 100);
+    splash.update();
+    // 加载完成后 splash.close();
+}</code></pre>
+<p>需要在启动参数里指定图片：</p>
+<pre class="language-bash"><code>java -splash:icons/splash.png -cp "out;mysql-connector-java-5.1.49.jar" com.github.rayman717.ui.EmsApp</code></pre>
+<h3 id="185-打印表格">18.5 打印表格</h3>
+<p>Swing 的表格自带打印支持：</p>
+<pre class="language-java"><code>table.print();          // 弹出打印对话框，直接打印表格</code></pre>
+<p>带标题的打印：</p>
+<pre class="language-java"><code>MessageFormat header = new MessageFormat("EMS 数据报表");
+MessageFormat footer = new MessageFormat("第 {0} 页");
+table.print(JTable.PrintMode.FIT_WIDTH, header, footer);</code></pre>
+<h3 id="186-复制到剪贴板">18.6 复制到剪贴板</h3>
+<pre class="language-java"><code>import java.awt.datatransfer.StringSelection;
+import java.awt.Toolkit;
+
+int viewRow = table.getSelectedRow();
+if (viewRow &gt;= 0) {
+    int modelRow = table.convertRowIndexToModel(viewRow);
+    StringBuilder sb = new StringBuilder();
+    for (int c = 0; c &lt; model.getColumnCount(); c++) {
+        if (c &gt; 0) {
+            sb.append('\t');
+        }
+        sb.append(model.getValueAt(modelRow, c));
+    }
+    StringSelection selection = new StringSelection(sb.toString());
+    Toolkit.getDefaultToolkit().getSystemClipboard().setContents(selection, null);
+}</code></pre>
+<p>粘贴到 Excel 时，用制表符 <code>\t</code> 分隔列最方便。</p>
+<h3 id="187-文件拖放">18.7 文件拖放</h3>
+<p>把 CSV 文件拖到窗口上自动导入：</p>
+<pre class="language-java"><code>import java.awt.dnd.DropTarget;
+import java.awt.dnd.DropTargetAdapter;
+import java.awt.dnd.DropTargetDropEvent;
+import java.awt.datatransfer.DataFlavor;
+import java.io.File;
+
+new DropTarget(table, new DropTargetAdapter() {
+    @Override
+    public void drop(DropTargetDropEvent event) {
+        try {
+            event.acceptDrop(java.awt.dnd.DnDConstants.ACTION_COPY);
+            @SuppressWarnings("unchecked")
+            java.util.List&lt;File&gt; files = (java.util.List&lt;File&gt;)
+                    event.getTransferable().getTransferData(DataFlavor.javaFileListFlavor);
+            for (File file : files) {
+                importCsv(file.toPath());
+            }
+            event.dropComplete(true);
+        } catch (Exception ex) {
+            event.dropComplete(false);
+        }
+    }
+});</code></pre>
+<hr>
+<h2 id="19-应用结构与-mvc">19. 应用结构与 MVC</h2>
+<h3 id="191-为什么分层">19.1 为什么分层</h3>
+<p>界面代码一多，最容易出现「一个 JFrame 里塞了 1000 行」：查库、拼 SQL、更新表格全混在一起。分层的目的只有一个：<strong>改一处不影响别处</strong>。</p>
+<h3 id="192-三层结构">19.2 三层结构</h3>
+<pre class="language-text"><code>view（界面）      只负责显示和收集输入，不含 SQL
+service（业务）   校验参数、编排流程、事务
+dao（数据访问）   只负责 SQL 与结果集映射
+entity（实体）    数据结构：DbConfig、EmsRecord</code></pre>
+<pre class="language-text"><code>com.github.rayman717
+├── entity      EmsRecord、DbConfig
+├── dao         EmsDao（查库、写库）
+├── service     EmsService（业务逻辑）
+├── view        界面（EmsMonitorFrame）
+└── util        SqlUtil、ConfigManager、LogUtil</code></pre>
+<h3 id="193-一个完整的分层例子">19.3 一个完整的分层例子</h3>
+<p><strong>entity</strong>：</p>
+<pre class="language-java"><code>package com.github.rayman717.entity;
+
+public class EmsRecord {
+    private int id;
+    private double ali;
+    private double temp;
+    private double humidity;
+    private String time;
+
+    // getter / setter 省略
+}</code></pre>
+<p><strong>dao</strong>（只写 SQL）：</p>
+<pre class="language-java"><code>package com.github.rayman717.dao;
+
+public class EmsDao {
+
+    public List&lt;EmsRecord&gt; findLatest(int limit) throws SQLException {
+        String sql = "SELECT id, ALI, Temp, Humidity, `Time` FROM ems ORDER BY id DESC LIMIT ?";
+        List&lt;EmsRecord&gt; list = new ArrayList&lt;&gt;();
+        try (Connection con = openConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    EmsRecord r = new EmsRecord();
+                    r.setId(rs.getInt("id"));
+                    r.setAli(rs.getDouble("ALI"));
+                    r.setTemp(rs.getDouble("Temp"));
+                    r.setHumidity(rs.getDouble("Humidity"));
+                    r.setTime(String.valueOf(rs.getTimestamp("Time")));
+                    list.add(r);
+                }
+            }
+        }
+        return list;
+    }
+}</code></pre>
+<p><strong>service</strong>（业务校验）：</p>
+<pre class="language-java"><code>package com.github.rayman717.service;
+
+public class EmsService {
+    private final EmsDao dao = new EmsDao();
+
+    public List&lt;EmsRecord&gt; latest(int limit) throws SQLException {
+        if (limit &lt;= 0) {
+            limit = 10;
+        }
+        return dao.findLatest(Math.min(limit, 200));
+    }
+}</code></pre>
+<p><strong>view</strong>（只碰界面）：</p>
+<pre class="language-java"><code>private void loadData() {
+    new SwingWorker&lt;List&lt;EmsRecord&gt;, Void&gt;() {
+        @Override
+        protected List&lt;EmsRecord&gt; doInBackground() throws Exception {
+            return service.latest(50);            // 业务在后台跑
+        }
+
+        @Override
+        protected void done() {
+            try {
+                List&lt;EmsRecord&gt; records = get();
+                model.setRows(toRows(records));   // 界面只负责显示
+                statusLabel.setText("共 " + records.size() + " 条");
+            } catch (Exception ex) {
+                statusLabel.setText("读取失败：" + ex.getCause());
+            }
+        }
+    }.execute();
+}</code></pre>
+<h3 id="194-和本项目现有代码的对照">19.4 和本项目现有代码的对照</h3>
+<table><thead><tr><th>现有代码</th><th>属于哪一层</th><th>建议</th></tr></thead><tbody><tr><td><code>SqlUtil.getConnection</code></td><td>util</td><td>保留，dao 复用</td></tr><tr><td><code>ConfigManager</code> / <code>DbConfig</code></td><td>util / entity</td><td>保留</td></tr><tr><td><code>LogUtil</code></td><td>util</td><td>保留</td></tr><tr><td><code>CreateTable</code> 里的建表 SQL</td><td>dao</td><td>移到 <code>EmsDao</code></td></tr><tr><td><code>MysqlMain</code> 里的连接逻辑</td><td>入口</td><td>界面启动应调用 service，不直接拼 SQL</td></tr><tr><td>界面里的 <code>loadData</code></td><td>view</td><td>只调 service，不写 <code>SELECT</code></td></tr></tbody></table>
+<h3 id="195-反例">19.5 反例</h3>
+<pre class="language-java"><code>// 反例：界面里直接拼 SQL、开连接
+btnRefresh.addActionListener(e -&gt; {
+    try (Connection con = DriverManager.getConnection(url, user, pwd);
+         Statement st = con.createStatement();
+         ResultSet rs = st.executeQuery("SELECT * FROM ems")) {
+        while (rs.next()) {
+            model.addRow(new Object[]{rs.getInt(1), rs.getDouble(2)});
+        }
+    } catch (Exception ex) { }
+});</code></pre>
+<p>问题：换库、改表结构、加缓存、写单测时都要改界面代码；而且这里还在 EDT 上做数据库 IO，界面会卡。</p>
+<hr>
+<h2 id="20-调试与性能">20. 调试与性能</h2>
+<h3 id="201-常见异常速查">20.1 常见异常速查</h3>
+<table><thead><tr><th>异常</th><th>常见原因</th></tr></thead><tbody><tr><td><code>NullPointerException</code></td><td>控件还没创建就调用；<code>getSelectedRow()</code> 返回 -1 时没判断</td></tr><tr><td><code>HeadlessException</code></td><td>无图形环境（远程/服务端）跑 Swing</td></tr><tr><td><code>ArrayIndexOutOfBoundsException</code></td><td>TableModel 的 <code>getValueAt</code> 列数对不上</td></tr><tr><td><code>IllegalStateException: not on FX/EDT</code></td><td>在后台线程更新界面（AWT 会抛 <code>NullPointerException</code> 或界面错乱）</td></tr><tr><td><code>ConcurrentModificationException</code></td><td>遍历集合时另一个线程修改</td></tr><tr><td><code>IllegalArgumentException: Width (-1) and height (-1)</code></td><td>图片路径错，加载出空图</td></tr></tbody></table>
+<h3 id="202-布局调试">20.2 布局调试</h3>
+<p>给组件加个红色边框，一眼看出谁占了多大空间：</p>
+<pre class="language-java"><code>panel.setBorder(BorderFactory.createLineBorder(Color.RED));</code></pre>
+<p>排查完记得删掉。</p>
+<h3 id="203-定位-edt-卡顿">20.3 定位 EDT 卡顿</h3>
+<pre class="language-bash"><code>jps                       # 找 pid
+jstack &lt;pid&gt;              # 看线程栈</code></pre>
+<p>如果 <code>AWT-EventQueue-0</code> 线程卡在 <code>SocketInputStream.read</code>、<code>ResultSet.next</code>、<code>Thread.sleep</code>，说明有耗时操作在 EDT 上，要挪到 <code>SwingWorker</code>。</p>
+<h3 id="204-表格大数据性能">20.4 表格大数据性能</h3>
+<table><thead><tr><th>问题</th><th>做法</th></tr></thead><tbody><tr><td>一次查 10 万条</td><td>分页，只查当前页</td></tr><tr><td>每行都触发重绘</td><td>批量 <code>fireTableRowsInserted</code> 一次通知</td></tr><tr><td>单元格里查库</td><td>绝对不行，数据在后台一次查好</td></tr><tr><td>频繁 <code>repaint</code></td><td>合并成一帧，用 Timer 限频</td></tr></tbody></table>
+<h3 id="205-监听器与内存泄漏">20.5 监听器与内存泄漏</h3>
+<p>窗口反复开关、每次都 <code>addActionListener</code> 而不移除，监听器会越积越多：</p>
+<pre class="language-java"><code>// 同一个监听器只加一次
+btn.addActionListener(this::refresh);
+btn.removeActionListener(this::refresh);   // 需要移除时（注意方法引用每次是新对象，要用变量保存）</code></pre>
+<p>正确做法：</p>
+<pre class="language-java"><code>private final ActionListener refreshListener = e -&gt; refresh();
+...
+btn.addActionListener(refreshListener);
+btn.removeActionListener(refreshListener);</code></pre>
+<h3 id="206-捕获-edt-上的未处理异常">20.6 捕获 EDT 上的未处理异常</h3>
+<p>默认情况下 EDT 抛异常只在控制台打印，界面可能处于半坏状态：</p>
+<pre class="language-java"><code>Thread.setDefaultUncaughtExceptionHandler((thread, ex) -&gt; {
+    ex.printStackTrace();
+    JOptionPane.showMessageDialog(null, "程序出错：" + ex, "错误", JOptionPane.ERROR_MESSAGE);
+});</code></pre>
+<h3 id="207-启动慢">20.7 启动慢</h3>
+<table><thead><tr><th>原因</th><th>处理</th></tr></thead><tbody><tr><td>启动时连数据库、查大量数据</td><td>窗口先显示，数据在 <code>done()</code> 后再加载</td></tr><tr><td>加载大量图片</td><td>懒加载、缓存</td></tr><tr><td>一次创建所有面板</td><td><code>CardLayout</code> 按需创建</td></tr></tbody></table>
+<hr>
+<h2 id="21-组件速查补充">21. 组件速查补充</h2>
+<table><thead><tr><th>需求</th><th>组件</th><th>关键方法</th></tr></thead><tbody><tr><td>树形展示</td><td><code>JTree</code></td><td><code>expandRow</code>、<code>addTreeSelectionListener</code></td></tr><tr><td>带图标的列表</td><td><code>JList</code> + 渲染器</td><td><code>setCellRenderer</code></td></tr><tr><td>分页切换</td><td><code>JTabbedPane</code></td><td><code>addTab</code>、<code>getSelectedIndex</code></td></tr><tr><td>折叠面板</td><td><code>JSplitPane</code></td><td><code>setDividerLocation</code></td></tr><tr><td>显示 HTML</td><td><code>JEditorPane</code></td><td><code>setContentType("text/html")</code>、<code>setPage</code></td></tr><tr><td>富文本</td><td><code>JTextPane</code></td><td><code>StyledDocument</code></td></tr><tr><td>日期输入</td><td><code>JSpinner</code> + <code>SpinnerDateModel</code></td><td><code>DateEditor</code></td></tr><tr><td>格式化输入</td><td><code>JFormattedTextField</code></td><td><code>MaskFormatter</code></td></tr><tr><td>颜色选择</td><td><code>JColorChooser</code></td><td><code>showDialog</code></td></tr><tr><td>打印</td><td><code>JTable</code></td><td><code>print()</code></td></tr><tr><td>托盘</td><td><code>TrayIcon</code></td><td><code>SystemTray.add</code></td></tr><tr><td>启动画面</td><td><code>SplashScreen</code></td><td><code>getSplashScreen</code></td></tr><tr><td>剪贴板</td><td><code>Toolkit</code></td><td><code>getSystemClipboard</code></td></tr><tr><td>拖放</td><td><code>DropTarget</code></td><td><code>DropTargetAdapter</code></td></tr><tr><td>进度对话框</td><td><code>ProgressMonitor</code></td><td><code>setProgress</code>、<code>setNote</code></td></tr></tbody></table>
+<p>几个常用代码片段：</p>
+<pre class="language-java"><code>// 显示一段 HTML
+JEditorPane pane = new JEditorPane();
+pane.setContentType("text/html");
+pane.setText("&lt;h2&gt;EMS 环境监测&lt;/h2&gt;&lt;p&gt;温度：26.4℃&lt;/p&gt;");
+pane.setEditable(false);
+
+// 颜色选择
+Color color = JColorChooser.showDialog(this, "选择颜色", Color.WHITE);
+
+// 进度对话框
+ProgressMonitor monitor = new ProgressMonitor(this, "正在导出…", "", 0, 100);
+monitor.setProgress(50);
+monitor.setNote("已处理 50%");</code></pre>
+<hr>
+<h2 id="22-速查表">22. 速查表</h2>
+<h3 id="141-建界面">14.1 建界面</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>创建窗口</td><td><code>JFrame f = new JFrame("标题");</code></td></tr><tr><td>设置大小并居中</td><td><code>f.setSize(800, 600); f.setLocationRelativeTo(null);</code></td></tr><tr><td>显示</td><td><code>f.setVisible(true);</code></td></tr><tr><td>关闭即退出</td><td><code>f.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);</code></td></tr><tr><td>加组件到某区</td><td><code>f.add(comp, BorderLayout.CENTER);</code></td></tr><tr><td>换布局</td><td><code>f.setLayout(new BorderLayout());</code></td></tr><tr><td>按内容自适应大小</td><td><code>f.pack();</code></td></tr></tbody></table>
+<h3 id="142-组件">14.2 组件</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>按钮</td><td><code>new JButton("刷新");</code></td></tr><tr><td>取输入框文字</td><td><code>field.getText().trim()</code></td></tr><tr><td>密码</td><td><code>new String(pwdField.getPassword())</code></td></tr><tr><td>多行文本</td><td><code>new JTextArea(8, 30)</code> + <code>new JScrollPane(area)</code></td></tr><tr><td>勾选状态</td><td><code>checkBox.isSelected()</code></td></tr><tr><td>下拉选项</td><td><code>(String) combo.getSelectedItem()</code></td></tr><tr><td>表格</td><td><code>new JTable(model)</code> + <code>new JScrollPane(table)</code></td></tr><tr><td>弹提示</td><td><code>JOptionPane.showMessageDialog(this, "ok");</code></td></tr><tr><td>弹确认</td><td><code>JOptionPane.showConfirmDialog(this, "确定？", "确认", JOptionPane.YES_NO_OPTION)</code></td></tr></tbody></table>
+<h3 id="143-交互与线程">14.3 交互与线程</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>按钮点击执行</td><td><code>btn.addActionListener(e -&gt; doSomething());</code></td></tr><tr><td>回车触发按钮</td><td><code>getRootPane().setDefaultButton(btn);</code></td></tr><tr><td>后台加载数据</td><td><code>new SwingWorker&lt;...&gt;() { ... }.execute();</code></td></tr><tr><td>回到 EDT 更新</td><td><code>SwingUtilities.invokeLater(() -&gt; label.setText("ok"));</code></td></tr><tr><td>每 5 秒刷新</td><td><code>new Timer(5000, e -&gt; loadData()).start();</code></td></tr><tr><td>关窗前确认</td><td><code>setDefaultCloseOperation(DO_NOTHING_ON_CLOSE)</code> + <code>WindowListener</code></td></tr></tbody></table>
+<h3 id="144-表格">14.4 表格</h3>
+<table><thead><tr><th>我想……</th><th>代码</th></tr></thead><tbody><tr><td>只读表格</td><td>覆盖 <code>isCellEditable</code> 返回 <code>false</code></td></tr><tr><td>加一行</td><td><code>model.addRow(new Object[]{...});</code></td></tr><tr><td>清空</td><td><code>model.setRowCount(0);</code></td></tr><tr><td>排序</td><td><code>table.setAutoCreateRowSorter(true);</code></td></tr><tr><td>取选中行</td><td><code>table.convertRowIndexToModel(table.getSelectedRow())</code></td></tr><tr><td>设列宽</td><td><code>table.getColumnModel().getColumn(i).setPreferredWidth(120);</code></td></tr></tbody></table>
+<hr>
+<h2 id="附代码与注释对照表">附：代码与注释对照表</h2>
+<table><thead><tr><th>代码</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><strong>一、窗口</strong></td><td></td><td></td></tr><tr><td><code>new JFrame("标题")</code></td><td>创建窗口</td><td><code>"标题"</code>：窗口标题文字</td></tr><tr><td><code>setSize(800, 600)</code></td><td>设置大小</td><td><code>800</code> 宽、<code>600</code> 高（像素）</td></tr><tr><td><code>setLocationRelativeTo(null)</code></td><td>窗口居中</td><td><code>null</code>：相对屏幕</td></tr><tr><td><code>setMinimumSize(new Dimension(600, 400))</code></td><td>最小尺寸</td><td></td></tr><tr><td><code>setDefaultCloseOperation(EXIT_ON_CLOSE)</code></td><td>关闭即退出</td><td>还有 <code>DISPOSE_ON_CLOSE</code>、<code>HIDE_ON_CLOSE</code></td></tr><tr><td><code>setVisible(true)</code></td><td>显示窗口</td><td>必须最后调用</td></tr><tr><td><code>dispose()</code></td><td>关闭并释放</td><td></td></tr><tr><td><code>pack()</code></td><td>按内容调整大小</td><td>对话框常用</td></tr><tr><td><strong>二、布局</strong></td><td></td><td></td></tr><tr><td><code>setLayout(new BorderLayout())</code></td><td>东南西北中</td><td>第二参数是间距</td></tr><tr><td><code>add(组件, BorderLayout.NORTH)</code></td><td>加到某区</td><td>同区重复会覆盖</td></tr><tr><td><code>new FlowLayout(FlowLayout.LEFT, 10, 8)</code></td><td>流式布局</td><td>对齐方式、水平间距、垂直间距</td></tr><tr><td><code>new GridLayout(3, 2, 8, 8)</code></td><td>网格</td><td>行、列、水平间距、垂直间距</td></tr><tr><td><code>new GridBagLayout()</code> + <code>GridBagConstraints</code></td><td>灵活布局</td><td><code>gridx</code>/<code>gridy</code> 位置、<code>fill</code> 填充、<code>weightx</code> 权重</td></tr><tr><td><code>new BoxLayout(panel, BoxLayout.Y_AXIS)</code></td><td>单方向排列</td><td><code>X_AXIS</code> 横排</td></tr><tr><td><code>Box.createVerticalStrut(10)</code></td><td>固定空隙</td><td></td></tr><tr><td><code>Box.createVerticalGlue()</code></td><td>弹簧</td><td>把上面组件顶上去</td></tr><tr><td><code>setLayout(null)</code> + <code>setBounds(x, y, w, h)</code></td><td>绝对布局</td><td>不推荐</td></tr><tr><td><strong>三、组件</strong></td><td></td><td></td></tr><tr><td><code>new JLabel("文字")</code></td><td>标签</td><td><code>setHorizontalAlignment</code> 对齐</td></tr><tr><td><code>new JButton("文字")</code></td><td>按钮</td><td><code>setEnabled</code> 禁用</td></tr><tr><td><code>new JTextField(10)</code></td><td>单行输入</td><td><code>10</code>：列宽（字符数）</td></tr><tr><td><code>new JPasswordField(10)</code></td><td>密码框</td><td><code>getPassword()</code> 返回 <code>char[]</code></td></tr><tr><td><code>new JTextArea(8, 30)</code></td><td>多行文本</td><td>行数、列数；配 <code>JScrollPane</code></td></tr><tr><td><code>new JCheckBox("文字")</code></td><td>勾选框</td><td><code>isSelected()</code></td></tr><tr><td><code>new JRadioButton("文字")</code> + <code>ButtonGroup</code></td><td>单选</td><td>同组互斥</td></tr><tr><td><code>new JComboBox&lt;&gt;(items)</code></td><td>下拉框</td><td><code>getSelectedItem()</code></td></tr><tr><td><code>new JList&lt;&gt;(model)</code></td><td>列表</td><td><code>DefaultListModel</code></td></tr><tr><td><code>new JProgressBar(0, 100)</code></td><td>进度条</td><td><code>setValue</code>、<code>setStringPainted</code></td></tr><tr><td><code>new JSpinner(new SpinnerNumberModel(25, -20, 60, 0.5))</code></td><td>数字调节</td><td>初值、最小、最大、步长</td></tr><tr><td><code>new JSlider(0, 100, 40)</code></td><td>滑块</td><td><code>getValue()</code></td></tr><tr><td><code>new JScrollPane(组件)</code></td><td>滚动面板</td><td>表格/列表必包</td></tr><tr><td><code>new JTabbedPane()</code></td><td>分页</td><td><code>addTab("标题", panel)</code></td></tr><tr><td><code>new JSplitPane(HORIZONTAL_SPLIT, a, b)</code></td><td>分栏</td><td><code>setDividerLocation(200)</code></td></tr><tr><td><code>new JToolBar()</code></td><td>工具栏</td><td><code>setFloatable(false)</code></td></tr><tr><td><strong>四、事件</strong></td><td></td><td></td></tr><tr><td><code>btn.addActionListener(e -&gt; { })</code></td><td>按钮点击</td><td><code>e</code>：事件对象</td></tr><tr><td><code>check.addItemListener(e -&gt; { })</code></td><td>勾选变化</td><td></td></tr><tr><td><code>slider.addChangeListener(e -&gt; { })</code></td><td>值变化</td><td></td></tr><tr><td><code>field.getDocument().addDocumentListener(...)</code></td><td>文字变化</td><td>三个方法要实现</td></tr><tr><td><code>table.getSelectionModel().addListSelectionListener(...)</code></td><td>选中行变化</td><td></td></tr><tr><td><code>setDefaultButton(btn)</code></td><td>回车触发</td><td>在 JFrame/JDialog 里</td></tr><tr><td><code>setMnemonic('Y')</code></td><td>Alt 快捷键</td><td></td></tr><tr><td><code>setAccelerator(KeyStroke.getKeyStroke("control S"))</code></td><td>菜单快捷键</td><td></td></tr><tr><td><code>frame.addWindowListener(new WindowAdapter() { })</code></td><td>窗口事件</td><td>关闭前确认</td></tr><tr><td><strong>五、对话框</strong></td><td></td><td></td></tr><tr><td><code>JOptionPane.showMessageDialog(this, "文字")</code></td><td>提示</td><td><code>this</code>：父窗口</td></tr><tr><td><code>showConfirmDialog(this, "确定？", "标题", YES_NO_OPTION)</code></td><td>确认</td><td>返回 <code>YES_OPTION</code></td></tr><tr><td><code>showInputDialog(this, "请输入")</code></td><td>输入</td><td>返回 <code>String</code>，取消返回 <code>null</code></td></tr><tr><td><code>showOptionDialog(...)</code></td><td>自定义按钮</td><td></td></tr><tr><td><code>new JFileChooser().showOpenDialog(this)</code></td><td>选文件</td><td>返回 <code>APPROVE_OPTION</code></td></tr><tr><td><code>new FileNameExtensionFilter("CSV", "csv")</code></td><td>文件过滤器</td><td></td></tr><tr><td><strong>六、表格</strong></td><td></td><td></td></tr><tr><td><code>new DefaultTableModel(列名数组, 0)</code></td><td>表格模型</td><td><code>0</code>：初始行数</td></tr><tr><td><code>new JTable(model)</code></td><td>创建表格</td><td></td></tr><tr><td><code>model.addRow(new Object[]{...})</code></td><td>加一行</td><td>顺序对应列</td></tr><tr><td><code>model.removeRow(i)</code></td><td>删一行</td><td></td></tr><tr><td><code>model.setRowCount(0)</code></td><td>清空</td><td></td></tr><tr><td><code>model.getValueAt(r, c)</code></td><td>取值</td><td></td></tr><tr><td><code>model.setValueAt(v, r, c)</code></td><td>改值</td><td></td></tr><tr><td><code>table.setAutoCreateRowSorter(true)</code></td><td>点击表头排序</td><td></td></tr><tr><td><code>table.convertRowIndexToModel(viewRow)</code></td><td>视图行转模型行</td><td>排序后必须转换</td></tr><tr><td><code>table.getSelectedRow()</code></td><td>选中行</td><td>没选返回 -1</td></tr><tr><td><code>table.setRowHeight(24)</code></td><td>行高</td><td></td></tr><tr><td><code>getColumnModel().getColumn(i).setPreferredWidth(120)</code></td><td>列宽</td><td></td></tr><tr><td><code>new DefaultTableCellRenderer()</code></td><td>单元格渲染器</td><td><code>setHorizontalAlignment</code> 居中</td></tr><tr><td><code>new DefaultCellEditor(combo)</code></td><td>单元格编辑器</td><td>下拉编辑</td></tr><tr><td><code>TableRowSorter</code> + <code>RowFilter.regexFilter(...)</code></td><td>过滤</td><td>搜索框用</td></tr><tr><td><strong>七、外观与打包</strong></td><td></td><td></td></tr><tr><td><code>UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName())</code></td><td>系统外观</td><td>必须在创建窗口前</td></tr><tr><td><code>UIManager.put("Label.font", new Font("微软雅黑", PLAIN, 14))</code></td><td>全局字体</td><td>中文显示</td></tr><tr><td><code>setIconImage(new ImageIcon("app.png").getImage())</code></td><td>窗口图标</td><td></td></tr><tr><td><code>new ImageIcon(getClass().getResource("/icons/app.png"))</code></td><td>资源图标</td><td>打包后可用</td></tr><tr><td><code>java -cp "out;驱动.jar" 主类</code></td><td>运行</td><td>Windows 分号</td></tr><tr><td><code>jar --create --file app.jar --main-class 主类 -C out .</code></td><td>打 jar</td><td></td></tr></tbody></table>
+<hr>
+<h2 id="附打包运行与-20-个常见问题">附：打包运行与 20 个常见问题</h2>
+<h3 id="一编译与运行">一、编译与运行</h3>
+<pre class="language-bash"><code># 编译（-sourcepath 自动找依赖）
+javac -encoding UTF-8 -d out -cp "mysql-connector-java-5.1.49.jar" -sourcepath src src/app/Main.java
+
+# 运行（Windows 用分号）
+java -cp "out;mysql-connector-java-5.1.49.jar" app.Main</code></pre>
+<h3 id="二打成可执行-jar">二、打成可执行 jar</h3>
+<pre class="language-bash"><code>jar --create --file Ems.jar --main-class app.Main -C out .
+java -jar Ems.jar</code></pre>
+<p>双击 jar 没反应时，用 <code>.bat</code> 启动并加 <code>pause</code> 看报错。</p>
+<h3 id="三20-个常见问题">三、20 个常见问题</h3>
+<table><thead><tr><th>#</th><th>现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td>1</td><td>窗口不出现</td><td>忘了 <code>setVisible(true)</code></td><td>最后调用</td></tr><tr><td>2</td><td>组件看不到</td><td>布局没给位置</td><td>检查 BorderLayout 区域</td></tr><tr><td>3</td><td>组件挤在一起</td><td>没用布局管理器</td><td>用 BorderLayout + JPanel</td></tr><tr><td>4</td><td>点了没反应</td><td>事件没注册</td><td><code>addActionListener</code></td></tr><tr><td>5</td><td>界面卡死</td><td>EDT 里查库/睡眠</td><td><code>SwingWorker</code></td></tr><tr><td>6</td><td>中文方块</td><td>字体不含中文</td><td>指定微软雅黑</td></tr><tr><td>7</td><td>表格不显示</td><td>没包 <code>JScrollPane</code></td><td>包一层</td></tr><tr><td>8</td><td>表格不刷新</td><td>改了数据没通知</td><td><code>fireTableDataChanged</code></td></tr><tr><td>9</td><td>排序后取错行</td><td>没转换</td><td><code>convertRowIndexToModel</code></td></tr><tr><td>10</td><td>关窗不退出</td><td>有非守护线程</td><td><code>System.exit(0)</code></td></tr><tr><td>11</td><td><code>HeadlessException</code></td><td>无图形环境</td><td>只能在桌面跑</td></tr><tr><td>12</td><td><code>No suitable driver</code></td><td>缺 JDBC 驱动</td><td>classpath 加 jar</td></tr><tr><td>13</td><td>图片找不到</td><td>相对路径</td><td>用 <code>getResource</code></td></tr><tr><td>14</td><td>双击 jar 闪退</td><td>异常没看到</td><td>用 bat + pause</td></tr><tr><td>15</td><td>字体太小</td><td>高分屏</td><td><code>-Dsun.java2d.uiScale=2</code></td></tr><tr><td>16</td><td>对话框关不掉</td><td>模态没 <code>dispose</code></td><td>按钮里 dispose</td></tr><tr><td>17</td><td>按钮文字被截断</td><td>宽度不够</td><td><code>setPreferredSize</code> 或布局</td></tr><tr><td>18</td><td>窗口大小不合适</td><td>硬编码</td><td><code>pack()</code> 或最小尺寸</td></tr><tr><td>19</td><td>事件里的 <code>e.getSource()</code> 转错</td><td>类型不对</td><td>先判断类型</td></tr><tr><td>20</td><td>中文输入法问题</td><td>系统输入法</td><td>换输入法或升级 JDK</td></tr></tbody></table>
+<h3 id="四组件选择速查">四、组件选择速查</h3>
+<table><thead><tr><th>需求</th><th>组件</th></tr></thead><tbody><tr><td>提示文字</td><td><code>JLabel</code></td></tr><tr><td>输入文本</td><td><code>JTextField</code> / <code>JTextArea</code></td></tr><tr><td>密码</td><td><code>JPasswordField</code></td></tr><tr><td>选择</td><td><code>JCheckBox</code> / <code>JRadioButton</code> / <code>JComboBox</code></td></tr><tr><td>列表</td><td><code>JList</code></td></tr><tr><td>表格</td><td><code>JTable</code></td></tr><tr><td>进度</td><td><code>JProgressBar</code></td></tr><tr><td>分页</td><td><code>JTabbedPane</code></td></tr><tr><td>分栏</td><td><code>JSplitPane</code></td></tr><tr><td>菜单</td><td><code>JMenuBar</code></td></tr><tr><td>弹窗</td><td><code>JOptionPane</code></td></tr><tr><td>选文件</td><td><code>JFileChooser</code></td></tr></tbody></table>
+<h3 id="五界面调试技巧">五、界面调试技巧</h3>
+<pre class="language-java"><code>// 给组件加红框，看它占多大
+panel.setBorder(BorderFactory.createLineBorder(Color.RED));
+
+// 打印当前布局
+System.out.println(panel.getLayout());
+
+// 强制刷新
+panel.revalidate();
+panel.repaint();</code></pre>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>自定义绘制</td><td>重写 <code>paintComponent</code>，先调 <code>super</code>，不要查库</td></tr><tr><td>动画</td><td><code>Timer</code> + <code>repaint</code>，回调在 EDT</td></tr><tr><td>窗口进阶</td><td>托盘、启动画面、打印、剪贴板、拖放</td></tr><tr><td>MVC</td><td>view 只做界面，service 做业务，dao 写 SQL</td></tr><tr><td>调试</td><td>红框看布局，<code>jstack</code> 看卡在哪，<code>EXPLAIN</code> 看慢查询</td></tr><tr><td>速查</td><td>忘了就翻附录</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li><strong>温度曲线</strong>：用 <code>paintComponent</code> 画最近 20 条温度折线；</li><li><strong>重构</strong>：把监控窗口拆成 <code>EmsFrame</code>（view）+ <code>EmsService</code>（业务）+ <code>EmsDao</code>（SQL）；</li><li><strong>复制粘贴</strong>：选中表格行后 <code>Ctrl+C</code> 复制成制表符分隔的文本，能粘进 Excel。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

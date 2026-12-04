@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swing使用手册（基础与窗口）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="swing使用手册基础与窗口">Swing使用手册（基础与窗口）</h1>
+<blockquote><p>本卷内容：Swing 入门、窗口、布局、常用组件、事件、对话框</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-先懂三件事组件容器edt">1. 先懂三件事：组件、容器、EDT</a></li><li><a href="#2-第一个窗口">2. 第一个窗口</a></li><li><a href="#3-布局管理器">3. 布局管理器</a></li><li><a href="#4-常用组件">4. 常用组件</a></li><li><a href="#5-事件处理">5. 事件处理</a></li><li><a href="#6-对话框与文件选择">6. 对话框与文件选择</a></li></ol>
+<hr>
+<h2 id="1-先懂三件事组件容器edt">1. 先懂三件事：组件、容器、EDT</h2>
+<p>写 Swing 只有三个概念需要先记住：</p>
+<p><strong>① 组件（Component）</strong>：窗口里看得到的每一个东西。<code>JButton</code>、<code>JLabel</code>、<code>JTextField</code>、<code>JTable</code> 都是组件。</p>
+<p><strong>② 容器（Container）</strong>：能装别的组件的组件。<code>JFrame</code>（窗口）、<code>JPanel</code>（面板）、<code>JScrollPane</code>（滚动面板）都是容器。</p>
+<p><strong>③ EDT（事件分发线程）</strong>：Swing 所有绘制和事件回调都在这一条线程里执行。规则只有一条：<strong>界面更新放 EDT，耗时操作放后台</strong>。</p>
+<p>一个典型界面的组件树：</p>
+<pre class="language-text"><code>JFrame（窗口，默认 BorderLayout）
+├── JPanel（North，放工具栏）
+│   ├── JButton「刷新」
+│   └── JButton「添加记录」
+├── JScrollPane（Center，包住表格）
+│   └── JTable
+└── JPanel（South，状态栏）
+    └── JLabel「共 50 条记录」</code></pre>
+<p>Java 代码里对应的写法就是「先建容器、定布局、加组件、显示」：</p>
+<pre class="language-java"><code>JFrame frame = new JFrame("EMS");
+JPanel top = new JPanel();
+top.add(new JButton("刷新"));
+frame.add(top, BorderLayout.NORTH);       // add(组件, 位置)
+frame.setVisible(true);                   // 最后一步才显示</code></pre>
+<blockquote><p>Swing 组件是「轻量级」的：由 Java 自己绘制，不依赖操作系统控件，所以不同系统上外观一致，但启动比 AWT 稍慢。</p></blockquote>
+<hr>
+<h2 id="2-第一个窗口">2. 第一个窗口</h2>
+<h3 id="21-最小可运行窗口">2.1 最小可运行窗口</h3>
+<pre class="language-java"><code>import javax.swing.SwingUtilities;
+import javax.swing.JFrame;
+
+public class HelloSwing {
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -&gt; {          // 在 EDT 上创建界面
+            JFrame frame = new JFrame("EMS 环境监测");
+            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            frame.setSize(600, 400);
+            frame.setLocationRelativeTo(null);      // 窗口居中
+            frame.setVisible(true);                 // 放在最后
+        });
+    }
+}</code></pre>
+<p>保存为 <code>HelloSwing.java</code>，编译运行就能看到一个空窗口。</p>
+<h3 id="22-每一行在做什么">2.2 每一行在做什么</h3>
+<table><thead><tr><th>代码</th><th>作用</th></tr></thead><tbody><tr><td><code>SwingUtilities.invokeLater(...)</code></td><td>把创建界面的代码交给 EDT 执行，避免线程问题</td></tr><tr><td><code>new JFrame("标题")</code></td><td>创建窗口并设置标题</td></tr><tr><td><code>setDefaultCloseOperation(...)</code></td><td>点右上角 × 时做什么，见下表</td></tr><tr><td><code>setSize(600, 400)</code></td><td>窗口宽高（像素）</td></tr><tr><td><code>setLocationRelativeTo(null)</code></td><td>屏幕居中；传 <code>null</code> 表示相对屏幕</td></tr><tr><td><code>setVisible(true)</code></td><td>真正显示窗口，<strong>漏了它界面永远不出现</strong></td></tr><tr><td><code>dispose()</code></td><td>关闭并释放窗口资源（对话框常用）</td></tr></tbody></table>
+<p>关闭动作的三种常见值：</p>
+<table><thead><tr><th>常量</th><th>点 × 后</th></tr></thead><tbody><tr><td><code>JFrame.EXIT_ON_CLOSE</code></td><td>退出程序，进程结束</td></tr><tr><td><code>JFrame.HIDE_ON_CLOSE</code></td><td>只隐藏窗口，程序还在后台（默认值）</td></tr><tr><td><code>JFrame.DISPOSE_ON_CLOSE</code></td><td>关闭当前窗口，释放资源，其他窗口不受影响</td></tr><tr><td><code>JFrame.DO_NOTHING_ON_CLOSE</code></td><td>什么都不做，配合 <code>WindowListener</code> 自定义</td></tr></tbody></table>
+<h3 id="23-窗口和内容面板">2.3 窗口和内容面板</h3>
+<p><code>JFrame.add(...)</code> 实际是加到了它的内容面板（<code>getContentPane()</code>），默认布局是 <code>BorderLayout</code>。要改整体布局：</p>
+<pre class="language-java"><code>frame.setLayout(new BorderLayout());   // 等价于 frame.getContentPane().setLayout(...)
+JPanel panel = new JPanel();
+frame.add(panel, BorderLayout.CENTER);</code></pre>
+<h3 id="24-窗口大小和最小尺寸">2.4 窗口大小和最小尺寸</h3>
+<pre class="language-java"><code>frame.setSize(800, 600);
+frame.setMinimumSize(new Dimension(600, 400));   // 用户拖动缩小时的下限
+frame.pack();                                    // 或者按内容自动算大小（对话框常用）</code></pre>
+<hr>
+<h2 id="3-布局管理器">3. 布局管理器</h2>
+<p>Swing 不用手写坐标，靠布局管理器自动排。<strong>界面乱、组件重叠、组件不显示，八成是布局用错了。</strong></p>
+<table><thead><tr><th>布局</th><th>特点</th><th>适合</th></tr></thead><tbody><tr><td><code>BorderLayout</code></td><td>分东南西北中五区，中区会拉伸</td><td>窗口整体框架</td></tr><tr><td><code>FlowLayout</code></td><td>从左到右排，放不下换行，默认居中</td><td>工具栏、按钮组</td></tr><tr><td><code>GridLayout</code></td><td>等分成网格</td><td>表单、九宫格按钮</td></tr><tr><td><code>GridBagLayout</code></td><td>最灵活也最啰嗦，可设权重和跨行列</td><td>复杂表单</td></tr><tr><td><code>BoxLayout</code></td><td>单方向排列，可加弹簧和间距</td><td>侧边栏、竖排按钮</td></tr><tr><td><code>null</code>（绝对布局）</td><td>自己 <code>setBounds</code> 指定坐标</td><td>不推荐</td></tr></tbody></table>
+<h3 id="31-borderlayout">3.1 BorderLayout</h3>
+<pre class="language-java"><code>JFrame frame = new JFrame("BorderLayout");
+frame.setLayout(new BorderLayout(8, 8));   // 第二、三参数是水平/垂直间距
+frame.add(new JButton("北"), BorderLayout.NORTH);
+frame.add(new JButton("南"), BorderLayout.SOUTH);
+frame.add(new JButton("西"), BorderLayout.WEST);
+frame.add(new JButton("东"), BorderLayout.EAST);
+frame.add(new JButton("中"), BorderLayout.CENTER);   // 只有中区会跟着窗口伸缩</code></pre>
+<p>注意：同一个区域重复 <code>add</code> 会覆盖前一个，只保留最后一个。</p>
+<h3 id="32-flowlayout">3.2 FlowLayout</h3>
+<pre class="language-java"><code>JPanel panel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));   // 左对齐，水平间距 10，垂直 8
+panel.add(new JButton("刷新"));
+panel.add(new JButton("添加"));
+panel.add(new JButton("删除"));</code></pre>
+<p><code>JPanel</code> 的默认布局就是 <code>FlowLayout</code>，所以 <code>new JPanel()</code> 不加布局参数时就是「一行按钮」。</p>
+<h3 id="33-gridlayout">3.3 GridLayout</h3>
+<pre class="language-java"><code>JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));   // 3 行 2 列，间距 8
+form.add(new JLabel("光照 ALI："));
+form.add(new JTextField());
+form.add(new JLabel("温度 Temp："));
+form.add(new JTextField());
+form.add(new JLabel("湿度 Humidity："));
+form.add(new JTextField());</code></pre>
+<p>每个格子大小相同。组件数超过格子数时会自动增加行。</p>
+<h3 id="34-gridbaglayout登录表单示例">3.4 GridBagLayout（登录表单示例）</h3>
+<pre class="language-java"><code>JPanel panel = new JPanel(new GridBagLayout());
+GridBagConstraints c = new GridBagConstraints();
+c.insets = new Insets(6, 6, 6, 6);   // 四周留白
+c.fill = GridBagConstraints.HORIZONTAL;
+c.weightx = 1;                        // 横向拉伸权重
+
+c.gridx = 0; c.gridy = 0;
+panel.add(new JLabel("用户名："), c);
+
+c.gridx = 1;
+panel.add(new JTextField(15), c);
+
+c.gridx = 0; c.gridy = 1;
+panel.add(new JLabel("密　码："), c);
+
+c.gridx = 1;
+panel.add(new JPasswordField(15), c);
+
+c.gridx = 0; c.gridy = 2; c.gridwidth = 2;   // 占两列
+panel.add(new JButton("登录"), c);</code></pre>
+<p>关键参数：<code>gridx/gridy</code> 位置、<code>gridwidth/gridheight</code> 跨几格、<code>weightx/weighty</code> 拉伸权重、<code>fill</code> 填充方式、<code>anchor</code> 对齐方向。</p>
+<h3 id="35-boxlayout">3.5 BoxLayout</h3>
+<pre class="language-java"><code>JPanel side = new JPanel();
+side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));   // 竖向排列
+side.add(new JButton("刷新"));
+side.add(Box.createVerticalStrut(10));                   // 固定 10 像素空隙
+side.add(new JButton("导出"));
+side.add(Box.createVerticalGlue());                      // 弹簧，把上面的组件顶上去
+side.add(new JButton("退出"));</code></pre>
+<p>横向用 <code>BoxLayout.X_AXIS</code>，配合 <code>Box.createHorizontalStrut(n)</code> 和 <code>createHorizontalGlue()</code>。</p>
+<h3 id="36-绝对布局为什么不推荐">3.6 绝对布局（为什么不推荐）</h3>
+<pre class="language-java"><code>panel.setLayout(null);              // 关闭布局管理器
+button.setBounds(20, 20, 120, 32);  // x, y, 宽, 高
+panel.add(button);</code></pre>
+<p>窗口一放大组件位置就错、换字体就重叠，除非做「固定尺寸的小工具窗口」，否则别用。</p>
+<h3 id="37-组合布局的思路">3.7 组合布局的思路</h3>
+<p>实际界面几乎都是嵌套：外层 <code>BorderLayout</code> 定框架，中间放 <code>JPanel</code>（<code>GridLayout</code> 做表单、<code>FlowLayout</code> 放按钮），底部状态栏 <code>BorderLayout</code> 或者单独 <code>JPanel</code>。</p>
+<pre class="language-java"><code>JFrame frame = new JFrame("组合布局");
+frame.setLayout(new BorderLayout(6, 6));
+
+JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.LEFT));
+toolbar.add(new JButton("刷新"));
+toolbar.add(new JButton("添加"));
+frame.add(toolbar, BorderLayout.NORTH);
+
+JPanel form = new JPanel(new GridLayout(2, 2, 8, 8));
+form.add(new JLabel("温度："));
+form.add(new JTextField(10));
+form.add(new JLabel("湿度："));
+form.add(new JTextField(10));
+frame.add(form, BorderLayout.CENTER);
+
+frame.add(new JLabel("就绪"), BorderLayout.SOUTH);</code></pre>
+<hr>
+<h2 id="4-常用组件">4. 常用组件</h2>
+<h3 id="41-全部组件一页速查">4.1 全部组件一页速查</h3>
+<table><thead><tr><th>想做什么</th><th>用哪个组件</th><th>关键方法</th></tr></thead><tbody><tr><td>显示文字</td><td><code>JLabel</code></td><td><code>setText</code>、<code>setHorizontalAlignment</code></td></tr><tr><td>点一下执行动作</td><td><code>JButton</code></td><td><code>addActionListener</code>、<code>setEnabled</code></td></tr><tr><td>单行输入</td><td><code>JTextField</code></td><td><code>getText</code>、<code>setText</code>、<code>setColumns</code></td></tr><tr><td>密码输入</td><td><code>JPasswordField</code></td><td><code>getPassword()</code> 返回 <code>char[]</code></td></tr><tr><td>多行文本</td><td><code>JTextArea</code></td><td><code>append</code>、<code>setLineWrap</code>，配 <code>JScrollPane</code></td></tr><tr><td>勾选</td><td><code>JCheckBox</code></td><td><code>isSelected</code>、<code>setSelected</code></td></tr><tr><td>单选（互斥）</td><td><code>JRadioButton</code> + <code>ButtonGroup</code></td><td><code>isSelected</code></td></tr><tr><td>下拉选择</td><td><code>JComboBox</code></td><td><code>addItem</code>、<code>getSelectedItem</code></td></tr><tr><td>列表</td><td><code>JList</code> + <code>DefaultListModel</code></td><td><code>addElement</code>、<code>getSelectedValue</code></td></tr><tr><td>表格</td><td><code>JTable</code> + <code>DefaultTableModel</code></td><td>见第 7 章</td></tr><tr><td>数字/日期调节</td><td><code>JSpinner</code></td><td><code>getValue</code>、<code>SpinnerNumberModel</code></td></tr><tr><td>拖动取值</td><td><code>JSlider</code></td><td><code>getValue</code>、<code>addChangeListener</code></td></tr><tr><td>进度</td><td><code>JProgressBar</code></td><td><code>setValue</code>、<code>setStringPainted(true)</code></td></tr><tr><td>分页</td><td><code>JTabbedPane</code></td><td><code>addTab</code></td></tr><tr><td>左右分栏</td><td><code>JSplitPane</code></td><td><code>HORIZONTAL_SPLIT</code>、<code>VERTICAL_SPLIT</code></td></tr><tr><td>滚动</td><td><code>JScrollPane</code></td><td>把组件包起来</td></tr><tr><td>弹窗提示</td><td><code>JOptionPane</code></td><td>见第 6 章</td></tr><tr><td>选文件</td><td><code>JFileChooser</code></td><td>见第 6 章</td></tr><tr><td>菜单</td><td><code>JMenuBar</code> + <code>JMenu</code> + <code>JMenuItem</code></td><td>见第 8 章</td></tr></tbody></table>
+<h3 id="42-文本输入">4.2 文本输入</h3>
+<pre class="language-java"><code>JLabel label = new JLabel("温度：");
+JTextField tempField = new JTextField(10);          // 10 列宽（约 10 个字符）
+tempField.setText("25.0");
+String text = tempField.getText().trim();           // 取值，务必 trim
+
+JPasswordField pwdField = new JPasswordField(10);
+char[] pwd = pwdField.getPassword();                // 不返回 String，是出于安全考虑
+String pwdStr = new String(pwd);
+
+JTextArea logArea = new JTextArea(8, 30);           // 8 行 30 列
+logArea.setLineWrap(true);                          // 自动换行
+logArea.setWrapStyleWord(true);                     // 按单词边界换行
+logArea.append("开始读取数据…" + System.lineSeparator());
+JScrollPane logScroll = new JScrollPane(logArea);   // 必须包滚动面板</code></pre>
+<p><code>JTextField</code> 没有原生占位符（placeholder），想实现「请输入温度」的灰字提示，用 <code>FocusListener</code> 在获得/失去焦点时切换文字和颜色，或者干脆用 <code>JLabel</code> 提示。</p>
+<h3 id="43-勾选与单选">4.3 勾选与单选</h3>
+<pre class="language-java"><code>JCheckBox autoRefresh = new JCheckBox("自动刷新", true);   // 第二个参数是默认是否选中
+boolean on = autoRefresh.isSelected();
+
+JRadioButton c1 = new JRadioButton("按天", true);
+JRadioButton c2 = new JRadioButton("按小时");
+ButtonGroup group = new ButtonGroup();   // 放进同一个组才会互斥
+group.add(c1);
+group.add(c2);</code></pre>
+<p>注意：<code>JRadioButton</code> 不加进 <code>ButtonGroup</code> 就不会互斥，多个能同时选中。</p>
+<h3 id="44-下拉框">4.4 下拉框</h3>
+<pre class="language-java"><code>JComboBox&lt;String&gt; combo = new JComboBox&lt;&gt;(new String[]{"最近 10 条", "最近 50 条", "全部"});
+combo.setSelectedIndex(0);
+combo.addActionListener(e -&gt; {
+    String choice = (String) combo.getSelectedItem();
+    System.out.println("选了：" + choice);
+});</code></pre>
+<p><code>getSelectedItem()</code> 返回 <code>Object</code>，泛型写法可以强转成 <code>String</code>。</p>
+<h3 id="45-列表">4.5 列表</h3>
+<pre class="language-java"><code>DefaultListModel&lt;String&gt; listModel = new DefaultListModel&lt;&gt;();
+listModel.addElement("记录 A");
+listModel.addElement("记录 B");
+
+JList&lt;String&gt; list = new JList&lt;&gt;(listModel);
+list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+list.addListSelectionListener(e -&gt; {
+    if (!e.getValueIsAdjusting()) {                 // 拖动选择时会触发多次，过滤一下
+        System.out.println(list.getSelectedValue());
+    }
+});
+
+JScrollPane listScroll = new JScrollPane(list);</code></pre>
+<p>直接让 <code>JList</code> 长在窗口里不放 <code>JScrollPane</code>，内容一多就显示不全。</p>
+<h3 id="46-微调器滑块进度条">4.6 微调器、滑块、进度条</h3>
+<pre class="language-java"><code>JSpinner spinner = new JSpinner(new SpinnerNumberModel(25.0, -20.0, 60.0, 0.5)); // 初值/最小/最大/步长
+double value = ((Number) spinner.getValue()).doubleValue();
+
+JSlider slider = new JSlider(0, 100, 40);
+slider.setPaintTicks(true);
+slider.setMajorTickSpacing(20);
+slider.setPaintLabels(true);
+
+JProgressBar bar = new JProgressBar(0, 100);
+bar.setValue(35);
+bar.setStringPainted(true);   // 显示「35%」</code></pre>
+<h3 id="47-分页与分栏">4.7 分页与分栏</h3>
+<pre class="language-java"><code>JTabbedPane tabs = new JTabbedPane();
+tabs.addTab("实时监控", monitorPanel);
+tabs.addTab("历史查询", historyPanel);
+tabs.addTab("设置", settingPanel);
+
+JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, leftPanel, rightPanel);
+split.setDividerLocation(220);          // 分隔条位置
+split.setResizeWeight(0.2);             // 拖动窗口时左栏占 20% 的伸缩量</code></pre>
+<h3 id="48-滚动面板">4.8 滚动面板</h3>
+<pre class="language-java"><code>JScrollPane scroll = new JScrollPane(table);
+scroll.setVerticalScrollBarPolicy(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);</code></pre>
+<p>规则很简单：<code>JTable</code>、<code>JList</code>、<code>JTextArea</code> 这类内容会变长的组件，一律包一层 <code>JScrollPane</code>。</p>
+<hr>
+<h2 id="5-事件处理">5. 事件处理</h2>
+<h3 id="51-按钮点击的三种写法">5.1 按钮点击的三种写法</h3>
+<pre class="language-java"><code>JButton btn = new JButton("刷新");
+
+// ① lambda（最推荐，ActionListener 是函数式接口）
+btn.addActionListener(e -&gt; loadData());
+
+// ② 匿名内部类（需要访问旧版 Java 或写多行时）
+btn.addActionListener(new ActionListener() {
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        loadData();
+    }
+});
+
+// ③ 方法引用
+btn.addActionListener(this::loadData);   // loadData(ActionEvent e) 时可用
+
+// ④ 只写一次、处处复用的按钮监听（实现 ActionListener 的类）</code></pre>
+<h3 id="52-常用监听器">5.2 常用监听器</h3>
+<table><thead><tr><th>监听器</th><th>什么时候触发</th><th>常用场景</th></tr></thead><tbody><tr><td><code>ActionListener</code></td><td>按钮点击、回车、菜单项</td><td>按钮、菜单</td></tr><tr><td><code>ItemListener</code></td><td>勾选/取消勾选</td><td><code>JCheckBox</code></td></tr><tr><td><code>ChangeListener</code></td><td>值变化</td><td><code>JSlider</code>、<code>JSpinner</code>、<code>JTabbedPane</code></td></tr><tr><td><code>DocumentListener</code></td><td>文本框内容变化</td><td>实时校验、搜索框</td></tr><tr><td><code>ListSelectionListener</code></td><td>列表/表格选中行变化</td><td><code>JList</code>、<code>JTable</code></td></tr><tr><td><code>MouseListener</code></td><td>鼠标点击/双击</td><td>右键菜单、双击打开</td></tr><tr><td><code>WindowListener</code></td><td>窗口打开/关闭</td><td>关窗前确认</td></tr><tr><td><code>KeyListener</code></td><td>键盘按键</td><td>不建议，用键绑定替代</td></tr></tbody></table>
+<h3 id="53-事件源与动作命令">5.3 事件源与动作命令</h3>
+<pre class="language-java"><code>JButton save = new JButton("保存");
+JButton open = new JButton("打开");
+
+ActionListener handler = e -&gt; {
+    JButton source = (JButton) e.getSource();       // 谁触发的
+    System.out.println("点了：" + source.getText());
+    System.out.println("命令：" + e.getActionCommand());   // 默认就是按钮文字
+};
+save.addActionListener(handler);
+open.addActionListener(handler);
+
+save.setActionCommand("cmd-save");   // 改动作命令，方便统一判断</code></pre>
+<h3 id="54-快捷键与回车键">5.4 快捷键与回车键</h3>
+<pre class="language-java"><code>// 回车键触发某个按钮（登录框、搜索框最常用）
+getRootPane().setDefaultButton(refreshButton);   // 在 JFrame / JDialog 里写
+
+// 按钮助记符：Alt + 首字母
+JButton ok = new JButton("确定");
+ok.setMnemonic('Y');    // 按 Alt+Y 相当于点击
+
+// 菜单快捷键
+menuItem.setAccelerator(KeyStroke.getKeyStroke("control S"));
+
+// 全局键绑定（不依赖焦点）：F5 刷新
+InputMap im = getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+im.put(KeyStroke.getKeyStroke("F5"), "refresh");
+getRootPane().getActionMap().put("refresh", new AbstractAction() {
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        loadData();
+    }
+});</code></pre>
+<h3 id="55-关窗前确认">5.5 关窗前确认</h3>
+<pre class="language-java"><code>frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+frame.addWindowListener(new WindowAdapter() {
+    @Override
+    public void windowClosing(WindowEvent e) {
+        int r = JOptionPane.showConfirmDialog(frame, "确定要退出吗？", "退出",
+                JOptionPane.YES_NO_OPTION);
+        if (r == JOptionPane.YES_OPTION) {
+            System.exit(0);
+        }
+    }
+});</code></pre>
+<p><code>WindowAdapter</code> 是空实现类，只覆盖你关心的方法，比实现整个 <code>WindowListener</code> 省事。</p>
+<hr>
+<h2 id="6-对话框与文件选择">6. 对话框与文件选择</h2>
+<h3 id="61-joptionpane-五种用法">6.1 JOptionPane 五种用法</h3>
+<pre class="language-java"><code>// ① 提示信息
+JOptionPane.showMessageDialog(this, "保存成功", "提示", JOptionPane.INFORMATION_MESSAGE);
+
+// ② 警告 / 错误（图标不同）
+JOptionPane.showMessageDialog(this, "请输入数字", "格式错误", JOptionPane.WARNING_MESSAGE);
+JOptionPane.showMessageDialog(this, "数据库连接失败", "错误", JOptionPane.ERROR_MESSAGE);
+
+// ③ 确认（返回 int）
+int ret = JOptionPane.showConfirmDialog(this, "确定删除这一行？", "确认",
+        JOptionPane.YES_NO_OPTION);
+if (ret == JOptionPane.YES_OPTION) {
+    // 执行删除
+}
+
+// ④ 输入（返回 String，取消时返回 null）
+String name = JOptionPane.showInputDialog(this, "请输入设备编号：");
+if (name != null) {
+    System.out.println(name.trim());
+}
+
+// ⑤ 自定义组件（表单、复选框之类）
+JTextField field = new JTextField("300", 8);
+JPanel p = new JPanel(new GridLayout(1, 2, 8, 8));
+p.add(new JLabel("光照 ALI："));
+p.add(field);
+int ok = JOptionPane.showConfirmDialog(this, p, "输入参数",
+        JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+if (ok == JOptionPane.OK_OPTION) {
+    System.out.println(field.getText());
+}</code></pre>
+<p><code>this</code> 是父窗口：传父窗口对话框会居中在父窗口上；传 <code>null</code> 居中在屏幕。</p>
+<h3 id="62-输入校验别让用户点了确定才发现错">6.2 输入校验：别让用户点了确定才发现错</h3>
+<pre class="language-java"><code>while (true) {
+    String text = JOptionPane.showInputDialog(this, "温度（-20 ~ 60）：");
+    if (text == null) return;                       // 用户点了取消
+    try {
+        double v = Double.parseDouble(text.trim());
+        if (v &lt; -20 || v &gt; 60) {
+            JOptionPane.showMessageDialog(this, "超出范围，请重新输入");
+            continue;
+        }
+        break;                                      // 合法，跳出
+    } catch (NumberFormatException ex) {
+        JOptionPane.showMessageDialog(this, "请输入数字");
+    }
+}</code></pre>
+<h3 id="63-自定义-jdialog">6.3 自定义 JDialog</h3>
+<pre class="language-java"><code>public class AddRecordDialog extends JDialog {
+    private final JTextField ali = new JTextField(8);
+    private final JTextField temp = new JTextField(8);
+    private final JTextField hum = new JTextField(8);
+    private boolean confirmed = false;
+
+    public AddRecordDialog(JFrame owner) {
+        super(owner, "添加监测记录", true);          // true = 模态，挡住父窗口
+        setLayout(new BorderLayout(8, 8));
+
+        JPanel form = new JPanel(new GridLayout(3, 2, 8, 8));
+        form.add(new JLabel("光照 ALI："));
+        form.add(ali);
+        form.add(new JLabel("温度："));
+        form.add(temp);
+        form.add(new JLabel("湿度："));
+        form.add(hum);
+        add(form, BorderLayout.CENTER);
+
+        JButton ok = new JButton("确定");
+        JButton cancel = new JButton("取消");
+        ok.addActionListener(e -&gt; { confirmed = true; dispose(); });
+        cancel.addActionListener(e -&gt; dispose());
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottom.add(ok);
+        bottom.add(cancel);
+        add(bottom, BorderLayout.SOUTH);
+
+        getRootPane().setDefaultButton(ok);
+        pack();                                     // 按内容算大小
+        setLocationRelativeTo(owner);               // 居中在父窗口上
+    }
+
+    public boolean isConfirmed() {
+        return confirmed;
+    }
+
+    public double getAli() {
+        return Double.parseDouble(ali.getText().trim());
+    }
+}</code></pre>
+<p>调用：</p>
+<pre class="language-java"><code>AddRecordDialog dialog = new AddRecordDialog(this);
+dialog.setVisible(true);        // 模态对话框：这行会阻塞，直到对话框关闭
+if (dialog.isConfirmed()) {
+    System.out.println(dialog.getAli());
+}</code></pre>
+<h3 id="64-选文件jfilechooser">6.4 选文件：JFileChooser</h3>
+<pre class="language-java"><code>JFileChooser chooser = new JFileChooser();
+chooser.setDialogTitle("导入数据文件");
+chooser.setFileFilter(new FileNameExtensionFilter("CSV 表格 (*.csv)", "csv", "txt"));
+
+// 打开
+if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
+    File file = chooser.getSelectedFile();
+    System.out.println("选中的文件：" + file.getAbsolutePath());
+}
+
+// 保存（会自动询问是否覆盖）
+JFileChooser saveChooser = new JFileChooser();
+saveChooser.setSelectedFile(new File("ems_export.csv"));   // 默认文件名
+if (saveChooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+    File out = saveChooser.getSelectedFile();
+}</code></pre>
+<p>写完文件后提示一句 <code>JOptionPane.showMessageDialog(this, "已导出：" + out.getName())</code>，体验更好。</p>
+<hr>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>组件树</td><td>窗口里的一切都是组件，容器负责摆放</td></tr><tr><td>EDT</td><td>界面更新只能在 EDT 上做，耗时要放后台</td></tr><tr><td>窗口</td><td><code>setSize</code> + <code>setLocationRelativeTo(null)</code> + <code>setVisible(true)</code></td></tr><tr><td>布局</td><td>外层 <code>BorderLayout</code>，里面套 <code>JPanel</code> 组合</td></tr><tr><td>事件</td><td><code>addActionListener</code> + lambda</td></tr><tr><td>对话框</td><td><code>JOptionPane</code> 够用，复杂表单用 <code>JDialog</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li><strong>登录窗口</strong>：两个输入框（账号、密码）+ 登录按钮，点按钮弹提示（不用真连数据库）；</li><li><strong>布局练习</strong>：用 <code>BorderLayout</code> + <code>GridLayout</code> 做一个「上工具栏、中表单、下状态栏」的窗口；</li><li><strong>事件练习</strong>：给窗口加「按 F5 刷新」的键绑定，刷新时状态栏显示当前时间。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
