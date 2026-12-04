@@ -550,3 +550,77 @@ Swing 里组件一多，用前缀区分类型，阅读代码时一眼知道是�
   CreateTable()  |  方法大写  |  createTable()
   class Utils2  |  版本号  |  拆成具体工具类
   Mutex2、Helper  |  泛名  |  按职责命名
+
+------------------------------------------------------------------------
+
+附：改错练习与场景对照
+------------------------------------------------------------
+
+一、20 个命名改错
+········································
+
+  错误写法  |  正确写法  |  原因
+  int a;  |  int retryCount;  |  无含义
+  String s;  |  String deviceName;  |  无含义
+  List list;  |  List<EmsRecord> records;  |  类型当名字，且用复数
+  Map map;  |  Map<String, Double> tempByDevice;  |  说明键值含义
+  double temp1, temp2;  |  double indoorTemp, outdoorTemp;  |  编号没有信息
+  boolean flag;  |  boolean connected;  |  不知道代表什么
+  String yonghu;  |  String user;  |  拼音
+  String userName_1;  |  String userName;  |  下划线 + 编号
+  void getData();  |  List<EmsRecord> loadRecords();  |  动词 + 名词，返回类型清楚
+  void CreateTable();  |  void createTable();  |  方法名首字母小写
+  boolean isNotValid;  |  boolean isValid;  |  双重否定
+  int MAX;  |  int maxCount;  |  普通变量不要全大写
+  static final int max = 10;  |  static final int MAX_RETRY = 10;  |  常量全大写
+  class Utils2 {}  |  class SqlUtil {} / class ConfigManager {}  |  不要版本号，按职责命名
+  interface IUser {}  |  interface UserService {}  |  接口不加 I 前缀
+  class user_service {}  |  class UserService {}  |  类名大驼峰
+  package com.x.MyUtil;  |  package com.x.util;  |  包名全小写
+  String SQL_TEXT;  |  String sqlText;  |  普通变量不用全大写
+  class SQLUtil {}  |  class SqlUtil {}  |  缩写只首字母大写
+  Object data2;  |  Object payload;  |  无意义后缀
+
+二、按角色起名对照
+········································
+
+  角色  |  后缀  |  例子  |  说明
+  实体  |  名词  |  EmsRecord、DbConfig  |  数据本身
+  枚举  |  Status / Type  |  DeviceStatus、EventsType  |  一组固定值
+  工具  |  Util  |  SqlUtil、LogUtil  |  静态方法集合
+  管理  |  Manager  |  ConfigManager  |  管理资源/配置
+  服务  |  Service  |  EmsDataService  |  业务逻辑
+  数据访问  |  Dao / Repository  |  EmsDao  |  只写 SQL
+  界面  |  Frame / Dialog / Panel  |  EmsMonitorFrame  |  Swing
+  界面  |  View / Controller  |  LoginView、LoginController  |  JavaFX / MVC
+  异常  |  Exception  |  DbException  |  自定义异常
+  监听器  |  Listener  |  RefreshListener  |  回调
+  任务  |  Task / Worker  |  ExportTask  |  并发任务
+  测试  |  Test  |  EmsServiceTest  |  测试类
+
+三、命名的「三秒钟」检查
+········································
+
+起完名字，问自己三个问题：
+
+  1. 别人只看名字，能猜到它是什么吗？（records 比 data 好）
+  2. 名字读起来像英文吗？（findLatestRecords 比 getLatestRecordsList 自然）
+  3. 同一个概念，全项目用的是同一个词吗？（别一半 user 一半 account）
+
+四、怎么让团队保持一致
+········································
+
+  做法  |  说明
+  IDEA 检查  |  Settings → Editor → Inspections 里有命名规范检查
+  代码评审  |  PR 里专门看一眼命名
+  统一模板  |  类、方法、变量各有固定后缀表
+  别用缩写表  |  缩写越多越难懂，除非团队都懂
+
+五、中文与拼音的红线
+········································
+
+  场景  |  建议
+  类名、方法、变量  |  一律英文
+  注释  |  中文没问题，写清楚为什么
+  常量描述  |  英文常量名，注释写中文含义
+  页面显示文字  |  用中文资源文件，不写死在代码里

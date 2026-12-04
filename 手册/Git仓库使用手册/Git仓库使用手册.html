@@ -359,6 +359,74 @@ git push</code></pre>
 <hr>
 <h2 id="附代码与注释对照表">附：代码与注释对照表</h2>
 <table><thead><tr><th>Git 命令</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><strong>一、配置</strong></td><td></td><td></td></tr><tr><td><code>git config --global user.name "名字"</code></td><td>设置用户名</td><td>全局，所有仓库生效</td></tr><tr><td><code>git config --global user.email "邮箱"</code></td><td>设置邮箱</td><td></td></tr><tr><td><code>git config --global core.quotepath false</code></td><td>中文文件名正常显示</td><td>否则显示 <code>\346...</code></td></tr><tr><td><code>git config --global core.autocrlf true</code></td><td>Windows 换行转换</td><td>避免整文件被标为修改</td></tr><tr><td><code>git config --global --list</code></td><td>看所有配置</td><td></td></tr><tr><td><strong>二、日常提交</strong></td><td></td><td></td></tr><tr><td><code>git status</code></td><td>看状态</td><td><code>-s</code> 简写两列</td></tr><tr><td><code>git add 文件</code></td><td>加入暂存区</td><td><code>.</code> 表示全部</td></tr><tr><td><code>git add -A</code></td><td>全部变化</td><td>含删除</td></tr><tr><td><code>git add -p 文件</code></td><td>逐块选择</td><td>只提交部分改动</td></tr><tr><td><code>git commit -m "说明"</code></td><td>提交</td><td><code>-m</code> 后是提交信息</td></tr><tr><td><code>git commit -am "说明"</code></td><td>跳过 add 提交已跟踪文件</td><td>新文件仍需 add</td></tr><tr><td><code>git commit --amend -m "新说明"</code></td><td>改最后一次提交</td><td>会改变提交号</td></tr><tr><td><strong>三、查看历史</strong></td><td></td><td></td></tr><tr><td><code>git log --oneline</code></td><td>一行一条</td><td><code>-5</code> 只看 5 条</td></tr><tr><td><code>git log --graph --oneline --all</code></td><td>分支图</td><td></td></tr><tr><td><code>git log -p -1</code></td><td>看最后一次改动</td><td></td></tr><tr><td><code>git diff</code></td><td>工作区 vs 暂存区</td><td></td></tr><tr><td><code>git diff --cached</code></td><td>暂存区 vs 上次提交</td><td></td></tr><tr><td><code>git show 提交号</code></td><td>看某次提交</td><td></td></tr><tr><td><code>git blame 文件</code></td><td>每行谁改的</td><td><code>-L 10,20</code> 看 10~20 行</td></tr><tr><td><code>git reflog</code></td><td>操作流水</td><td>找回误 reset 的提交</td></tr><tr><td><strong>四、撤销</strong></td><td></td><td></td></tr><tr><td><code>git restore 文件</code></td><td>丢弃工作区改动</td><td>老写法 <code>checkout -- 文件</code></td></tr><tr><td><code>git restore --staged 文件</code></td><td>取消暂存</td><td>老写法 <code>reset HEAD 文件</code></td></tr><tr><td><code>git reset --soft HEAD~1</code></td><td>撤销提交、改动留暂存</td><td><code>HEAD~1</code> 上一个提交</td></tr><tr><td><code>git reset HEAD~1</code></td><td>撤销提交、改动留工作区</td><td>默认 mixed</td></tr><tr><td><code>git reset --hard 提交号</code></td><td>彻底回退</td><td>丢改动，慎用</td></tr><tr><td><code>git revert 提交号</code></td><td>反向提交</td><td>用于已推送的提交</td></tr><tr><td><code>git stash</code> / <code>git stash pop</code></td><td>暂存/恢复现场</td><td><code>-u</code> 含未跟踪文件</td></tr><tr><td><strong>五、分支</strong></td><td></td><td></td></tr><tr><td><code>git branch</code></td><td>本地分支</td><td><code>-a</code> 含远程；<code>-d</code> 删除</td></tr><tr><td><code>git switch -c 分支名</code></td><td>新建并切换</td><td>老写法 <code>checkout -b</code></td></tr><tr><td><code>git switch 分支名</code></td><td>切换分支</td><td></td></tr><tr><td><code>git merge 分支名</code></td><td>合并</td><td><code>--no-ff</code> 保留合并提交</td></tr><tr><td><code>git merge --abort</code></td><td>放弃合并</td><td>冲突时用</td></tr><tr><td><code>git branch -d 分支名</code> / <code>-D</code></td><td>删除分支</td><td><code>-D</code> 强制</td></tr><tr><td><code>git rebase 分支名</code></td><td>变基</td><td>已推送的分支别用</td></tr><tr><td><strong>六、远程</strong></td><td></td><td></td></tr><tr><td><code>git remote -v</code></td><td>看远程地址</td><td></td></tr><tr><td><code>git remote add origin 地址</code></td><td>添加远程</td><td></td></tr><tr><td><code>git remote set-url origin 地址</code></td><td>改地址</td><td></td></tr><tr><td><code>git fetch</code></td><td>下载不合并</td><td>安全</td></tr><tr><td><code>git pull</code></td><td>下载并合并</td><td><code>--rebase</code> 变基拉取</td></tr><tr><td><code>git push</code></td><td>推送</td><td>首次 <code>-u origin master</code></td></tr><tr><td><code>git push origin --delete 分支</code></td><td>删远程分支</td><td></td></tr><tr><td><strong>七、其它</strong></td><td></td><td></td></tr><tr><td><code>git mv 旧 新</code></td><td>重命名保留历史</td><td>不要用系统重命名</td></tr><tr><td><code>git tag v1.0</code></td><td>打标签</td><td></td></tr><tr><td><code>git check-ignore -v 文件</code></td><td>查忽略规则</td><td>显示命中的规则</td></tr><tr><td><code>git rm --cached 文件</code></td><td>停止跟踪</td><td>保留本地文件</td></tr><tr><td><code>.gitignore</code> 里写 <code>*.log</code></td><td>忽略规则</td><td>只对未跟踪文件生效</td></tr></tbody></table>
+<hr>
+<h2 id="附10-个真实场景应对">附：10 个真实场景应对</h2>
+<h3 id="场景-1把不该提交的文件提交了">场景 1：把不该提交的文件提交了</h3>
+<pre class="language-bash"><code>git rm --cached config.properties   # 停止跟踪，保留本地文件
+echo "config.properties" &gt;&gt; .gitignore
+git commit -m "移除配置文件"</code></pre>
+<h3 id="场景-2提交信息写错了还没推送">场景 2：提交信息写错了，还没推送</h3>
+<pre class="language-bash"><code>git commit --amend -m "正确的提交信息"</code></pre>
+<h3 id="场景-3想撤销最近一次提交但保留改动">场景 3：想撤销最近一次提交，但保留改动</h3>
+<pre class="language-bash"><code>git reset --soft HEAD~1     # 改动还在暂存区
+# 或
+git reset HEAD~1            # 改动回到工作区</code></pre>
+<h3 id="场景-4已经推送的提交想撤销">场景 4：已经推送的提交想撤销</h3>
+<pre class="language-bash"><code>git revert 提交号            # 生成一条反向提交
+git push</code></pre>
+<p>不要用 <code>reset</code> 改已推送的历史，会打乱别人。</p>
+<h3 id="场景-5pull-时发生冲突">场景 5：pull 时发生冲突</h3>
+<pre class="language-bash"><code>git pull
+# 冲突文件会标 both modified
+# 手动改文件，删掉 &lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt; 标记
+git add 冲突文件
+git commit</code></pre>
+<p>或者放弃这次合并：</p>
+<pre class="language-bash"><code>git merge --abort</code></pre>
+<h3 id="场景-6误删了分支">场景 6：误删了分支</h3>
+<pre class="language-bash"><code>git reflog                    # 找到删除前的提交号
+git branch 分支名 提交号       # 恢复分支</code></pre>
+<h3 id="场景-7改到一半要切分支">场景 7：改到一半要切分支</h3>
+<pre class="language-bash"><code>git stash          # 存起来
+git switch 其他分支
+# 处理完
+git switch -       # 切回来
+git stash pop      # 恢复</code></pre>
+<h3 id="场景-8想知道某行代码是谁改的">场景 8：想知道某行代码是谁改的</h3>
+<pre class="language-bash"><code>git blame 文件名
+git blame -L 10,20 文件名      # 只看 10-20 行</code></pre>
+<h3 id="场景-9误-reset---hard提交丢了">场景 9：误 reset --hard，提交丢了</h3>
+<pre class="language-bash"><code>git reflog                     # 找到丢失的提交号
+git reset --hard 提交号</code></pre>
+<p><code>reflog</code> 一般保留 30 天，越早找回越好。</p>
+<h3 id="场景-10多人协作的分支流程">场景 10：多人协作的分支流程</h3>
+<pre class="language-bash"><code># 1. 从主分支拉新分支
+git switch -c feature/login
+
+# 2. 写代码、提交
+git add .
+git commit -m "添加登录功能"
+
+# 3. 推送到远程
+git push -u origin feature/login
+
+# 4. 在 GitHub 上发 Pull Request
+
+# 5. 合并后删除本地和远程分支
+git switch master
+git pull
+git branch -d feature/login
+git push origin --delete feature/login</code></pre>
+<h3 id="提交信息怎么写">提交信息怎么写</h3>
+<pre class="language-bash"><code>git commit -m "修复温度超过 30 不报警的问题"</code></pre>
+<table><thead><tr><th>不好的写法</th><th>好的写法</th></tr></thead><tbody><tr><td><code>update</code></td><td><code>修复温度报警阈值判断</code></td></tr><tr><td><code>修改</code></td><td><code>添加设备列表导出 CSV</code></td></tr><tr><td><code>aaa</code></td><td><code>重构 SQL 工具类，抽出连接方法</code></td></tr><tr><td><code>fix bug</code></td><td><code>修复空数据时表格报错</code></td></tr></tbody></table>
+<p>格式建议：<code>动词 + 对象 + 目的</code>，一行说清，需要时第二段写原因。</p>
+<h3 id="常用别名可选">常用别名（可选）</h3>
+<pre class="language-bash"><code>git config --global alias.st status
+git config --global alias.co checkout
+git config --global alias.br branch
+git config --global alias.lg "log --oneline --graph --all"</code></pre>
+<p>之后 <code>git st</code> 就等于 <code>git status</code>。</p>
 </article>
 <script>
 (function () {

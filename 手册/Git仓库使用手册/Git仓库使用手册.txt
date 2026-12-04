@@ -560,3 +560,121 @@ clone 之后，git push / git pull 都不用再配置远程，上游地址已经
   git check-ignore -v 文件  |  查忽略规则  |  显示命中的规则
   git rm --cached 文件  |  停止跟踪  |  保留本地文件
   .gitignore 里写 *.log  |  忽略规则  |  只对未跟踪文件生效
+
+------------------------------------------------------------------------
+
+附：10 个真实场景应对
+------------------------------------------------------------
+
+场景 1：把不该提交的文件提交了
+········································
+
+    git rm --cached config.properties   # 停止跟踪，保留本地文件
+    echo "config.properties" >> .gitignore
+    git commit -m "移除配置文件"
+
+场景 2：提交信息写错了，还没推送
+········································
+
+    git commit --amend -m "正确的提交信息"
+
+场景 3：想撤销最近一次提交，但保留改动
+········································
+
+    git reset --soft HEAD~1     # 改动还在暂存区
+    # 或
+    git reset HEAD~1            # 改动回到工作区
+
+场景 4：已经推送的提交想撤销
+········································
+
+    git revert 提交号            # 生成一条反向提交
+    git push
+
+不要用 reset 改已推送的历史，会打乱别人。
+
+场景 5：pull 时发生冲突
+········································
+
+    git pull
+    # 冲突文件会标 both modified
+    # 手动改文件，删掉 <<<<<<< ======= >>>>>>> 标记
+    git add 冲突文件
+    git commit
+
+或者放弃这次合并：
+
+    git merge --abort
+
+场景 6：误删了分支
+········································
+
+    git reflog                    # 找到删除前的提交号
+    git branch 分支名 提交号       # 恢复分支
+
+场景 7：改到一半要切分支
+········································
+
+    git stash          # 存起来
+    git switch 其他分支
+    # 处理完
+    git switch -       # 切回来
+    git stash pop      # 恢复
+
+场景 8：想知道某行代码是谁改的
+········································
+
+    git blame 文件名
+    git blame -L 10,20 文件名      # 只看 10-20 行
+
+场景 9：误 reset --hard，提交丢了
+········································
+
+    git reflog                     # 找到丢失的提交号
+    git reset --hard 提交号
+
+reflog 一般保留 30 天，越早找回越好。
+
+场景 10：多人协作的分支流程
+········································
+
+    # 1. 从主分支拉新分支
+    git switch -c feature/login
+    
+    # 2. 写代码、提交
+    git add .
+    git commit -m "添加登录功能"
+    
+    # 3. 推送到远程
+    git push -u origin feature/login
+    
+    # 4. 在 GitHub 上发 Pull Request
+    
+    # 5. 合并后删除本地和远程分支
+    git switch master
+    git pull
+    git branch -d feature/login
+    git push origin --delete feature/login
+
+提交信息怎么写
+········································
+
+    git commit -m "修复温度超过 30 不报警的问题"
+
+  不好的写法  |  好的写法
+  update  |  修复温度报警阈值判断
+  修改  |  添加设备列表导出 CSV
+  aaa  |  重构 SQL 工具类，抽出连接方法
+  fix bug  |  修复空数据时表格报错
+
+格式建议：动词 + 对象 + 目的，一行说清，需要时第二段写原因。
+
+常用别名（可选）
+········································
+
+    git config --global alias.st status
+    git config --global alias.co checkout
+    git config --global alias.br branch
+    git config --global alias.lg "log --oneline --graph --all"
+
+之后 git st 就等于 git status。

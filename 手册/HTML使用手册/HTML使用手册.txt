@@ -537,3 +537,171 @@ controls 表示显示播放控件；iframe 用来嵌入别的页面（注意有�
   dl / dt / dd  |  描述列表
   table / tr / th / td  |  表格 / 行 / 表头 / 单元格
   thead / tbody / tfoot  |  表头 / 表体 / 表尾
+
+------------------------------------------------------------------------
+
+附：更多实用示例
+------------------------------------------------------------
+
+一、HTML5 表单校验（不用写 JS）
+········································
+
+    <form>
+        <!-- 必填 -->
+        <input type="text" name="device" required>
+    
+        <!-- 长度限制 -->
+        <input type="text" name="name" minlength="2" maxlength="20">
+    
+        <!-- 数字范围 -->
+        <input type="number" name="temp" min="-20" max="60" step="0.1">
+    
+        <!-- 格式校验（浏览器自带） -->
+        <input type="email" name="email">
+        <input type="url" name="homepage">
+    
+        <!-- 正则校验 -->
+        <input type="text" name="code" pattern="[A-Z]{2}-\d{3}"
+               title="格式：两个大写字母-三位数字，如 AB-123">
+    
+        <!-- 自定义错误提示 -->
+        <input type="text" name="phone" required
+               oninvalid="this.setCustomValidity('请填写手机号')"
+               oninput="this.setCustomValidity('')">
+    
+        <button type="submit">提交</button>
+    </form>
+
+属性一览：
+
+  属性  |  作用
+  required  |  必填
+  minlength / maxlength  |  字符长度
+  min / max / step  |  数值范围与步长
+  type="email" / url  |  格式校验
+  pattern  |  正则校验
+  title  |  校验失败时的提示
+
+二、无障碍（让读屏软件也能用）
+········································
+
+    <!-- 图片必须有 alt -->
+    <img src="logo.png" alt="公司 Logo">
+    
+    <!-- 装饰性图片用空 alt -->
+    <img src="line.png" alt="">
+    
+    <!-- 表单控件要有 label -->
+    <label for="temp">温度</label>
+    <input id="temp" type="number">
+    
+    <!-- 按钮用 button 而不是 div -->
+    <button type="button">提交</button>
+    
+    <!-- 导航用 nav，主内容用 main -->
+    <nav>...</nav>
+    <main>...</main>
+
+  做法  |  好处
+  语义化标签  |  读屏软件能识别结构
+  alt 描述  |  图片加载失败/读屏时有用
+  label 关联  |  点文字也能聚焦输入框
+  标题层级正确  |  从 h1 到 h6 逐级，不跳级
+  不要只靠颜色传达信息  |  加图标或文字说明
+
+三、SEO 基础（让搜索引擎看懂）
+········································
+
+    <head>
+        <title>设备数据展示 - 我的网站</title>
+        <meta name="description" content="展示设备温度、湿度等实时数据">
+        <meta name="keywords" content="设备,温度,监控">
+    </head>
+
+  要点  |  说明
+  title  |  每个页面不同，包含关键词
+  description  |  搜索结果里的摘要，150 字以内
+  一个 h1  |  页面主标题
+  语义化标签  |  帮助搜索引擎理解结构
+  图片 alt  |  图片搜索
+
+四、更多标签
+········································
+
+    <!-- 图文组合 -->
+    <figure>
+        <img src="chart.png" alt="温度曲线">
+        <figcaption>图 1：最近 24 小时温度</figcaption>
+    </figure>
+    
+    <!-- 高亮、时间、缩写 -->
+    <p>温度超过 <mark>30℃</mark> 会报警。</p>
+    <p>记录时间：<time datetime="2026-01-01T08:00">2026 年 1 月 1 日</time></p>
+    <p><abbr title="HyperText Markup Language">HTML</abbr> 是网页结构。</p>
+    
+    <!-- 进度、度量 -->
+    <progress value="70" max="100">70%</progress>
+    <meter value="0.7">70%</meter>
+    
+    <!-- 折叠面板 -->
+    <details>
+        <summary>查看更多</summary>
+        <p>隐藏内容。</p>
+    </details>
+
+五、实体字符（特殊符号）
+········································
+
+  写  |  显示  |  用途
+  &lt;  |  <  |  小于号
+  &gt;  |  >  |  大于号
+  &amp;  |  &  |  和号
+  &quot;  |  "  |  双引号
+  &nbsp;  |  空格  |  不换行空格
+  &copy;  |  ©  |  版权
+  &times;  |  ×  |  关闭按钮
+
+六、页面骨架模板
+········································
+
+个人主页
+
+    <body>
+        <header>
+            <h1>我的主页</h1>
+            <nav>
+                <a href="#about">关于</a>
+                <a href="#projects">项目</a>
+                <a href="#contact">联系</a>
+            </nav>
+        </header>
+        <main>
+            <section id="about"><h2>关于</h2><p>……</p></section>
+            <section id="projects"><h2>项目</h2><p>……</p></section>
+        </main>
+        <footer><p>© 2026</p></footer>
+    </body>
+
+数据后台
+
+    <body>
+        <header><h1>设备管理</h1></header>
+        <main>
+            <form id="search">
+                <input type="text" placeholder="搜索设备">
+                <button>搜索</button>
+            </form>
+            <table>
+                <thead><tr><th>设备</th><th>温度</th><th>操作</th></tr></thead>
+                <tbody id="list"></tbody>
+            </table>
+        </main>
+    </body>
+
+七、常见 HTML 验证
+········································
+
+  工具  |  用途
+  W3C Validator  |  检查标签嵌套和语法
+  浏览器 F12  |  看实际渲染的 DOM
+  Lighthouse  |  检查性能、无障碍、SEO
