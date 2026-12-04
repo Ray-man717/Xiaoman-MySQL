@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java基础语法使用手册（进阶语法）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java基础语法使用手册进阶语法">Java基础语法使用手册（进阶语法）</h1>
+<blockquote><p>本卷内容：static/final、包与修饰符、异常、常用类、集合入门</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#10-staticfinal-与常量">10. static、final 与常量</a></li><li><a href="#11-包访问修饰符与-import">11. 包、访问修饰符与 import</a></li><li><a href="#12-异常处理">12. 异常处理</a></li><li><a href="#13-常用类">13. 常用类</a></li><li><a href="#14-集合入门">14. 集合入门</a></li></ol>
+<hr>
+<h2 id="10-staticfinal-与常量">10. static、final 与常量</h2>
+<h3 id="101-static">10.1 static</h3>
+<pre class="language-java"><code>public class ConfigManager {
+    private static Properties prop = new Properties();   // 静态字段：全类共享
+
+    public static DbConfig getDbConfig() {               // 静态方法：不用 new
+        // ...
+    }
+}</code></pre>
+<ul><li>静态成员属于类，不属于对象；</li><li>静态方法里不能直接用 <code>this</code>，也不能访问非静态成员；</li><li>工具类（<code>SqlUtil</code>、<code>LogUtil</code>）常用静态方法。</li></ul>
+<h3 id="102-final">10.2 final</h3>
+<pre class="language-java"><code>final int MAX = 100;                       // 常量：不能改
+static final double PI = 3.14159;          // 静态常量</code></pre>
+<h3 id="103-常量类">10.3 常量类</h3>
+<pre class="language-java"><code>public final class EmsConstants {
+    public static final int SERVER_PORT = 8888;
+    public static final double TEMP_ALARM = 30.0;
+
+    private EmsConstants() {
+    }
+}</code></pre>
+<h3 id="104-静态初始化块">10.4 静态初始化块</h3>
+<pre class="language-java"><code>public class DbUtil {
+    private static final String URL;
+
+    static {
+        URL = "jdbc:mysql://127.0.0.1:3306/EMS";
+    }
+}</code></pre>
+<hr>
+<h2 id="11-包访问修饰符与-import">11. 包、访问修饰符与 import</h2>
+<h3 id="111-包">11.1 包</h3>
+<pre class="language-java"><code>package com.github.rayman717.util;</code></pre>
+<ul><li>包名全小写；</li><li>通常按「域名倒置 + 模块」；</li><li>一个类的完整名字是「包名.类名」，如 <code>com.github.rayman717.util.SqlUtil</code>。</li></ul>
+<h3 id="112-四种访问修饰符">11.2 四种访问修饰符</h3>
+<table><thead><tr><th>修饰符</th><th>同一个类</th><th>同一个包</th><th>子类</th><th>任何地方</th></tr></thead><tbody><tr><td><code>private</code></td><td>✓</td><td>✗</td><td>✗</td><td>✗</td></tr><tr><td>默认（不写）</td><td>✓</td><td>✓</td><td>✗</td><td>✗</td></tr><tr><td><code>protected</code></td><td>✓</td><td>✓</td><td>✓</td><td>✗</td></tr><tr><td><code>public</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table>
+<h3 id="113-import">11.3 import</h3>
+<pre class="language-java"><code>import java.util.List;              // 单个类
+import java.util.*;                 // 整个包（不推荐，容易冲突）</code></pre>
+<p><code>java.lang</code> 下的类（<code>String</code>、<code>System</code>、<code>Math</code>）不用导入。</p>
+<hr>
+<h2 id="12-异常处理">12. 异常处理</h2>
+<h3 id="121-try-catch-finally">12.1 try-catch-finally</h3>
+<pre class="language-java"><code>try {
+    int n = Integer.parseInt("abc");
+    System.out.println(n);
+} catch (NumberFormatException e) {
+    System.out.println("不是数字：" + e.getMessage());
+} finally {
+    System.out.println("无论成败都执行");       // 释放资源、收尾
+}</code></pre>
+<h3 id="122-多个-catch">12.2 多个 catch</h3>
+<pre class="language-java"><code>try {
+    // ...
+} catch (NumberFormatException e) {
+    // 数字格式错
+} catch (NullPointerException e) {
+    // 空指针
+} catch (Exception e) {
+    // 兜底：所有异常
+}</code></pre>
+<p>顺序：子类异常在前，父类在后（否则后面的永远不执行，编译报错）。</p>
+<h3 id="123-throw-与-throws">12.3 throw 与 throws</h3>
+<pre class="language-java"><code>// 抛异常
+public void setTemp(double temp) {
+    if (temp &gt; 200) {
+        throw new IllegalArgumentException("温度不合法：" + temp);
+    }
+}
+
+// 声明可能抛异常，交给调用方处理
+public static DbConfig load() throws IOException {
+    // ...
+}</code></pre>
+<h3 id="124-受检异常-vs-运行时异常">12.4 受检异常 vs 运行时异常</h3>
+<table><thead><tr><th>类型</th><th>举例</th><th>处理</th></tr></thead><tbody><tr><td>受检异常（Exception 的子类）</td><td><code>IOException</code>、<code>SQLException</code></td><td>必须 try/catch 或 throws</td></tr><tr><td>运行时异常（RuntimeException）</td><td><code>NullPointerException</code>、<code>NumberFormatException</code></td><td>不强制，但应该避免</td></tr></tbody></table>
+<h3 id="125-自定义异常">12.5 自定义异常</h3>
+<pre class="language-java"><code>public class DbException extends RuntimeException {
+    public DbException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}</code></pre>
+<h3 id="126-try-with-resources">12.6 try-with-resources</h3>
+<pre class="language-java"><code>try (Connection con = DriverManager.getConnection(url, user, pwd);
+     Statement st = con.createStatement()) {
+    // 用完自动关闭，异常也会关
+}</code></pre>
+<p>凡是实现了 <code>AutoCloseable</code> 的资源（流、连接、<code>Scanner</code>）都应该这样写。</p>
+<hr>
+<h2 id="13-常用类">13. 常用类</h2>
+<h3 id="131-string">13.1 String</h3>
+<pre class="language-java"><code>String s = "EMS";
+
+s.length();                  // 3
+s.isEmpty();                 // false
+s.equals("EMS");             // true
+s.equalsIgnoreCase("ems");   // true
+s.contains("MS");            // true
+s.startsWith("E");           // true
+s.substring(1);              // "MS"
+s.substring(0, 2);           // "EM"
+s.indexOf("M");              // 1
+s.replace("E", "e");         // "eMS"
+s.trim();                    // 去首尾空格
+s.split(",");                // 按逗号切分
+s.toUpperCase();             // "EMS"
+s.charAt(0);                 // 'E'</code></pre>
+<p>String 不可变，每次修改都会产生新对象。</p>
+<h3 id="132-stringbuilder">13.2 StringBuilder</h3>
+<pre class="language-java"><code>StringBuilder sb = new StringBuilder();
+sb.append("温度：");
+sb.append(26.4);
+sb.append("℃");
+String result = sb.toString();</code></pre>
+<p>循环里拼接字符串用 <code>StringBuilder</code>，不要用 <code>+</code>（性能差）。</p>
+<h3 id="133-包装类">13.3 包装类</h3>
+<pre class="language-java"><code>Integer a = 100;              // 自动装箱
+int b = a;                    // 自动拆箱
+
+Integer x = Integer.valueOf("123");
+int y = Integer.parseInt("123");</code></pre>
+<p>注意 <code>Integer</code> 缓存 -128~127，<code>Integer(1000) == Integer(1000)</code> 是 <code>false</code>，比较值用 <code>equals</code>。</p>
+<h3 id="134-math">13.4 Math</h3>
+<pre class="language-java"><code>Math.abs(-5);          // 5
+Math.max(3, 7);        // 7
+Math.min(3, 7);        // 3
+Math.pow(2, 3);        // 8.0
+Math.sqrt(16);         // 4.0
+Math.round(2.6);       // 3
+Math.random();         // 0~1 的随机数</code></pre>
+<h3 id="135-日期时间jdk-8">13.5 日期时间（JDK 8+）</h3>
+<pre class="language-java"><code>import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+
+LocalDate today = LocalDate.now();
+LocalDateTime now = LocalDateTime.now();
+
+now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+LocalDate.parse("2026-01-01");
+now.plusDays(7);
+now.minusHours(2);</code></pre>
+<h3 id="136-bigdecimal精确小数">13.6 BigDecimal（精确小数）</h3>
+<pre class="language-java"><code>BigDecimal a = new BigDecimal("0.1");
+BigDecimal b = new BigDecimal("0.2");
+System.out.println(a.add(b));          // 0.3，不是 0.30000000000000004
+
+// 用字符串构造，不要用 double 构造</code></pre>
+<p>涉及金额等精确计算时用 <code>BigDecimal</code>，<code>double</code> 有精度误差。</p>
+<h3 id="137-random">13.7 Random</h3>
+<pre class="language-java"><code>Random random = new Random();
+int n = random.nextInt(100);           // 0~99
+double d = random.nextDouble();        // 0~1</code></pre>
+<hr>
+<h2 id="14-集合入门">14. 集合入门</h2>
+<h3 id="141-list有序可重复">14.1 List（有序、可重复）</h3>
+<pre class="language-java"><code>import java.util.ArrayList;
+import java.util.List;
+
+List&lt;String&gt; names = new ArrayList&lt;&gt;();
+names.add("A");
+names.add("B");
+names.add("A");            // 允许重复
+
+names.size();              // 3
+names.get(0);              // "A"
+names.contains("B");       // true
+names.remove("A");         // 删第一个 "A"
+names.isEmpty();           // false
+
+for (String name : names) {
+    System.out.println(name);
+}</code></pre>
+<p><code>List.of(...)</code> 创建不可变列表，不能 add。</p>
+<h3 id="142-set无序不重复">14.2 Set（无序、不重复）</h3>
+<pre class="language-java"><code>import java.util.HashSet;
+import java.util.Set;
+
+Set&lt;String&gt; devices = new HashSet&lt;&gt;();
+devices.add("ems-01");
+devices.add("ems-01");     // 重复，不会加进去
+System.out.println(devices.size());   // 1</code></pre>
+<h3 id="143-map键值对">14.3 Map（键值对）</h3>
+<pre class="language-java"><code>import java.util.HashMap;
+import java.util.Map;
+
+Map&lt;String, Double&gt; lastTemp = new HashMap&lt;&gt;();
+lastTemp.put("ems-01", 26.4);
+lastTemp.put("ems-02", 27.1);
+
+lastTemp.get("ems-01");                 // 26.4
+lastTemp.containsKey("ems-03");         // false
+lastTemp.getOrDefault("ems-03", 0.0);   // 0.0
+lastTemp.remove("ems-02");
+
+for (Map.Entry&lt;String, Double&gt; entry : lastTemp.entrySet()) {
+    System.out.println(entry.getKey() + " = " + entry.getValue());
+}</code></pre>
+<h3 id="144-泛型">14.4 泛型</h3>
+<pre class="language-java"><code>List&lt;String&gt; names = new ArrayList&lt;&gt;();     // 只能放 String
+Map&lt;String, Integer&gt; counts = new HashMap&lt;&gt;();
+
+List&lt;EmsRecord&gt; records = new ArrayList&lt;&gt;();  // 放自定义对象</code></pre>
+<p>泛型让编译期就能发现类型错误。</p>
+<h3 id="145-遍历与删除">14.5 遍历与删除</h3>
+<pre class="language-java"><code>// 遍历删除要用 Iterator，不能直接 for-each remove
+Iterator&lt;String&gt; it = names.iterator();
+while (it.hasNext()) {
+    if (it.next().startsWith("A")) {
+        it.remove();
+    }
+}</code></pre>
+<hr>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>static</td><td>属于类，不用 new</td></tr><tr><td>final</td><td>常量、不可继承、不可重写</td></tr><tr><td>包</td><td>全小写，按职责分层</td></tr><tr><td>修饰符</td><td>private 最小、public 最大</td></tr><tr><td>异常</td><td>try/catch/finally，受检异常必须处理</td></tr><tr><td>常用类</td><td>String、StringBuilder、包装类、日期</td></tr><tr><td>集合</td><td>List/Set/Map 三件套</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>写一个 <code>EmsConstants</code> 常量类，放端口和阈值；</li><li>写一个方法把字符串转整数，非法输入返回默认值；</li><li>用 <code>List</code> 存 5 条记录并排序打印。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

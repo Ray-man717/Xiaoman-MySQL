@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java基础语法使用手册（语法基础）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java基础语法使用手册语法基础">Java基础语法使用手册（语法基础）</h1>
+<blockquote><p>本卷内容：环境、变量与类型、运算符、流程控制、数组、方法、类与对象、继承、多态</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-运行环境与第一个程序">1. 运行环境与第一个程序</a></li><li><a href="#2-变量数据类型与类型转换">2. 变量、数据类型与类型转换</a></li><li><a href="#3-运算符">3. 运算符</a></li><li><a href="#4-流程控制">4. 流程控制</a></li><li><a href="#5-数组">5. 数组</a></li><li><a href="#6-方法">6. 方法</a></li><li><a href="#7-类与对象">7. 类与对象</a></li><li><a href="#8-继承与重写">8. 继承与重写</a></li><li><a href="#9-多态抽象类与接口">9. 多态、抽象类与接口</a></li></ol>
+<hr>
+<h2 id="1-运行环境与第一个程序">1. 运行环境与第一个程序</h2>
+<h3 id="11-jdkjrejvm">1.1 JDK、JRE、JVM</h3>
+<table><thead><tr><th>名称</th><th>作用</th></tr></thead><tbody><tr><td>JDK</td><td>Java 开发工具包，包含 <code>javac</code> 编译器和 JRE</td></tr><tr><td>JRE</td><td>Java 运行时环境，只能运行不能编译</td></tr><tr><td>JVM</td><td>虚拟机，执行 <code>.class</code> 字节码</td></tr></tbody></table>
+<p>写代码要 <strong>JDK</strong>，只运行程序有 JRE 就够。</p>
+<pre class="language-bash"><code>javac -version      # 查看编译器版本
+java -version       # 查看运行时版本</code></pre>
+<h3 id="12-第一个程序">1.2 第一个程序</h3>
+<pre class="language-java"><code>public class Hello {
+    public static void main(String[] args) {
+        System.out.println("Hello EMS");
+    }
+}</code></pre>
+<p>保存为 <code>Hello.java</code>，文件名必须和 public 类名一致。</p>
+<pre class="language-bash"><code>javac Hello.java      # 生成 Hello.class
+java Hello            # 运行（不带 .class）</code></pre>
+<h3 id="13-程序结构">1.3 程序结构</h3>
+<pre class="language-java"><code>package com.github.rayman717;        // ① 包声明（可选，但项目里必须有）
+
+import java.util.Scanner;            // ② 导入其他包的类
+
+public class Demo {                  // ③ 类：Java 代码的基本单位
+
+    private int count = 0;           // ④ 成员变量
+
+    public static void main(String[] args) {   // ⑤ 入口方法
+        System.out.println("开始");            // ⑥ 语句
+    }
+
+    public void sayHello() {         // ⑦ 方法
+        System.out.println("hello");
+    }
+}</code></pre>
+<p>记住四件事：</p>
+<ul><li>一个 <code>.java</code> 文件最多一个 <code>public</code> 类，文件名与它同名；</li><li>入口是 <code>public static void main(String[] args)</code>，一个字母都不能错；</li><li>每条语句以 <code>;</code> 结尾；</li><li>代码块用 <code>{}</code> 包起来。</li></ul>
+<hr>
+<h2 id="2-变量数据类型与类型转换">2. 变量、数据类型与类型转换</h2>
+<h3 id="21-八种基本类型">2.1 八种基本类型</h3>
+<table><thead><tr><th>类型</th><th>字节</th><th>范围 / 说明</th><th>例子</th></tr></thead><tbody><tr><td><code>byte</code></td><td>1</td><td>-128 ~ 127</td><td><code>byte b = 100;</code></td></tr><tr><td><code>short</code></td><td>2</td><td>-32768 ~ 32767</td><td><code>short s = 1000;</code></td></tr><tr><td><code>int</code></td><td>4</td><td>±21 亿</td><td><code>int n = 42;</code></td></tr><tr><td><code>long</code></td><td>8</td><td>很大，字面量加 <code>L</code></td><td><code>long t = 1000L;</code></td></tr><tr><td><code>float</code></td><td>4</td><td>小数，字面量加 <code>f</code></td><td><code>float f = 1.5f;</code></td></tr><tr><td><code>double</code></td><td>8</td><td>小数，默认类型</td><td><code>double d = 26.4;</code></td></tr><tr><td><code>char</code></td><td>2</td><td>单个字符，单引号</td><td><code>char c = 'A';</code></td></tr><tr><td><code>boolean</code></td><td>1</td><td><code>true</code> / <code>false</code></td><td><code>boolean ok = true;</code></td></tr></tbody></table>
+<p>变量声明与赋值：</p>
+<pre class="language-java"><code>int count = 0;                  // 声明 + 初始化
+double temp = 26.4;
+String name = "ems-01";         // String 是引用类型，不是基本类型
+
+count = 5;                      // 重新赋值</code></pre>
+<p><code>String</code> 不属于八种基本类型，但用起来像：</p>
+<pre class="language-java"><code>String a = "hello";
+String b = "world";
+String c = a + " " + b;         // 字符串拼接</code></pre>
+<h3 id="22-类型转换">2.2 类型转换</h3>
+<p><strong>小转大：自动</strong></p>
+<pre class="language-java"><code>int i = 100;
+long l = i;          // int → long，自动
+double d = i;        // int → double，自动</code></pre>
+<p><strong>大转小：强制，可能丢精度</strong></p>
+<pre class="language-java"><code>double d = 26.9;
+int i = (int) d;               // 26，小数部分直接截断
+byte b = (byte) 300;           // 溢出，变成 44</code></pre>
+<p><strong>字符串与数字互转</strong></p>
+<pre class="language-java"><code>int n = Integer.parseInt("123");
+double v = Double.parseDouble("26.4");
+
+String s1 = String.valueOf(42);
+String s2 = 42 + "";           // 也能转，但推荐 valueOf</code></pre>
+<p><code>parseInt("abc")</code> 会抛 <code>NumberFormatException</code>，要 try/catch 或先校验。</p>
+<h3 id="23-局部变量-vs-成员变量">2.3 局部变量 vs 成员变量</h3>
+<pre class="language-java"><code>public class Demo {
+    private int count = 0;      // 成员变量（字段），有默认值 0
+    private String name;        // 默认 null
+
+    public void test() {
+        int local = 10;         // 局部变量，必须先赋值再用
+        System.out.println(local);
+    }
+}</code></pre>
+<hr>
+<h2 id="3-运算符">3. 运算符</h2>
+<h3 id="31-算术">3.1 算术</h3>
+<pre class="language-java"><code>int a = 7, b = 2;
+System.out.println(a + b);     // 9
+System.out.println(a - b);     // 5
+System.out.println(a * b);     // 14
+System.out.println(a / b);     // 3（整数除法，小数被丢掉）
+System.out.println(a % b);     // 1（取余）
+
+double x = 7.0 / 2;            // 3.5，要小数就至少有一个是小数</code></pre>
+<p><strong>整数除法的坑</strong>：<code>7 / 2</code> 是 <code>3</code>，不是 <code>3.5</code>。想要小数写 <code>7.0 / 2</code> 或 <code>(double) 7 / 2</code>。</p>
+<h3 id="32-自增自减">3.2 自增自减</h3>
+<pre class="language-java"><code>int i = 5;
+i++;                // 6
+i--;                // 5
+
+int j = i++;        // j = 5，i = 6（先用后加）
+int k = ++i;        // i = 7，k = 7（先加后用）</code></pre>
+<h3 id="33-比较与逻辑">3.3 比较与逻辑</h3>
+<pre class="language-java"><code>int a = 5;
+System.out.println(a &gt; 3);        // true
+System.out.println(a &gt;= 3);       // true
+System.out.println(a == 5);       // true，注意是两个等号
+System.out.println(a != 3);       // true
+
+boolean ok = a &gt; 3 &amp;&amp; a &lt; 10;     // 与
+boolean any = a &gt; 10 || a &lt; 10;   // 或
+boolean not = !ok;                // 非</code></pre>
+<p><strong>字符串比较要用 <code>equals</code></strong>：</p>
+<pre class="language-java"><code>String s = "abc";
+System.out.println(s == "abc");        // 可能为 false（比较的是引用）
+System.out.println(s.equals("abc"));   // true，正确写法</code></pre>
+<h3 id="34-三元运算符">3.4 三元运算符</h3>
+<pre class="language-java"><code>int score = 85;
+String level = score &gt;= 60 ? "及格" : "不及格";</code></pre>
+<h3 id="35-位运算了解即可">3.5 位运算（了解即可）</h3>
+<pre class="language-java"><code>int a = 5;          // 0101
+int b = 3;          // 0011
+a &amp; b;              // 0001 = 1，与
+a | b;              // 0111 = 7，或
+a ^ b;              // 0110 = 6，异或
+a &lt;&lt; 1;             // 1010 = 10，左移一位等于乘 2
+a &gt;&gt; 1;             // 0010 = 2，右移一位等于除 2</code></pre>
+<hr>
+<h2 id="4-流程控制">4. 流程控制</h2>
+<h3 id="41-if--else">4.1 if / else</h3>
+<pre class="language-java"><code>double temp = 26.4;
+
+if (temp &gt; 30) {
+    System.out.println("高温");
+} else if (temp &gt; 20) {
+    System.out.println("舒适");
+} else {
+    System.out.println("偏冷");
+}</code></pre>
+<h3 id="42-switch">4.2 switch</h3>
+<pre class="language-java"><code>int day = 3;
+switch (day) {
+    case 1:
+        System.out.println("周一");
+        break;
+    case 2:
+        System.out.println("周二");
+        break;
+    default:
+        System.out.println("其他");
+        break;
+}
+
+// JDK 14+ 的箭头写法，自动 break
+String text = switch (day) {
+    case 1, 2, 3, 4, 5 -&gt; "工作日";
+    case 6, 7 -&gt; "周末";
+    default -&gt; "未知";
+};</code></pre>
+<p>忘记 <code>break</code> 会「贯穿」到下一个 case，是常见 bug。</p>
+<h3 id="43-for-循环">4.3 for 循环</h3>
+<pre class="language-java"><code>for (int i = 0; i &lt; 5; i++) {
+    System.out.println(i);          // 0 1 2 3 4
+}</code></pre>
+<p><code>for-each</code> 遍历数组或集合：</p>
+<pre class="language-java"><code>int[] nums = {1, 2, 3};
+for (int n : nums) {
+    System.out.println(n);
+}
+
+List&lt;String&gt; names = List.of("A", "B");
+for (String name : names) {
+    System.out.println(name);
+}</code></pre>
+<h3 id="44-while--do-while">4.4 while / do-while</h3>
+<pre class="language-java"><code>int i = 0;
+while (i &lt; 5) {
+    System.out.println(i);
+    i++;
+}
+
+int j = 0;
+do {
+    System.out.println("至少执行一次");
+    j++;
+} while (j &lt; 0);</code></pre>
+<h3 id="45-break--continue">4.5 break / continue</h3>
+<pre class="language-java"><code>for (int i = 0; i &lt; 10; i++) {
+    if (i == 3) {
+        continue;          // 跳过本次，继续下一次
+    }
+    if (i == 7) {
+        break;             // 结束整个循环
+    }
+    System.out.println(i);
+}</code></pre>
+<hr>
+<h2 id="5-数组">5. 数组</h2>
+<h3 id="51-声明与初始化">5.1 声明与初始化</h3>
+<pre class="language-java"><code>int[] nums = {1, 2, 3, 4};          // 字面量
+int[] a = new int[5];               // 默认全是 0
+String[] names = new String[3];     // 默认全是 null
+
+int[] b = new int[]{10, 20, 30};</code></pre>
+<h3 id="52-访问与遍历">5.2 访问与遍历</h3>
+<pre class="language-java"><code>int[] nums = {10, 20, 30};
+
+System.out.println(nums[0]);        // 10
+System.out.println(nums.length);    // 3，注意是 length 不是 length()
+
+for (int i = 0; i &lt; nums.length; i++) {
+    System.out.println(nums[i]);
+}
+
+for (int n : nums) {
+    System.out.println(n);
+}</code></pre>
+<p>下标从 <code>0</code> 开始，越界会抛 <code>ArrayIndexOutOfBoundsException</code>。</p>
+<h3 id="53-二维数组">5.3 二维数组</h3>
+<pre class="language-java"><code>int[][] grid = new int[2][3];
+grid[0][1] = 5;
+
+int[][] matrix = {
+        {1, 2, 3},
+        {4, 5, 6}
+};
+
+for (int[] row : matrix) {
+    for (int v : row) {
+        System.out.print(v + " ");
+    }
+    System.out.println();
+}</code></pre>
+<h3 id="54-常用操作">5.4 常用操作</h3>
+<pre class="language-java"><code>int[] nums = {3, 1, 2};
+Arrays.sort(nums);                       // 排序：1 2 3
+int[] copy = Arrays.copyOf(nums, 5);     // 复制（不足补 0）
+String s = Arrays.toString(nums);        // "[1, 2, 3]"
+
+// 最大值
+int max = nums[0];
+for (int n : nums) {
+    if (n &gt; max) {
+        max = n;
+    }
+}</code></pre>
+<p><code>Arrays.toString(nums)</code> 不能省——直接打印数组是 <code>[I@1b6d3586</code> 这种地址。</p>
+<hr>
+<h2 id="6-方法">6. 方法</h2>
+<h3 id="61-定义与调用">6.1 定义与调用</h3>
+<pre class="language-java"><code>public class Demo {
+
+    public static void main(String[] args) {
+        int sum = add(3, 5);
+        System.out.println(sum);          // 8
+
+        sayHello("EMS");
+    }
+
+    static int add(int a, int b) {
+        return a + b;
+    }
+
+    static void sayHello(String name) {
+        System.out.println("你好，" + name);
+    }
+}</code></pre>
+<table><thead><tr><th>关键字</th><th>含义</th></tr></thead><tbody><tr><td><code>static</code></td><td>静态方法，不用 new 对象就能调</td></tr><tr><td><code>void</code></td><td>没有返回值</td></tr><tr><td><code>return</code></td><td>返回值，或提前结束方法</td></tr></tbody></table>
+<h3 id="62-参数传递">6.2 参数传递</h3>
+<p>Java 只有「值传递」：</p>
+<ul><li>基本类型传的是值的副本，方法里改了不影响外面；</li><li>引用类型传的是引用的副本，方法里改对象内容会影响外面。</li></ul>
+<pre class="language-java"><code>static void change(int n) {
+    n = 100;            // 不影响外面
+}
+
+static void fill(int[] arr) {
+    arr[0] = 100;       // 影响外面，因为改的是数组内容
+}</code></pre>
+<h3 id="63-方法重载">6.3 方法重载</h3>
+<p>同名方法，参数列表不同（个数、类型、顺序）：</p>
+<pre class="language-java"><code>static int add(int a, int b) { return a + b; }
+static double add(double a, double b) { return a + b; }
+static int add(int a, int b, int c) { return a + b + c; }</code></pre>
+<p>返回值不同不算重载。</p>
+<h3 id="64-可变参数">6.4 可变参数</h3>
+<pre class="language-java"><code>static int sum(int... nums) {
+    int total = 0;
+    for (int n : nums) {
+        total += n;
+    }
+    return total;
+}
+
+sum(1, 2);          // 3
+sum(1, 2, 3, 4);    // 10</code></pre>
+<h3 id="65-递归">6.5 递归</h3>
+<pre class="language-java"><code>static int factorial(int n) {
+    if (n &lt;= 1) {
+        return 1;               // 终止条件
+    }
+    return n * factorial(n - 1);
+}</code></pre>
+<p>递归一定要有终止条件，否则栈溢出（<code>StackOverflowError</code>）。</p>
+<hr>
+<h2 id="7-类与对象">7. 类与对象</h2>
+<h3 id="71-定义类">7.1 定义类</h3>
+<pre class="language-java"><code>public class EmsRecord {
+    private int id;              // 字段（成员变量）
+    private double temp;
+    private String time;
+
+    public EmsRecord() {         // 无参构造
+    }
+
+    public EmsRecord(int id, double temp, String time) {   // 全参构造
+        this.id = id;            // this 区分字段和参数
+        this.temp = temp;
+        this.time = time;
+    }
+
+    public int getId() {         // getter
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public double getTemp() {
+        return temp;
+    }
+
+    public void setTemp(double temp) {
+        this.temp = temp;
+    }
+
+    public String getTime() {
+        return time;
+    }
+
+    public void setTime(String time) {
+        this.time = time;
+    }
+}</code></pre>
+<h3 id="72-创建与使用对象">7.2 创建与使用对象</h3>
+<pre class="language-java"><code>EmsRecord r = new EmsRecord(1, 26.4, "2026-01-01 08:00:00");
+System.out.println(r.getTemp());
+
+EmsRecord r2 = new EmsRecord();
+r2.setId(2);
+r2.setTemp(27.1);</code></pre>
+<p><code>new</code> 做的事：分配内存 → 调构造方法 → 返回引用。</p>
+<h3 id="73-封装">7.3 封装</h3>
+<ul><li>字段用 <code>private</code>；</li><li>通过 <code>getter/setter</code> 访问；</li><li>好处：可以在 setter 里做校验。</li></ul>
+<pre class="language-java"><code>public void setTemp(double temp) {
+    if (temp &lt; -100 || temp &gt; 200) {
+        throw new IllegalArgumentException("温度超出合理范围：" + temp);
+    }
+    this.temp = temp;
+}</code></pre>
+<h3 id="74-对象与引用">7.4 对象与引用</h3>
+<pre class="language-java"><code>EmsRecord a = new EmsRecord(1, 26.4, "08:00");
+EmsRecord b = a;              // b 和 a 指向同一个对象
+b.setTemp(30.0);              // a 的 temp 也变了
+
+System.out.println(a == b);               // true，比较引用
+System.out.println(a.equals(b));          // 默认也是比较引用，除非重写</code></pre>
+<hr>
+<h2 id="8-继承与重写">8. 继承与重写</h2>
+<h3 id="81-extends">8.1 extends</h3>
+<pre class="language-java"><code>public class Animal {
+    protected String name;
+
+    public void speak() {
+        System.out.println("动物叫");
+    }
+}
+
+public class Dog extends Animal {
+    @Override
+    public void speak() {
+        System.out.println("汪汪");
+    }
+}</code></pre>
+<pre class="language-java"><code>Animal a = new Dog();
+a.speak();          // 汪汪（多态：看实际对象类型）</code></pre>
+<h3 id="82-super">8.2 super</h3>
+<pre class="language-java"><code>public class Puppy extends Dog {
+    @Override
+    public void speak() {
+        super.speak();              // 调用父类方法
+        System.out.println("嘤嘤");
+    }
+}</code></pre>
+<h3 id="83-构造方法链">8.3 构造方法链</h3>
+<pre class="language-java"><code>public class Animal {
+    protected String name;
+
+    public Animal(String name) {
+        this.name = name;
+    }
+}
+
+public class Dog extends Animal {
+    public Dog(String name) {
+        super(name);                // 必须在第一行
+    }
+}</code></pre>
+<p>子类构造必须先调父类构造（不写 <code>super(...)</code> 就自动调父类无参构造）。</p>
+<h3 id="84-重写override要求">8.4 重写（Override）要求</h3>
+<ul><li>方法名、参数、返回值一致；</li><li>访问权限不能变小；</li><li>用 <code>@Override</code> 注解，写错会编译报错。</li></ul>
+<h3 id="85-final">8.5 final</h3>
+<pre class="language-java"><code>final class A { }             // 不能被继承
+final void method() { }       // 不能被重写
+final int x = 10;             // 不能改值</code></pre>
+<hr>
+<h2 id="9-多态抽象类与接口">9. 多态、抽象类与接口</h2>
+<h3 id="91-多态">9.1 多态</h3>
+<p>同一段代码，对不同对象产生不同行为：</p>
+<pre class="language-java"><code>public interface DataSource {
+    List&lt;String&gt; load();
+}
+
+public class FileSource implements DataSource { ... }
+public class DbSource implements DataSource { ... }
+
+public void print(DataSource source) {
+    for (String line : source.load()) {
+        System.out.println(line);
+    }
+}
+
+print(new FileSource());       // 读文件
+print(new DbSource());         // 读数据库</code></pre>
+<h3 id="92-抽象类">9.2 抽象类</h3>
+<pre class="language-java"><code>public abstract class Shape {
+    public abstract double area();     // 没有方法体
+
+    public void print() {
+        System.out.println("面积：" + area());
+    }
+}
+
+public class Circle extends Shape {
+    private final double r;
+
+    public Circle(double r) {
+        this.r = r;
+    }
+
+    @Override
+    public double area() {
+        return Math.PI * r * r;
+    }
+}</code></pre>
+<p>抽象类可以包含抽象方法和普通方法；不能直接 <code>new</code>。</p>
+<h3 id="93-接口">9.3 接口</h3>
+<pre class="language-java"><code>public interface Repository&lt;T&gt; {
+    List&lt;T&gt; findAll();
+
+    default int count() {
+        return findAll().size();       // 默认实现（JDK 8+）
+    }
+}
+
+public class EmsRepository implements Repository&lt;EmsRecord&gt; {
+    @Override
+    public List&lt;EmsRecord&gt; findAll() {
+        return new ArrayList&lt;&gt;();
+    }
+}</code></pre>
+<p>一个类只能继承一个类，但可以实现多个接口。</p>
+<h3 id="94-面向接口编程">9.4 面向接口编程</h3>
+<pre class="language-java"><code>// 不好：依赖具体实现
+EmsDao dao = new EmsDao();
+
+// 好：依赖接口，方便替换和测试
+Repository&lt;EmsRecord&gt; repo = new EmsRepository();</code></pre>
+<hr>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>类型</td><td>8 种基本类型 + <code>String</code></td></tr><tr><td>运算符</td><td>整数除法丢小数，<code>==</code> 比基本类型、<code>equals</code> 比对象</td></tr><tr><td>流程</td><td><code>if</code>/<code>switch</code>/<code>for</code>/<code>while</code>/<code>break</code>/<code>continue</code></td></tr><tr><td>数组</td><td>定长、下标从 0、<code>length</code> 不是方法</td></tr><tr><td>方法</td><td>参数、返回值、重载、值传递</td></tr><tr><td>类</td><td>字段、构造器、<code>this</code>、封装</td></tr><tr><td>继承</td><td><code>extends</code>、<code>super</code>、<code>@Override</code></td></tr><tr><td>多态</td><td>父类引用指向子类对象</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>写一个 <code>Student</code> 类，有姓名、成绩，提供 getter/setter；</li><li>写一个 <code>add(int a, int b)</code> 和 <code>add(double a, double b)</code> 演示重载；</li><li>写一个 <code>Animal</code> 和 <code>Dog</code>，演示继承与重写。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

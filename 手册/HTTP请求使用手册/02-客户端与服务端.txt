@@ -1,0 +1,427 @@
+﻿HTTP请求使用手册（客户端与服务端）
+============================================================
+
+  本卷内容：HttpURLConnection、HttpClient、下载上传、HTTPS、调试、EmsApiClient
+
+目录
+------------------------------------------------------------
+
+  1. 7. HttpURLConnection 完整写法
+  2. 8. HttpClient 完整写法（推荐）
+  3. 9. 下载文件与上传
+  4. 10. HTTPS 与证书
+  5. 11. 调试 HTTP
+  6. 12. 实战：EmsApiClient
+
+------------------------------------------------------------------------
+
+7. HttpURLConnection 完整写法
+------------------------------------------------------------
+
+JDK 8 就有的老写法，兼容性最好，但代码偏啰嗦。
+
+    import java.io.BufferedReader;
+    import java.io.IOException;
+    import java.io.InputStream;
+    import java.io.InputStreamReader;
+    import java.io.OutputStream;
+    import java.net.HttpURLConnection;
+    import java.net.URI;
+    import java.nio.charset.StandardCharsets;
+    
+    /** GET 请求，返回响应体文本；非 2xx 时抛出带错误信息的异常 */
+    public static String httpGet(String url) throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
+        conn.setRequestMethod("GET");
+        conn.setConnectTimeout(3000);          // 连接超时
+        conn.setReadTimeout(5000);             // 读取超时
+        conn.setRequestProperty("Accept", "application/json");
+        conn.setRequestProperty("User-Agent", "EMS-Client/1.0");
+    
+        int code = conn.getResponseCode();
+        boolean ok = code >= 200 && code < 300;
+        // 4xx/5xx 要用 getErrorStream，getInputStream 会抛 IOException
+        InputStream in = ok ? conn.getInputStream() : conn.getErrorStream();
+    
+        StringBuilder sb = new StringBuilder();
+        if (in != null) {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+        }
+        conn.disconnect();                     // 释放连接
+    
+        if (!ok) {
+            throw new IOException("HTTP " + code + "：" + sb);
+        }
+        return sb.toString();
+    }
+
+POST JSON：
+
+    public static String httpPostJson(String url, String json) throws IOException {
+        HttpURLConnection conn = (HttpURLConnection) URI.create(url).toURL().openConnection();
+        conn.setRequestMethod("POST");
+        conn.setDoOutput(true);                // 允许写请求体
+        conn.setConnectTimeout(3000);
+        conn.setReadTimeout(5000);
+        conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+        conn.setRequestProperty("Accept", "application/json");
+    
+        try (OutputStream out = conn.getOutputStream()) {
+            out.write(json.getBytes(StandardCharsets.UTF_8));
+        }
+    
+        int code = conn.getResponseCode();
+        InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+    
+        StringBuilder sb = new StringBuilder();
+        if (in != null) {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+        }
+        conn.disconnect();
+    
+        if (code >= 400) {
+            throw new IOException("HTTP " + code + "：" + sb);
+        }
+        return sb.toString();
+    }
+
+HttpURLConnection 的注意点：
+
+  注意  |  说明
+  不设超时  |  默认超时是「永久」，网络异常时线程会一直挂着
+  不读流就断开  |  连接不会真正释放，高并发时句柄耗尽
+  4xx/5xx 用 getInputStream  |  抛 FileNotFoundException，应该用 getErrorStream
+  默认跟随重定向  |  setInstanceFollowRedirects(false) 可关闭
+  setDoOutput(true) 会改变方法  |  如果没有显式 setRequestMethod，会被当成 POST
+  连接复用  |  读完响应并 disconnect()（或读完流）后才能复用
+
+8. HttpClient 完整写法（推荐）
+------------------------------------------------------------
+
+JDK 11+ 的 java.net.http.HttpClient，代码短、支持异步和 HTTP/2，线程安全可以复用。
+
+    import java.net.URI;
+    import java.net.http.HttpClient;
+    import java.net.http.HttpRequest;
+    import java.net.http.HttpResponse;
+    import java.nio.charset.StandardCharsets;
+    import java.time.Duration;
+    
+    public class HttpDemo {
+        public static void main(String[] args) throws Exception {
+            // 客户端：连接超时、跟随重定向、强制 HTTP/1.1（兼容老服务端）
+            HttpClient client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(3))
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .version(HttpClient.Version.HTTP_1_1)
+                    .build();
+    
+            // GET
+            HttpRequest get = HttpRequest.newBuilder()
+                    .uri(URI.create("http://127.0.0.1:8080/api/ems/latest?limit=10"))
+                    .timeout(Duration.ofSeconds(5))         // 单次请求超时
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer your-token")
+                    .GET()
+                    .build();
+    
+            HttpResponse<String> resp = client.send(get,
+                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+    
+            System.out.println("状态码：" + resp.statusCode());
+            System.out.println("响应头：" + resp.headers().map());
+            System.out.println("响应体：" + resp.body());
+        }
+    }
+
+POST JSON：
+
+    String json = "{\"ali\":300.5,\"temp\":26.4,\"humidity\":55.0}";
+    
+    HttpRequest post = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:8080/api/ems"))
+            .timeout(Duration.ofSeconds(5))
+            .header("Content-Type", "application/json; charset=UTF-8")
+            .header("Authorization", "Bearer your-token")
+            .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+            .build();
+    
+    HttpResponse<String> resp = client.send(post,
+            HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+
+PUT / PATCH / DELETE：
+
+    HttpRequest put = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:8080/api/ems/1001"))
+            .header("Content-Type", "application/json; charset=UTF-8")
+            .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+            .build();
+    
+    HttpRequest delete = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:8080/api/ems/1001"))
+            .DELETE()
+            .build();
+
+异步（不阻塞当前线程）：
+
+    client.sendAsync(post, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+          .thenAccept(r -> System.out.println("异步结果：" + r.statusCode()))
+          .exceptionally(ex -> {
+              System.out.println("异步失败：" + ex.getCause());
+              return null;
+          });
+
+两种写法的关键差异：
+
+    |  HttpURLConnection  |  HttpClient
+  JDK 版本  |  8+  |  11+
+  4xx/5xx 行为  |  getInputStream 抛异常，要读 getErrorStream  |  不抛异常，正常返回状态码，自己判断
+  超时  |  连接超时 + 读超时，分开设  |  连接超时（builder）+ 请求超时（request）
+  异步  |  要自己开线程  |  sendAsync
+  HTTP/2  |  不支持  |  支持
+  线程安全  |  每个请求一个连接对象  |  HttpClient 可复用，线程安全
+  推荐度  |  老项目兼容  |  新项目首选
+
+最容易被忽略的差异：HttpClient 收到 404、500 不会抛异常，一定要自己判断 statusCode()。
+
+9. 下载文件与上传
+------------------------------------------------------------
+
+下载到文件：
+
+    HttpRequest req = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:8080/api/ems/export"))
+            .build();
+    
+    Path target = Path.of("ems_export.csv");
+    Files.deleteIfExists(target);      // ofFile 要求目标不存在，否则抛 FileAlreadyExistsException
+    HttpResponse<Path> resp = client.send(req, HttpResponse.BodyHandlers.ofFile(target));
+    System.out.println("下载完成：" + resp.body().toAbsolutePath() + "，大小 " + Files.size(target));
+
+下载到内存（小文件）：HttpResponse.BodyHandlers.ofByteArray()。
+
+上传文件（原始字节）：
+
+    HttpRequest upload = HttpRequest.newBuilder()
+            .uri(URI.create("http://127.0.0.1:8080/api/upload"))
+            .header("Content-Type", "application/octet-stream")
+            .POST(HttpRequest.BodyPublishers.ofFile(Path.of("ems_export.csv")))
+            .build();
+
+上传文件（multipart 表单）：JDK 没有现成的 multipart 支持，按 9.6 节手工拼 body，然后：
+
+    .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
+
+10. HTTPS 与证书
+------------------------------------------------------------
+
+https:// 的 URL 用同样的代码即可，JDK 会自动做 TLS 握手。前提是服务端证书能被 JDK 信任。
+
+常见报错：
+
+    javax.net.ssl.SSLHandshakeException: PKIX path building failed:
+    sun.security.provider.certpath.SunCertPathBuilderException:
+    unable to find valid certification path to requested target
+
+含义：证书链不受信任（自签证书、企业内网证书、证书过期）。处理方式：
+
+  1. 生产环境：用正规 CA 证书（Let's Encrypt 等免费）；
+  2. 内网自签：把服务端证书导入 JDK 的信任库：
+
+    keytool -importcert -alias ems-server -file server.crt -keystore "%JAVA_HOME%\lib\security\cacerts"
+
+  3. 测试环境临时跳过校验：只用于本地调试，不要写进正式代码：
+
+    import javax.net.ssl.SSLContext;
+    import javax.net.ssl.TrustManager;
+    import javax.net.ssl.X509TrustManager;
+    import java.security.SecureRandom;
+    
+    SSLContext ctx = SSLContext.getInstance("TLS");
+    ctx.init(null, new TrustManager[]{ new X509TrustManager() {
+        public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) {}
+        public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) {}
+        public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+    } }, new SecureRandom());
+    
+    HttpClient client = HttpClient.newBuilder().sslContext(ctx).build();
+
+另外证书过期、域名不匹配（No name matching ... found）也会报 SSLHandshakeException，先检查证书本身。
+
+11. 调试 HTTP
+------------------------------------------------------------
+
+写之前先用命令行把接口跑通，比在 Java 里调快得多。
+
+Windows 下 curl 是 Invoke-WebRequest 的别名，要用真 curl 得写 curl.exe：
+
+    # GET，显示请求和响应头
+    curl.exe -v "http://127.0.0.1:8080/api/ems/latest?limit=10"
+    
+    # 带 Token
+    curl.exe -H "Authorization: Bearer your-token" "http://127.0.0.1:8080/api/ems/latest"
+    
+    # POST JSON
+    curl.exe -X POST "http://127.0.0.1:8080/api/ems" ^
+      -H "Content-Type: application/json; charset=UTF-8" ^
+      -d "{\"ali\":300.5,\"temp\":26.4,\"humidity\":55.0}"
+    
+    # 只看状态码
+    curl.exe -o NUL -s -w "%{http_code}" "http://127.0.0.1:8080/api/ems/latest"
+    
+    # 表格化输出（方便看 JSON）
+    curl.exe -s "http://127.0.0.1:8080/api/ems/latest" | python -m json.tool
+
+PowerShell 原生写法（不用 curl）：
+
+    Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/ems/latest?limit=10" -Method Get |
+        Format-Table
+    
+    Invoke-RestMethod -Uri "http://127.0.0.1:8080/api/ems" -Method Post `
+        -ContentType "application/json; charset=UTF-8" `
+        -Body '{"ali":300.5,"temp":26.4,"humidity":55.0}'
+
+浏览器里按 F12 → Network 面板，能直接看到每个请求的方法、状态码、请求头、请求体、响应内容，是排查「参数发错了还是服务端处理错了」的最快途径。
+
+12. 实战：EmsApiClient
+------------------------------------------------------------
+
+把上面的内容封装成一个能直接用的客户端：带 Token、超时、重试、状态码判断、错误信息完整。
+
+    package com.github.rayman717.net;
+    
+    import java.io.IOException;
+    import java.net.URI;
+    import java.net.http.HttpClient;
+    import java.net.http.HttpRequest;
+    import java.net.http.HttpResponse;
+    import java.nio.charset.StandardCharsets;
+    import java.time.Duration;
+    
+    /**
+     * EMS 云平台 HTTP 客户端。
+     * <p>
+     * 统一处理：鉴权头、超时、JSON 编码、状态码判断、失败重试。
+     */
+    public class EmsApiClient {
+    
+        private final HttpClient client;
+        private final String baseUrl;
+        private final String token;
+    
+        public EmsApiClient(String baseUrl, String token) {
+            this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+            this.token = token;
+            this.client = HttpClient.newBuilder()
+                    .connectTimeout(Duration.ofSeconds(3))
+                    .followRedirects(HttpClient.Redirect.NORMAL)
+                    .version(HttpClient.Version.HTTP_1_1)
+                    .build();
+        }
+    
+        /** 上报一条监测数据，返回服务端响应（通常是带 id 的 JSON） */
+        public String report(double ali, double temp, double humidity) throws IOException {
+            String json = String.format("{\"ali\":%.1f,\"temp\":%.1f,\"humidity\":%.1f}",
+                    ali, temp, humidity);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/ems"))
+                    .timeout(Duration.ofSeconds(5))
+                    .header("Content-Type", "application/json; charset=UTF-8")
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer " + token)
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+            return execute(request, 3);
+        }
+    
+        /** 查询最新数据 */
+        public String latest(int limit) throws IOException {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/api/ems/latest?limit=" + limit))
+                    .timeout(Duration.ofSeconds(5))
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer " + token)
+                    .GET()
+                    .build();
+            return execute(request, 2);
+        }
+    
+        /** 统一发送：2xx 返回 body，4xx 直接报错，5xx 和网络异常重试 */
+        private String execute(HttpRequest request, int maxAttempts) throws IOException {
+            IOException last = null;
+            for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+                try {
+                    HttpResponse<String> resp = client.send(request,
+                            HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                    int code = resp.statusCode();
+    
+                    if (code >= 200 && code < 300) {
+                        return resp.body();
+                    }
+                    if (code >= 400 && code < 500) {
+                        // 客户端错误重试也没用，直接抛
+                        throw new IOException("请求被拒绝 HTTP " + code + "：" + resp.body());
+                    }
+                    // 5xx 可以重试
+                    throw new IOException("服务端错误 HTTP " + code + "：" + resp.body());
+                } catch (IOException e) {
+                    last = e;
+                    if (attempt < maxAttempts) {
+                        try {
+                            Thread.sleep(500L * attempt);   // 退避：0.5s、1s、1.5s
+                        } catch (InterruptedException ie) {
+                            Thread.currentThread().interrupt();
+                            throw new IOException("重试被中断", ie);
+                        }
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("请求被中断", e);
+                }
+            }
+            throw last == null ? new IOException("请求失败") : last;
+        }
+    }
+
+使用：
+
+    EmsApiClient api = new EmsApiClient("http://127.0.0.1:8080", "your-token");
+    String result = api.report(300.5, 26.4, 55.0);
+    System.out.println("上报成功：" + result);
+
+配合《Swing 使用手册》：网络请求放在 SwingWorker 的 doInBackground() 里，done() 里更新界面，避免卡死。
+
+------------------------------------------------------------------------
+
+本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  老写法  |  HttpURLConnection 4xx 要读 getErrorStream
+  新写法  |  HttpClient 线程安全、支持异步
+  下载  |  BodyHandlers.ofFile，目标不能已存在
+  上传  |  BodyPublishers.ofFile 或手工 multipart
+  HTTPS  |  证书不受信会报 SSLHandshakeException
+  封装  |  接口调用抽成一个客户端类，统一超时和重试
+
+练习
+········································
+
+  1. 用 HttpClient 发一个 POST JSON 请求，打印状态码和响应体；
+  2. 给客户端加「失败重试 3 次、指数退避」；
+  3. 下载一个文件到本地，检查大小和内容。

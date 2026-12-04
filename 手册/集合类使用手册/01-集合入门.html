@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>集合类使用手册（集合入门）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="集合类使用手册集合入门">集合类使用手册（集合入门）</h1>
+<blockquote><p>本卷内容：集合总览、List 家族、Set 家族、Map 家族</p></blockquote>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-集合框架总览">1. 集合框架总览</a></li><li><a href="#2-list-家族">2. List 家族</a></li><li><a href="#3-set-家族">3. Set 家族</a></li><li><a href="#4-map-家族">4. Map 家族</a></li></ol>
+<hr>
+<h2 id="1-集合框架总览">1. 集合框架总览</h2>
+<p>Java 集合分两大阵营：</p>
+<pre class="language-text"><code>Collection（单个元素的集合）
+├── List（有序、可重复、有下标）
+│   ├── ArrayList      数组，查快
+│   ├── LinkedList     链表，头尾增删快
+│   └── Vector         老式线程安全数组（不推荐）
+├── Set（不重复）
+│   ├── HashSet        哈希表，无序
+│   ├── LinkedHashSet  哈希 + 链表，保持插入顺序
+│   └── TreeSet        红黑树，自动排序
+└── Queue（队列）
+    ├── ArrayDeque
+    ├── PriorityQueue  优先队列
+    └── BlockingQueue  阻塞队列（并发用）
+
+Map（键值对集合）
+├── HashMap            哈希表，最常用
+├── LinkedHashMap      保持插入/访问顺序
+├── TreeMap            按 key 排序
+├── Hashtable          老式线程安全（不推荐）
+└── ConcurrentHashMap  并发安全、性能好（推荐）</code></pre>
+<p>一句话选择：</p>
+<table><thead><tr><th>需求</th><th>用什么</th></tr></thead><tbody><tr><td>按顺序存一堆东西、要下标</td><td><code>ArrayList</code></td></tr><tr><td>去重</td><td><code>HashSet</code></td></tr><tr><td>键值对、按键快速查</td><td><code>HashMap</code></td></tr><tr><td>键值对、按 key 排序</td><td><code>TreeMap</code></td></tr><tr><td>键值对、保持插入顺序</td><td><code>LinkedHashMap</code></td></tr><tr><td>多线程共享</td><td><code>ConcurrentHashMap</code></td></tr><tr><td>老代码里遇到</td><td><code>Hashtable</code> / <code>Vector</code></td></tr></tbody></table>
+<hr>
+<h2 id="2-list-家族">2. List 家族</h2>
+<h3 id="21-arraylist">2.1 ArrayList</h3>
+<pre class="language-java"><code>List&lt;String&gt; list = new ArrayList&lt;&gt;();
+list.add("A");
+list.add("B");
+list.add(0, "开头");           // 插到下标 0
+list.get(0);                  // "开头"
+list.set(0, "新");             // 改
+list.remove("A");             // 按值删
+list.remove(0);               // 按下标删
+list.size();
+list.contains("B");
+list.indexOf("B");
+list.isEmpty();
+list.clear();</code></pre>
+<p>特点：底层是数组，<strong>随机访问快，中间插入删除慢</strong>（要移动元素）。</p>
+<p>默认容量 10，满了扩容 <strong>1.5 倍</strong>。</p>
+<h3 id="22-linkedlist">2.2 LinkedList</h3>
+<pre class="language-java"><code>List&lt;String&gt; list = new LinkedList&lt;&gt;();
+list.add("A");
+list.addFirst("头");
+list.addLast("尾");</code></pre>
+<p>底层是双向链表：<strong>头尾增删快，按下标访问慢</strong>（要一个个走）。</p>
+<p>实际项目里 <code>ArrayList</code> 用得最多，<code>LinkedList</code> 只适合「频繁在两端增删」的场景，比如当队列用。</p>
+<h3 id="23-vector老式不推荐">2.3 Vector（老式，不推荐）</h3>
+<pre class="language-java"><code>Vector&lt;String&gt; v = new Vector&lt;&gt;();
+v.add("A");</code></pre>
+<p>方法都加了 <code>synchronized</code>，相当于每个操作都锁全表，性能差。新代码用 <code>ArrayList</code> + 自己控制同步，或 <code>CopyOnWriteArrayList</code>。</p>
+<h3 id="24-三个-list-对比">2.4 三个 List 对比</h3>
+<table><thead><tr><th></th><th>ArrayList</th><th>LinkedList</th><th>Vector</th></tr></thead><tbody><tr><td>底层</td><td>数组</td><td>双向链表</td><td>数组</td></tr><tr><td>随机访问</td><td>快 O(1)</td><td>慢 O(n)</td><td>快</td></tr><tr><td>中间插入/删除</td><td>慢 O(n)</td><td>快 O(1)（有节点引用时）</td><td>慢</td></tr><tr><td>线程安全</td><td>否</td><td>否</td><td>是（全表锁）</td></tr><tr><td>推荐</td><td>★★★</td><td>★☆☆</td><td>老代码</td></tr></tbody></table>
+<hr>
+<h2 id="3-set-家族">3. Set 家族</h2>
+<p>Set 的核心特点：<strong>不重复</strong>。</p>
+<h3 id="31-hashset">3.1 HashSet</h3>
+<pre class="language-java"><code>Set&lt;String&gt; set = new HashSet&lt;&gt;();
+set.add("A");
+set.add("A");             // 加不进去，size 还是 1
+set.contains("A");        // true
+set.remove("A");
+set.size();</code></pre>
+<p>无序：遍历顺序和添加顺序无关。</p>
+<h3 id="32-linkedhashset">3.2 LinkedHashSet</h3>
+<pre class="language-java"><code>Set&lt;String&gt; set = new LinkedHashSet&lt;&gt;();
+set.add("B");
+set.add("A");
+set.add("C");
+// 遍历顺序：B, A, C（保持插入顺序）</code></pre>
+<h3 id="33-treeset">3.3 TreeSet</h3>
+<pre class="language-java"><code>Set&lt;Integer&gt; set = new TreeSet&lt;&gt;();
+set.add(3);
+set.add(1);
+set.add(2);
+// 遍历顺序：1, 2, 3（自动排序）
+
+set.first();       // 1
+set.last();        // 3
+set.headSet(2);    // [1]
+set.tailSet(2);    // [2, 3]</code></pre>
+<h3 id="34-三个-set-对比">3.4 三个 Set 对比</h3>
+<table><thead><tr><th></th><th>HashSet</th><th>LinkedHashSet</th><th>TreeSet</th></tr></thead><tbody><tr><td>顺序</td><td>无序</td><td>插入顺序</td><td>排序</td></tr><tr><td>底层</td><td>HashMap</td><td>LinkedHashMap</td><td>TreeMap</td></tr><tr><td>性能</td><td>最快</td><td>稍慢</td><td>慢（O(log n)）</td></tr><tr><td>允许 null</td><td>允许一个</td><td>允许一个</td><td>不允许（会抛异常）</td></tr></tbody></table>
+<hr>
+<h2 id="4-map-家族">4. Map 家族</h2>
+<p>Map 存「键 → 值」，键不能重复。</p>
+<h3 id="41-五个-map-对比">4.1 五个 Map 对比</h3>
+<table><thead><tr><th></th><th>HashMap</th><th>LinkedHashMap</th><th>TreeMap</th><th>Hashtable</th><th>ConcurrentHashMap</th></tr></thead><tbody><tr><td>顺序</td><td>无序</td><td>插入/访问顺序</td><td>key 排序</td><td>无序</td><td>无序</td></tr><tr><td>线程安全</td><td>否</td><td>否</td><td>否</td><td>是（全表锁）</td><td>是（桶级）</td></tr><tr><td>null 键</td><td>允许 1 个</td><td>允许 1 个</td><td>不允许</td><td>不允许</td><td>不允许</td></tr><tr><td>null 值</td><td>允许</td><td>允许</td><td>允许</td><td>不允许</td><td>不允许</td></tr><tr><td>性能</td><td>快</td><td>稍慢</td><td>O(log n)</td><td>慢</td><td>快</td></tr><tr><td>推荐</td><td>★★★</td><td>按需</td><td>按需</td><td>老代码</td><td>并发场景</td></tr></tbody></table>
+<h3 id="42-基本操作以-hashmap-为例">4.2 基本操作（以 HashMap 为例）</h3>
+<pre class="language-java"><code>Map&lt;String, Double&gt; temp = new HashMap&lt;&gt;();
+
+temp.put("ems-01", 26.4);              // 放
+temp.get("ems-01");                    // 26.4
+temp.get("ems-99");                    // null
+temp.getOrDefault("ems-99", 0.0);      // 0.0
+temp.containsKey("ems-01");            // true
+temp.containsValue(26.4);              // true
+temp.remove("ems-01");                 // 删
+temp.size();
+temp.isEmpty();
+temp.keySet();                         // 所有键
+temp.values();                         // 所有值
+temp.entrySet();                       // 所有键值对</code></pre>
+<p><code>put</code> 同一个 key 会覆盖旧值，并返回旧值：</p>
+<pre class="language-java"><code>Double old = temp.put("ems-01", 27.0);   // old = 26.4</code></pre>
+<hr>
+<hr>
+<h2 id="本卷小结与练习">本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>List</td><td>有序可重复，<code>ArrayList</code> 最常用</td></tr><tr><td>Set</td><td>不重复，<code>HashSet</code> 最快</td></tr><tr><td>Map</td><td>键值对，<code>HashMap</code> 最常用</td></tr><tr><td>选择</td><td>要下标用 List，要去重用 Set，要键值用 Map</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 <code>ArrayList</code> 存 5 个名字，排序后打印；</li><li>用 <code>HashSet</code> 去掉重复名字，统计去重前后大小；</li><li>用 <code>HashMap</code> 统计每个名字出现的次数。</li></ol>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
