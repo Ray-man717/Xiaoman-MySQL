@@ -1,0 +1,329 @@
+﻿Maven 使用手册（卷一：入门与项目结构）
+============================================================
+
+  Maven 是 Java 的「项目管家」：管依赖下载、管编译打包、管构建流程。
+  这一卷讲清楚：装 Maven、认项目结构、写 pom.xml、跑生命周期。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. Maven 解决什么问题
+  2. 安装与配置
+  3. 标准目录结构
+  4. pom.xml 基础
+  5. 生命周期与常用命令
+  6. 第一个项目实战
+  7. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. Maven 解决什么问题
+------------------------------------------------------------
+
+没有 Maven 时：
+
+    javac -cp "gson.jar;hikari.jar;slf4j.jar;mysql.jar" -d out src/**/*.java
+    java -cp "out;gson.jar;hikari.jar;..." app.Main
+
+问题：
+
+  问题  |  说明
+  依赖要手动下载  |  每个 jar 自己找、自己放
+  依赖有传递依赖  |  HikariCP 还依赖 slf4j，你不知道
+  版本冲突  |  两个库依赖不同版本，谁生效说不清
+  构建步骤不统一  |  别人拿到代码不知道怎么编译
+
+Maven 的做法：
+
+    <dependency>
+        <groupId>com.mysql</groupId>
+        <artifactId>mysql-connector-j</artifactId>
+        <version>8.0.33</version>
+    </dependency>
+
+写一行，Maven 自动下载它和它的依赖，编译、测试、打包一条命令完成。
+
+  能力  |  说明
+  依赖管理  |  自动下载、传递依赖、版本冲突处理
+  标准结构  |  全世界 Java 项目一样的目录
+  生命周期  |  clean、compile、test、package、install
+  插件扩展  |  编译、测试、打包、生成文档、部署
+  多模块  |  一个大项目拆成多个模块
+
+------------------------------------------------------------------------
+
+2. 安装与配置
+------------------------------------------------------------
+
+2.1 安装
+········································
+
+  1. 下载 Maven（<https://maven.apache.org/download.cgi>）；
+  2. 解压到 D:\apache-maven-3.9.x；
+  3. 配置环境变量：
+
+    # 新建 MAVEN_HOME
+    MAVEN_HOME = D:\apache-maven-3.9.6
+    
+    # 加到 PATH
+    PATH = %MAVEN_HOME%\bin;%PATH%
+
+  4. 验证：
+
+    mvn -v
+    # Apache Maven 3.9.6
+    # Java version: 17.0.x
+
+2.2 settings.xml
+········································
+
+Maven 有两个 settings：
+
+  位置  |  作用
+  MAVEN_HOME/conf/settings.xml  |  全局
+  ~/.m2/settings.xml  |  当前用户（推荐改这个）
+
+配置国内镜像（下载慢就加这个）：
+
+    <mirrors>
+        <mirror>
+            <id>aliyun</id>
+            <mirrorOf>central</mirrorOf>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </mirror>
+    </mirrors>
+
+改本地仓库位置（默认 ~/.m2/repository，C 盘会越来越大）：
+
+    <localRepository>D:\maven-repo</localRepository>
+
+2.3 常用环境变量
+········································
+
+  变量  |  作用
+  MAVEN_HOME  |  Maven 安装目录
+  JAVA_HOME  |  JDK 目录（Maven 依赖它）
+  MAVEN_OPTS  |  运行参数，如 -Xmx1024m
+
+------------------------------------------------------------------------
+
+3. 标准目录结构
+------------------------------------------------------------
+
+    my-project/
+    ├── pom.xml                      项目配置（核心）
+    ├── src/
+    │   ├── main/
+    │   │   ├── java/                源码
+    │   │   │   └── com/example/App.java
+    │   │   └── resources/           资源（配置文件、图片）
+    │   │       └── config.properties
+    │   └── test/
+    │       ├── java/                测试代码
+    │       │   └── com/example/AppTest.java
+    │       └── resources/           测试资源
+    └── target/                      编译输出（自动生成，别提交）
+
+约定优于配置：把代码放对位置，pom.xml 里几乎不用写路径。
+
+  目录  |  内容  |  会不会打包进 jar
+  src/main/java  |  Java 源码  |  是（编译后）
+  src/main/resources  |  配置、图片  |  是
+  src/test/java  |  测试代码  |  否
+  src/test/resources  |  测试配置  |  否
+  target  |  构建产物  |  —
+
+------------------------------------------------------------------------
+
+4. pom.xml 基础
+------------------------------------------------------------
+
+    <?xml version="1.0" encoding="UTF-8"?>
+    <project xmlns="http://maven.apache.org/POM/4.0.0"
+             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                                 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    
+        <modelVersion>4.0.0</modelVersion>
+    
+        <!-- 坐标：唯一标识一个项目 -->
+        <groupId>com.example</groupId>
+        <artifactId>demo</artifactId>
+        <version>1.0.0</version>
+        <packaging>jar</packaging>
+    
+        <properties>
+            <maven.compiler.source>17</maven.compiler.source>
+            <maven.compiler.target>17</maven.compiler.target>
+            <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        </properties>
+    
+        <dependencies>
+            <dependency>
+                <groupId>com.mysql</groupId>
+                <artifactId>mysql-connector-j</artifactId>
+                <version>8.0.33</version>
+            </dependency>
+        </dependencies>
+    </project>
+
+4.1 三个坐标
+········································
+
+  元素  |  含义  |  例子
+  groupId  |  组织/包名  |  com.example
+  artifactId  |  项目名  |  demo
+  version  |  版本  |  1.0.0
+
+三者合起来唯一确定一个构件，写成 groupId:artifactId:version。
+
+4.2 packaging
+········································
+
+  值  |  产物
+  jar（默认）  |  jar 包
+  war  |  Web 应用包
+  pom  |  父项目（多模块用）
+
+4.3 properties
+········································
+
+    <properties>
+        <java.version>17</java.version>
+        <junit.version>5.10.2</junit.version>
+    </properties>
+
+在依赖里引用：
+
+    <version>${junit.version}</version>
+
+版本号集中管理，改一处全改。
+
+------------------------------------------------------------------------
+
+5. 生命周期与常用命令
+------------------------------------------------------------
+
+5.1 三套生命周期
+········································
+
+  生命周期  |  阶段（顺序执行）
+  clean  |  clean（删 target）
+  default  |  validate → compile → test → package → verify → install → deploy
+  site  |  生成项目站点
+
+跑后面的阶段会先执行前面的阶段：mvn package 会先 compile 再 test 再 package。
+
+5.2 常用命令
+········································
+
+    mvn clean              # 清理 target
+    mvn compile            # 编译
+    mvn test               # 编译 + 跑测试
+    mvn package            # 打包（生成 jar）
+    mvn install            # 安装到本地仓库
+    mvn clean package      # 清理后打包（最常用）
+    mvn dependency:tree    # 看依赖树
+    mvn -version           # 版本
+    mvn -U package         # 强制更新快照依赖
+
+5.3 跳过测试
+········································
+
+    mvn package -DskipTests           # 编译测试但不执行
+    mvn package -Dmaven.test.skip=true  # 连测试代码都不编译
+
+5.4 离线构建
+········································
+
+    mvn -o package        # 只用本地仓库，不联网
+
+------------------------------------------------------------------------
+
+6. 第一个项目实战
+------------------------------------------------------------
+
+6.1 生成项目骨架
+········································
+
+    mvn archetype:generate -DgroupId=com.example -DartifactId=demo -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false
+
+会生成标准目录 + pom.xml + 一个 App.java。
+
+6.2 写一个依赖 Gson 的小程序
+········································
+
+pom.xml 加依赖：
+
+    <dependencies>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+            <version>2.10.1</version>
+        </dependency>
+    </dependencies>
+
+src/main/java/com/example/App.java：
+
+    package com.example;
+    
+    import com.google.gson.Gson;
+    
+    public class App {
+        public static void main(String[] args) {
+            Gson gson = new Gson();
+            String json = gson.toJson(new Point(1, 2));
+            System.out.println(json);
+        }
+    
+        record Point(int x, int y) {}
+    }
+
+编译运行：
+
+    mvn compile
+    mvn exec:java -Dexec.mainClass="com.example.App"
+
+或者打包后运行：
+
+    mvn package
+    java -cp "target/demo-1.0.0.jar;依赖路径" com.example.App
+
+6.3 常见问题
+········································
+
+  问题  |  原因  |  解决
+  下载很慢  |  用的中央仓库在国外  |  配阿里云镜像
+  Could not resolve dependencies  |  网络/坐标写错  |  检查坐标、加镜像
+  编译报「不支持发行版本」  |  JDK 版本低于 pom 里写的  |  改 maven.compiler.source 或升级 JDK
+  中文乱码  |  没设编码  |  <project.build.sourceEncoding>UTF-8
+  target 越来越大  |  构建产物累积  |  mvn clean
+  IDEA 里依赖红  |  没重新导入  |  右键 pom → Maven → Reload
+
+------------------------------------------------------------------------
+
+7. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  作用  |  管依赖、管构建、统一结构
+  坐标  |  groupId + artifactId + version
+  结构  |  src/main/java 源码、src/main/resources 资源
+  生命周期  |  clean / compile / test / package / install
+  常用  |  mvn clean package
+  镜像  |  国内配置阿里云，下载快
+
+练习
+········································
+
+  1. 装好 Maven，mvn -v 看到版本；
+  2. 生成一个 quickstart 项目，跑通 mvn package；
+  3. 加一个 Gson 依赖，写个转 JSON 的 main 方法；
+  4. 配好阿里云镜像，再 mvn clean package 看下载速度。
+
+------------------------------------------------------------------------

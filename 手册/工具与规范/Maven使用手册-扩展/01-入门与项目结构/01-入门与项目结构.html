@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maven 使用手册（卷一：入门与项目结构）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="maven-使用手册卷一入门与项目结构">Maven 使用手册（卷一：入门与项目结构）</h1>
+<blockquote><p>Maven 是 Java 的「项目管家」：管依赖下载、管编译打包、管构建流程。这一卷讲清楚：装 Maven、认项目结构、写 <code>pom.xml</code>、跑生命周期。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-maven-解决什么问题">Maven 解决什么问题</a></li><li><a href="#2-安装与配置">安装与配置</a></li><li><a href="#3-标准目录结构">标准目录结构</a></li><li><a href="#4-pomxml-基础">pom.xml 基础</a></li><li><a href="#5-生命周期与常用命令">生命周期与常用命令</a></li><li><a href="#6-第一个项目实战">第一个项目实战</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-maven-解决什么问题">1. Maven 解决什么问题</h2>
+<p>没有 Maven 时：</p>
+<pre class="language-bash"><code>javac -cp "gson.jar;hikari.jar;slf4j.jar;mysql.jar" -d out src/**/*.java
+java -cp "out;gson.jar;hikari.jar;..." app.Main</code></pre>
+<p>问题：</p>
+<table><thead><tr><th>问题</th><th>说明</th></tr></thead><tbody><tr><td>依赖要手动下载</td><td>每个 jar 自己找、自己放</td></tr><tr><td>依赖有传递依赖</td><td>HikariCP 还依赖 slf4j，你不知道</td></tr><tr><td>版本冲突</td><td>两个库依赖不同版本，谁生效说不清</td></tr><tr><td>构建步骤不统一</td><td>别人拿到代码不知道怎么编译</td></tr></tbody></table>
+<p>Maven 的做法：</p>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.mysql&lt;/groupId&gt;
+    &lt;artifactId&gt;mysql-connector-j&lt;/artifactId&gt;
+    &lt;version&gt;8.0.33&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p>写一行，Maven 自动下载它和它的依赖，编译、测试、打包一条命令完成。</p>
+<table><thead><tr><th>能力</th><th>说明</th></tr></thead><tbody><tr><td>依赖管理</td><td>自动下载、传递依赖、版本冲突处理</td></tr><tr><td>标准结构</td><td>全世界 Java 项目一样的目录</td></tr><tr><td>生命周期</td><td><code>clean</code>、<code>compile</code>、<code>test</code>、<code>package</code>、<code>install</code></td></tr><tr><td>插件扩展</td><td>编译、测试、打包、生成文档、部署</td></tr><tr><td>多模块</td><td>一个大项目拆成多个模块</td></tr></tbody></table>
+<hr>
+<h2 id="2-安装与配置">2. 安装与配置</h2>
+<h3 id="21-安装">2.1 安装</h3>
+<ol><li>下载 Maven（&lt;https://maven.apache.org/download.cgi&gt;）；</li><li>解压到 <code>D:\apache-maven-3.9.x</code>；</li><li>配置环境变量：</li></ol>
+<pre class="language-powershell"><code># 新建 MAVEN_HOME
+MAVEN_HOME = D:\apache-maven-3.9.6
+
+# 加到 PATH
+PATH = %MAVEN_HOME%\bin;%PATH%</code></pre>
+<ol><li>验证：</li></ol>
+<pre class="language-bash"><code>mvn -v
+# Apache Maven 3.9.6
+# Java version: 17.0.x</code></pre>
+<h3 id="22-settingsxml">2.2 settings.xml</h3>
+<p>Maven 有两个 settings：</p>
+<table><thead><tr><th>位置</th><th>作用</th></tr></thead><tbody><tr><td><code>MAVEN_HOME/conf/settings.xml</code></td><td>全局</td></tr><tr><td><code>~/.m2/settings.xml</code></td><td>当前用户（推荐改这个）</td></tr></tbody></table>
+<p><strong>配置国内镜像</strong>（下载慢就加这个）：</p>
+<pre class="language-xml"><code>&lt;mirrors&gt;
+    &lt;mirror&gt;
+        &lt;id&gt;aliyun&lt;/id&gt;
+        &lt;mirrorOf&gt;central&lt;/mirrorOf&gt;
+        &lt;url&gt;https://maven.aliyun.com/repository/public&lt;/url&gt;
+    &lt;/mirror&gt;
+&lt;/mirrors&gt;</code></pre>
+<p><strong>改本地仓库位置</strong>（默认 <code>~/.m2/repository</code>，C 盘会越来越大）：</p>
+<pre class="language-xml"><code>&lt;localRepository&gt;D:\maven-repo&lt;/localRepository&gt;</code></pre>
+<h3 id="23-常用环境变量">2.3 常用环境变量</h3>
+<table><thead><tr><th>变量</th><th>作用</th></tr></thead><tbody><tr><td><code>MAVEN_HOME</code></td><td>Maven 安装目录</td></tr><tr><td><code>JAVA_HOME</code></td><td>JDK 目录（Maven 依赖它）</td></tr><tr><td><code>MAVEN_OPTS</code></td><td>运行参数，如 <code>-Xmx1024m</code></td></tr></tbody></table>
+<hr>
+<h2 id="3-标准目录结构">3. 标准目录结构</h2>
+<pre class="language-text"><code>my-project/
+├── pom.xml                      项目配置（核心）
+├── src/
+│   ├── main/
+│   │   ├── java/                源码
+│   │   │   └── com/example/App.java
+│   │   └── resources/           资源（配置文件、图片）
+│   │       └── config.properties
+│   └── test/
+│       ├── java/                测试代码
+│       │   └── com/example/AppTest.java
+│       └── resources/           测试资源
+└── target/                      编译输出（自动生成，别提交）</code></pre>
+<p>约定优于配置：把代码放对位置，<code>pom.xml</code> 里几乎不用写路径。</p>
+<table><thead><tr><th>目录</th><th>内容</th><th>会不会打包进 jar</th></tr></thead><tbody><tr><td><code>src/main/java</code></td><td>Java 源码</td><td>是（编译后）</td></tr><tr><td><code>src/main/resources</code></td><td>配置、图片</td><td>是</td></tr><tr><td><code>src/test/java</code></td><td>测试代码</td><td>否</td></tr><tr><td><code>src/test/resources</code></td><td>测试配置</td><td>否</td></tr><tr><td><code>target</code></td><td>构建产物</td><td>—</td></tr></tbody></table>
+<hr>
+<h2 id="4-pomxml-基础">4. pom.xml 基础</h2>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             http://maven.apache.org/xsd/maven-4.0.0.xsd"&gt;
+
+    &lt;modelVersion&gt;4.0.0&lt;/modelVersion&gt;
+
+    &lt;!-- 坐标：唯一标识一个项目 --&gt;
+    &lt;groupId&gt;com.example&lt;/groupId&gt;
+    &lt;artifactId&gt;demo&lt;/artifactId&gt;
+    &lt;version&gt;1.0.0&lt;/version&gt;
+    &lt;packaging&gt;jar&lt;/packaging&gt;
+
+    &lt;properties&gt;
+        &lt;maven.compiler.source&gt;17&lt;/maven.compiler.source&gt;
+        &lt;maven.compiler.target&gt;17&lt;/maven.compiler.target&gt;
+        &lt;project.build.sourceEncoding&gt;UTF-8&lt;/project.build.sourceEncoding&gt;
+    &lt;/properties&gt;
+
+    &lt;dependencies&gt;
+        &lt;dependency&gt;
+            &lt;groupId&gt;com.mysql&lt;/groupId&gt;
+            &lt;artifactId&gt;mysql-connector-j&lt;/artifactId&gt;
+            &lt;version&gt;8.0.33&lt;/version&gt;
+        &lt;/dependency&gt;
+    &lt;/dependencies&gt;
+&lt;/project&gt;</code></pre>
+<h3 id="41-三个坐标">4.1 三个坐标</h3>
+<table><thead><tr><th>元素</th><th>含义</th><th>例子</th></tr></thead><tbody><tr><td><code>groupId</code></td><td>组织/包名</td><td><code>com.example</code></td></tr><tr><td><code>artifactId</code></td><td>项目名</td><td><code>demo</code></td></tr><tr><td><code>version</code></td><td>版本</td><td><code>1.0.0</code></td></tr></tbody></table>
+<p>三者合起来唯一确定一个构件，写成 <code>groupId:artifactId:version</code>。</p>
+<h3 id="42-packaging">4.2 packaging</h3>
+<table><thead><tr><th>值</th><th>产物</th></tr></thead><tbody><tr><td><code>jar</code>（默认）</td><td>jar 包</td></tr><tr><td><code>war</code></td><td>Web 应用包</td></tr><tr><td><code>pom</code></td><td>父项目（多模块用）</td></tr></tbody></table>
+<h3 id="43-properties">4.3 properties</h3>
+<pre class="language-xml"><code>&lt;properties&gt;
+    &lt;java.version&gt;17&lt;/java.version&gt;
+    &lt;junit.version&gt;5.10.2&lt;/junit.version&gt;
+&lt;/properties&gt;</code></pre>
+<p>在依赖里引用：</p>
+<pre class="language-xml"><code>&lt;version&gt;${junit.version}&lt;/version&gt;</code></pre>
+<p>版本号集中管理，改一处全改。</p>
+<hr>
+<h2 id="5-生命周期与常用命令">5. 生命周期与常用命令</h2>
+<h3 id="51-三套生命周期">5.1 三套生命周期</h3>
+<table><thead><tr><th>生命周期</th><th>阶段（顺序执行）</th></tr></thead><tbody><tr><td><code>clean</code></td><td><code>clean</code>（删 target）</td></tr><tr><td><code>default</code></td><td><code>validate</code> → <code>compile</code> → <code>test</code> → <code>package</code> → <code>verify</code> → <code>install</code> → <code>deploy</code></td></tr><tr><td><code>site</code></td><td>生成项目站点</td></tr></tbody></table>
+<p><strong>跑后面的阶段会先执行前面的阶段</strong>：<code>mvn package</code> 会先 compile 再 test 再 package。</p>
+<h3 id="52-常用命令">5.2 常用命令</h3>
+<pre class="language-bash"><code>mvn clean              # 清理 target
+mvn compile            # 编译
+mvn test               # 编译 + 跑测试
+mvn package            # 打包（生成 jar）
+mvn install            # 安装到本地仓库
+mvn clean package      # 清理后打包（最常用）
+mvn dependency:tree    # 看依赖树
+mvn -version           # 版本
+mvn -U package         # 强制更新快照依赖</code></pre>
+<h3 id="53-跳过测试">5.3 跳过测试</h3>
+<pre class="language-bash"><code>mvn package -DskipTests           # 编译测试但不执行
+mvn package -Dmaven.test.skip=true  # 连测试代码都不编译</code></pre>
+<h3 id="54-离线构建">5.4 离线构建</h3>
+<pre class="language-bash"><code>mvn -o package        # 只用本地仓库，不联网</code></pre>
+<hr>
+<h2 id="6-第一个项目实战">6. 第一个项目实战</h2>
+<h3 id="61-生成项目骨架">6.1 生成项目骨架</h3>
+<pre class="language-bash"><code>mvn archetype:generate -DgroupId=com.example -DartifactId=demo -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false</code></pre>
+<p>会生成标准目录 + <code>pom.xml</code> + 一个 <code>App.java</code>。</p>
+<h3 id="62-写一个依赖-gson-的小程序">6.2 写一个依赖 Gson 的小程序</h3>
+<p><code>pom.xml</code> 加依赖：</p>
+<pre class="language-xml"><code>&lt;dependencies&gt;
+    &lt;dependency&gt;
+        &lt;groupId&gt;com.google.code.gson&lt;/groupId&gt;
+        &lt;artifactId&gt;gson&lt;/artifactId&gt;
+        &lt;version&gt;2.10.1&lt;/version&gt;
+    &lt;/dependency&gt;
+&lt;/dependencies&gt;</code></pre>
+<p><code>src/main/java/com/example/App.java</code>：</p>
+<pre class="language-java"><code>package com.example;
+
+import com.google.gson.Gson;
+
+public class App {
+    public static void main(String[] args) {
+        Gson gson = new Gson();
+        String json = gson.toJson(new Point(1, 2));
+        System.out.println(json);
+    }
+
+    record Point(int x, int y) {}
+}</code></pre>
+<p>编译运行：</p>
+<pre class="language-bash"><code>mvn compile
+mvn exec:java -Dexec.mainClass="com.example.App"</code></pre>
+<p>或者打包后运行：</p>
+<pre class="language-bash"><code>mvn package
+java -cp "target/demo-1.0.0.jar;依赖路径" com.example.App</code></pre>
+<h3 id="63-常见问题">6.3 常见问题</h3>
+<table><thead><tr><th>问题</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td>下载很慢</td><td>用的中央仓库在国外</td><td>配阿里云镜像</td></tr><tr><td><code>Could not resolve dependencies</code></td><td>网络/坐标写错</td><td>检查坐标、加镜像</td></tr><tr><td>编译报「不支持发行版本」</td><td>JDK 版本低于 pom 里写的</td><td>改 <code>maven.compiler.source</code> 或升级 JDK</td></tr><tr><td>中文乱码</td><td>没设编码</td><td><code>&lt;project.build.sourceEncoding&gt;UTF-8</code></td></tr><tr><td><code>target</code> 越来越大</td><td>构建产物累积</td><td><code>mvn clean</code></td></tr><tr><td>IDEA 里依赖红</td><td>没重新导入</td><td>右键 pom → Maven → Reload</td></tr></tbody></table>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>作用</td><td>管依赖、管构建、统一结构</td></tr><tr><td>坐标</td><td>groupId + artifactId + version</td></tr><tr><td>结构</td><td><code>src/main/java</code> 源码、<code>src/main/resources</code> 资源</td></tr><tr><td>生命周期</td><td>clean / compile / test / package / install</td></tr><tr><td>常用</td><td><code>mvn clean package</code></td></tr><tr><td>镜像</td><td>国内配置阿里云，下载快</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>装好 Maven，<code>mvn -v</code> 看到版本；</li><li>生成一个 quickstart 项目，跑通 <code>mvn package</code>；</li><li>加一个 Gson 依赖，写个转 JSON 的 main 方法；</li><li>配好阿里云镜像，再 <code>mvn clean package</code> 看下载速度。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
