@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JVM 基础使用手册（扩展 · 卷二：GC、类加载与排查）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="jvm-基础使用手册扩展--卷二gc类加载与排查">JVM 基础使用手册（扩展 · 卷二：GC、类加载与排查）</h1>
+<blockquote><p>卷一讲「内存在哪」，这一卷讲「内存怎么回收」「类怎么加载」「线上出问题怎么查」。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-gc-怎么判断垃圾">GC 怎么判断垃圾</a></li><li><a href="#2-垃圾回收算法">垃圾回收算法</a></li><li><a href="#3-常见垃圾收集器">常见垃圾收集器</a></li><li><a href="#4-类加载过程">类加载过程</a></li><li><a href="#5-双亲委派">双亲委派</a></li><li><a href="#6-常用-jvm-参数">常用 JVM 参数</a></li><li><a href="#7-线上问题排查">线上问题排查</a></li><li><a href="#8-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-gc-怎么判断垃圾">1. GC 怎么判断垃圾</h2>
+<h3 id="11-引用计数java-不用">1.1 引用计数（Java 不用）</h3>
+<p>每个对象记一个引用数，归零就回收。问题：循环引用永远不归零。</p>
+<h3 id="12-可达性分析java-用">1.2 可达性分析（Java 用）</h3>
+<p>从 <strong>GC Roots</strong> 出发遍历，遍历不到的对象就是垃圾。</p>
+<p>GC Roots 包括：</p>
+<table><thead><tr><th>类型</th><th>例子</th></tr></thead><tbody><tr><td>虚拟机栈里的局部变量</td><td>方法参数、局部对象</td></tr><tr><td>静态变量</td><td><code>static</code> 字段</td></tr><tr><td>常量</td><td>常量池引用</td></tr><tr><td>本地方法栈</td><td>JNI 引用</td></tr><tr><td>同步锁</td><td><code>synchronized</code> 持有的对象</td></tr></tbody></table>
+<pre class="language-java"><code>public void test() {
+    User u = new User();     // u 是 GC Root 引用
+    u = null;                // 断了引用，User 变成垃圾
+}</code></pre>
+<hr>
+<h2 id="2-垃圾回收算法">2. 垃圾回收算法</h2>
+<table><thead><tr><th>算法</th><th>做法</th><th>优缺点</th></tr></thead><tbody><tr><td>标记-清除</td><td>标记垃圾，再清除</td><td>有内存碎片</td></tr><tr><td>复制</td><td>把活的复制到另一块</td><td>无碎片，浪费空间</td></tr><tr><td>标记-整理</td><td>标记后把活的往一端移</td><td>无碎片，移动成本高</td></tr><tr><td>分代收集</td><td>新生代复制、老年代标记整理</td><td>综合最优</td></tr></tbody></table>
+<p>为什么新生代用复制：新生代对象大多很快死掉，存活少，复制成本低。</p>
+<hr>
+<h2 id="3-常见垃圾收集器">3. 常见垃圾收集器</h2>
+<table><thead><tr><th>收集器</th><th>年代</th><th>特点</th></tr></thead><tbody><tr><td>Serial</td><td>新生代</td><td>单线程，简单，适合小内存</td></tr><tr><td>ParNew</td><td>新生代</td><td>Serial 多线程版</td></tr><tr><td>Parallel Scavenge</td><td>新生代</td><td>吞吐量优先</td></tr><tr><td>Serial Old / Parallel Old</td><td>老年代</td><td>对应老年代版本</td></tr><tr><td>CMS</td><td>老年代</td><td>并发标记，低停顿（已废弃）</td></tr><tr><td><strong>G1</strong></td><td>全堆</td><td><strong>JDK 9+ 默认</strong>，可预测停顿</td></tr><tr><td>ZGC</td><td>全堆</td><td>超低停顿（JDK 15+ 可用）</td></tr></tbody></table>
+<h3 id="31-g1-的特点">3.1 G1 的特点</h3>
+<ul><li>把堆分成很多 Region，按收益优先回收；</li><li>可以设置目标停顿时间 <code>-XX:MaxGCPauseMillis=200</code>；</li><li>适合大堆（4GB 以上）。</li></ul>
+<p>启用：</p>
+<pre class="language-bash"><code>java -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -jar app.jar</code></pre>
+<h3 id="32-怎么选">3.2 怎么选</h3>
+<table><thead><tr><th>场景</th><th>建议</th></tr></thead><tbody><tr><td>小内存、单核</td><td>Serial</td></tr><tr><td>吞吐量优先（批处理）</td><td>Parallel</td></tr><tr><td>低延迟（Web 服务）</td><td>G1 / ZGC</td></tr><tr><td>超大堆（几十 GB）</td><td>ZGC</td></tr></tbody></table>
+<hr>
+<h2 id="4-类加载过程">4. 类加载过程</h2>
+<pre class="language-text"><code>加载 → 验证 → 准备 → 解析 → 初始化</code></pre>
+<table><thead><tr><th>阶段</th><th>做什么</th></tr></thead><tbody><tr><td>加载</td><td>读 <code>.class</code>，生成 Class 对象</td></tr><tr><td>验证</td><td>检查字节码合法性</td></tr><tr><td>准备</td><td>静态变量分配内存、赋零值</td></tr><tr><td>解析</td><td>符号引用转直接引用</td></tr><tr><td>初始化</td><td>执行 <code>static</code> 块和静态赋值</td></tr></tbody></table>
+<p>注意：<code>static final</code> 常量在<strong>准备阶段</strong>就赋了值，<code>static</code> 变量在<strong>初始化阶段</strong>才赋值。</p>
+<pre class="language-java"><code>static int a = 10;              // 准备阶段 a=0，初始化阶段 a=10
+static final int B = 20;        // 准备阶段 B=20</code></pre>
+<h3 id="41-什么时候触发初始化">4.1 什么时候触发初始化</h3>
+<table><thead><tr><th>情况</th><th>例子</th></tr></thead><tbody><tr><td><code>new</code></td><td><code>new User()</code></td></tr><tr><td>访问静态字段</td><td><code>User.count</code></td></tr><tr><td>访问静态方法</td><td><code>User.init()</code></td></tr><tr><td>反射</td><td><code>Class.forName("User")</code></td></tr><tr><td>子类初始化</td><td>先初始化父类</td></tr><tr><td>启动类</td><td><code>main</code> 所在类</td></tr></tbody></table>
+<hr>
+<h2 id="5-双亲委派">5. 双亲委派</h2>
+<p>类加载器收到加载请求，先交给父加载器，父加载器加载不了才自己加载。</p>
+<pre class="language-text"><code>Bootstrap ClassLoader（加载 java.*）
+        ↑
+Extension / Platform ClassLoader（加载扩展）
+        ↑
+Application ClassLoader（加载 classpath）
+        ↑
+自定义 ClassLoader</code></pre>
+<p>好处：</p>
+<table><thead><tr><th>好处</th><th>说明</th></tr></thead><tbody><tr><td>安全</td><td>防止替换核心类（自己写 <code>java.lang.String</code> 没用）</td></tr><tr><td>唯一</td><td>同一个类只加载一次</td></tr></tbody></table>
+<p>打破双亲委派的场景：SPI（JDBC 驱动）、Tomcat 的 Web 应用隔离、热部署。</p>
+<hr>
+<h2 id="6-常用-jvm-参数">6. 常用 JVM 参数</h2>
+<h3 id="61-内存">6.1 内存</h3>
+<pre class="language-bash"><code>-Xms512m                 # 初始堆
+-Xmx1024m                # 最大堆（建议和 Xms 一样）
+-Xmn256m                 # 新生代
+-Xss1m                   # 线程栈
+-XX:MetaspaceSize=128m
+-XX:MaxMetaspaceSize=256m</code></pre>
+<h3 id="62-gc">6.2 GC</h3>
+<pre class="language-bash"><code>-XX:+UseG1GC
+-XX:MaxGCPauseMillis=200
+-XX:+PrintGCDetails
+-Xlog:gc*:file=gc.log    # JDK 9+ 日志</code></pre>
+<h3 id="63-排查">6.3 排查</h3>
+<pre class="language-bash"><code>-XX:+HeapDumpOnOutOfMemoryError
+-XX:HeapDumpPath=./dumps</code></pre>
+<p>出 OOM 自动导出堆快照，事后分析。</p>
+<h3 id="64-常用参数速查">6.4 常用参数速查</h3>
+<table><thead><tr><th>参数</th><th>作用</th></tr></thead><tbody><tr><td><code>-Xms</code> / <code>-Xmx</code></td><td>堆初始/最大</td></tr><tr><td><code>-Xss</code></td><td>栈大小</td></tr><tr><td><code>-XX:+UseG1GC</code></td><td>用 G1</td></tr><tr><td><code>-XX:+HeapDumpOnOutOfMemoryError</code></td><td>OOM 时导出</td></tr><tr><td><code>-Xlog:gc*</code></td><td>GC 日志</td></tr><tr><td><code>-XX:MaxMetaspaceSize</code></td><td>元空间上限</td></tr></tbody></table>
+<hr>
+<h2 id="7-线上问题排查">7. 线上问题排查</h2>
+<h3 id="71-cpu-100">7.1 CPU 100%</h3>
+<pre class="language-bash"><code>top -Hp &lt;pid&gt;            # 找占 CPU 的线程
+printf "%x\n" &lt;tid&gt;      # 线程 id 转十六进制
+jstack &lt;pid&gt; | grep -A 30 &lt;十六进制&gt;</code></pre>
+<p>看栈里在干什么：死循环、频繁 GC、正则回溯。</p>
+<h3 id="72-内存泄漏">7.2 内存泄漏</h3>
+<pre class="language-bash"><code>jmap -dump:format=b,file=heap.hprof &lt;pid&gt;</code></pre>
+<p>用 MAT（Eclipse Memory Analyzer）打开，看：</p>
+<ul><li>哪个对象占内存最多；</li><li>谁引用着它（GC Roots 路径）；</li><li>是不是静态集合只增不减。</li></ul>
+<h3 id="73-gc-频繁">7.3 GC 频繁</h3>
+<pre class="language-bash"><code>jstat -gc &lt;pid&gt; 1000 10</code></pre>
+<p>关注：</p>
+<table><thead><tr><th>指标</th><th>含义</th></tr></thead><tbody><tr><td><code>YGC</code> / <code>YGCT</code></td><td>新生代 GC 次数/耗时</td></tr><tr><td><code>FGC</code> / <code>FGCT</code></td><td>Full GC 次数/耗时</td></tr><tr><td><code>GCT</code></td><td>总 GC 时间</td></tr></tbody></table>
+<p>Full GC 频繁 → 老年代对象太多 → 查大对象、缓存、泄漏。</p>
+<h3 id="74-排查口诀">7.4 排查口诀</h3>
+<pre class="language-text"><code>CPU 高 → top + jstack
+内存涨 → jmap dump + MAT
+GC 多 → jstat + GC 日志
+线程卡 → jstack 找 BLOCKED</code></pre>
+<hr>
+<h2 id="8-本卷小结与练习">8. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>判断垃圾</td><td>可达性分析，GC Roots</td></tr><tr><td>算法</td><td>新生代复制，老年代标记整理</td></tr><tr><td>收集器</td><td>G1 是默认，低延迟选 G1/ZGC</td></tr><tr><td>类加载</td><td>加载→验证→准备→解析→初始化</td></tr><tr><td>双亲委派</td><td>先父后子，防篡改核心类</td></tr><tr><td>排查</td><td><code>jps</code> → <code>jstack</code>/<code>jmap</code>/<code>jstat</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 <code>jstat -gc</code> 观察一次 Full GC 前后的老年代变化；</li><li>写一段「静态 Map 只增不减」的代码，用 <code>jmap</code> 导出并找出泄漏；</li><li>用 <code>jstack</code> 抓一次死锁（两个线程互相等）；</li><li>给自己的程序加 <code>-XX:+HeapDumpOnOutOfMemoryError</code>，模拟一次 OOM。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

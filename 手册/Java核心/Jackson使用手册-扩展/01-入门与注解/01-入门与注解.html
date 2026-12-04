@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jackson 使用手册（扩展 · 卷一：入门与注解）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="jackson-使用手册扩展--卷一入门与注解">Jackson 使用手册（扩展 · 卷一：入门与注解）</h1>
+<blockquote><p>Jackson 是 Java 生态里最常用的 JSON 库，Spring 默认就用它。这一卷讲：<code>ObjectMapper</code> 怎么用、注解怎么加、泛型怎么读，以及和 Gson 的对照。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-jackson-是什么">Jackson 是什么</a></li><li><a href="#2-依赖与基本用法">依赖与基本用法</a></li><li><a href="#3-常用注解">常用注解</a></li><li><a href="#4-集合与泛型">集合与泛型</a></li><li><a href="#5-和-gson-的对照">和 Gson 的对照</a></li><li><a href="#6-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-jackson-是什么">1. Jackson 是什么</h2>
+<table><thead><tr><th>功能</th><th>说明</th></tr></thead><tbody><tr><td>序列化</td><td>Java 对象 → JSON</td></tr><tr><td>反序列化</td><td>JSON → Java 对象</td></tr><tr><td>树模型</td><td>JSON 当树操作</td></tr><tr><td>流式</td><td>大 JSON 流式读写</td></tr></tbody></table>
+<p>核心类只有一个：<code>ObjectMapper</code>。</p>
+<pre class="language-java"><code>ObjectMapper mapper = new ObjectMapper();</code></pre>
+<p>它是<strong>线程安全</strong>的，可以全局复用一个实例。</p>
+<hr>
+<h2 id="2-依赖与基本用法">2. 依赖与基本用法</h2>
+<h3 id="21-依赖">2.1 依赖</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.fasterxml.jackson.core&lt;/groupId&gt;
+    &lt;artifactId&gt;jackson-databind&lt;/artifactId&gt;
+    &lt;version&gt;2.17.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<h3 id="22-序列化">2.2 序列化</h3>
+<pre class="language-java"><code>public class User {
+    private int id;
+    private String name;
+    private boolean vip;
+
+    // getter / setter / 无参构造
+}
+
+ObjectMapper mapper = new ObjectMapper();
+User u = new User();
+u.setId(1);
+u.setName("小明");
+u.setVip(true);
+
+String json = mapper.writeValueAsString(u);
+// {"id":1,"name":"小明","vip":true}</code></pre>
+<h3 id="23-反序列化">2.3 反序列化</h3>
+<pre class="language-java"><code>String json = "{\"id\":1,\"name\":\"小明\",\"vip\":true}";
+User u = mapper.readValue(json, User.class);</code></pre>
+<h3 id="24-格式化输出">2.4 格式化输出</h3>
+<pre class="language-java"><code>String pretty = mapper.writerWithDefaultPrettyPrinter()
+        .writeValueAsString(u);</code></pre>
+<h3 id="25-读写文件">2.5 读写文件</h3>
+<pre class="language-java"><code>mapper.writeValue(Path.of("user.json").toFile(), u);
+User u2 = mapper.readValue(Path.of("user.json").toFile(), User.class);</code></pre>
+<h3 id="26-树模型">2.6 树模型</h3>
+<pre class="language-java"><code>JsonNode root = mapper.readTree(json);
+root.get("name").asText();
+root.get("id").asInt();</code></pre>
+<p>适合「只取几个字段、不想建类」的场景。</p>
+<hr>
+<h2 id="3-常用注解">3. 常用注解</h2>
+<table><thead><tr><th>注解</th><th>作用</th></tr></thead><tbody><tr><td><code>@JsonProperty("user_name")</code></td><td>指定 JSON 字段名</td></tr><tr><td><code>@JsonIgnore</code></td><td>忽略这个字段</td></tr><tr><td><code>@JsonIgnoreProperties({"password"})</code></td><td>类级别忽略</td></tr><tr><td><code>@JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")</code></td><td>日期格式</td></tr><tr><td><code>@JsonAlias("oldName")</code></td><td>反序列化时接受别名</td></tr><tr><td><code>@JsonInclude(NON_NULL)</code></td><td>空值不输出</td></tr><tr><td><code>@JsonProperty(access = READ_ONLY)</code></td><td>只序列化不反序列化</td></tr><tr><td><code>@JsonUnwrapped</code></td><td>把内层对象字段摊平</td></tr></tbody></table>
+<pre class="language-java"><code>public class User {
+
+    @JsonProperty("user_id")
+    private int id;
+
+    private String name;
+
+    @JsonIgnore
+    private String password;
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    private LocalDateTime createdAt;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String email;
+}</code></pre>
+<p>序列化结果：</p>
+<pre class="language-json"><code>{"user_id":1,"name":"小明","createdAt":"2026-01-01 08:00:00"}</code></pre>
+<p>（<code>password</code> 被忽略，<code>email</code> 为 null 不输出，<code>createdAt</code> 用了指定格式）</p>
+<hr>
+<h2 id="4-集合与泛型">4. 集合与泛型</h2>
+<h3 id="41-list">4.1 List</h3>
+<pre class="language-java"><code>List&lt;User&gt; users = mapper.readValue(json,
+        new TypeReference&lt;List&lt;User&gt;&gt;() {});</code></pre>
+<h3 id="42-map">4.2 Map</h3>
+<pre class="language-java"><code>Map&lt;String, Integer&gt; map = mapper.readValue(json,
+        new TypeReference&lt;Map&lt;String, Integer&gt;&gt;() {});</code></pre>
+<h3 id="43-泛型包装">4.3 泛型包装</h3>
+<pre class="language-java"><code>class ApiResponse&lt;T&gt; {
+    private int code;
+    private T data;
+    // getter/setter
+}
+
+ApiResponse&lt;User&gt; resp = mapper.readValue(json,
+        new TypeReference&lt;ApiResponse&lt;User&gt;&gt;() {});</code></pre>
+<p><code>TypeReference</code> 是必须的，直接写 <code>ApiResponse.class</code> 会丢泛型信息（泛型擦除）。</p>
+<h3 id="44-序列化泛型对象">4.4 序列化泛型对象</h3>
+<pre class="language-java"><code>String json = mapper.writeValueAsString(resp);   // 不需要 TypeReference</code></pre>
+<hr>
+<h2 id="5-和-gson-的对照">5. 和 Gson 的对照</h2>
+<table><thead><tr><th>能力</th><th>Jackson</th><th>Gson</th></tr></thead><tbody><tr><td>默认实例</td><td><code>new ObjectMapper()</code></td><td><code>new Gson()</code></td></tr><tr><td>序列化</td><td><code>writeValueAsString</code></td><td><code>toJson</code></td></tr><tr><td>反序列化</td><td><code>readValue</code></td><td><code>fromJson</code></td></tr><tr><td>泛型</td><td><code>TypeReference</code></td><td><code>TypeToken</code></td></tr><tr><td>字段重命名</td><td><code>@JsonProperty</code></td><td><code>@SerializedName</code></td></tr><tr><td>忽略字段</td><td><code>@JsonIgnore</code></td><td><code>transient</code></td></tr><tr><td>日期格式</td><td><code>@JsonFormat</code></td><td><code>setDateFormat</code></td></tr><tr><td>未知字段</td><td>默认抛异常，可配</td><td>默认忽略</td></tr><tr><td>性能</td><td>优秀</td><td>良好</td></tr><tr><td>Spring 默认</td><td>是</td><td>否</td></tr></tbody></table>
+<p>Jackson 更容易「严格」，Gson 更「宽容」。项目里用哪个，看团队和框架。</p>
+<hr>
+<h2 id="6-本卷小结与练习">6. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>核心</td><td>一个 <code>ObjectMapper</code> 全局复用</td></tr><tr><td>序列化</td><td><code>writeValueAsString</code></td></tr><tr><td>反序列化</td><td><code>readValue(json, Class)</code></td></tr><tr><td>泛型</td><td><code>TypeReference</code></td></tr><tr><td>注解</td><td><code>@JsonProperty</code>、<code>@JsonIgnore</code>、<code>@JsonFormat</code></td></tr><tr><td>对照</td><td>比 Gson 严格，Spring 默认</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>把 <code>User</code> 对象转 JSON，再转回对象；</li><li>给字段加 <code>@JsonProperty</code> 改名字，验证输出；</li><li>用 <code>TypeReference</code> 解析一个 <code>List&lt;User&gt;</code>；</li><li>用 <code>JsonNode</code> 从一段 JSON 里只取 <code>name</code> 和 <code>id</code>。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

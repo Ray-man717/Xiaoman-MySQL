@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正则表达式使用手册（扩展 · 卷一：语法基础）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="正则表达式使用手册扩展--卷一语法基础">正则表达式使用手册（扩展 · 卷一：语法基础）</h1>
+<blockquote><p>正则 = 用一段「模式字符串」描述文本规则，用来校验、提取、替换。这一卷把语法讲全：元字符、字符类、量词、分组、边界、贪婪与懒惰。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-正则是什么">正则是什么</a></li><li><a href="#2-普通字符与元字符">普通字符与元字符</a></li><li><a href="#3-字符类">字符类</a></li><li><a href="#4-量词">量词</a></li><li><a href="#5-边界">边界</a></li><li><a href="#6-分组与捕获">分组与捕获</a></li><li><a href="#7-选择与转义">选择与转义</a></li><li><a href="#8-贪婪与懒惰">贪婪与懒惰</a></li><li><a href="#9-常用模式速查">常用模式速查</a></li><li><a href="#10-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-正则是什么">1. 正则是什么</h2>
+<pre class="language-text"><code>模式：\d{3}-\d{4}
+匹配：123-4567</code></pre>
+<p>用途：</p>
+<table><thead><tr><th>用途</th><th>例子</th></tr></thead><tbody><tr><td>校验</td><td>手机号、邮箱、密码强度</td></tr><tr><td>提取</td><td>从文本里抓 URL、数字、日期</td></tr><tr><td>替换</td><td>脱敏、格式化</td></tr><tr><td>切分</td><td>按多个分隔符拆分</td></tr></tbody></table>
+<p>学习顺序：先会「读」，再会「写」，最后才追求「短」。</p>
+<hr>
+<h2 id="2-普通字符与元字符">2. 普通字符与元字符</h2>
+<p><strong>普通字符</strong>就是字面匹配：</p>
+<pre class="language-text"><code>abc     匹配 "abc"
+123     匹配 "123"</code></pre>
+<p><strong>元字符</strong>有特殊含义：</p>
+<pre class="language-text"><code>. * + ? ^ $ ( ) [ ] { } | \</code></pre>
+<p>想匹配元字符本身，要转义：<code>\.</code>、<code>\*</code>、<code>\(</code>。</p>
+<p><code>.</code> 匹配任意一个字符（除了换行）：</p>
+<pre class="language-text"><code>a.c     匹配 "abc"、"a1c"、"a c"</code></pre>
+<hr>
+<h2 id="3-字符类">3. 字符类</h2>
+<h3 id="31-方括号">3.1 方括号</h3>
+<pre class="language-text"><code>[abc]       匹配 a、b、c 中任意一个
+[^abc]      匹配不是 a、b、c 的任意一个
+[a-z]       匹配小写字母
+[A-Z]       匹配大写字母
+[a-zA-Z0-9] 匹配字母和数字
+[0-9]       等同于 \d</code></pre>
+<h3 id="32-预定义字符类">3.2 预定义字符类</h3>
+<table><thead><tr><th>写法</th><th>含义</th><th>等价</th></tr></thead><tbody><tr><td><code>\d</code></td><td>数字</td><td><code>[0-9]</code></td></tr><tr><td><code>\D</code></td><td>非数字</td><td><code>[^0-9]</code></td></tr><tr><td><code>\w</code></td><td>单词字符</td><td><code>[a-zA-Z0-9_]</code></td></tr><tr><td><code>\W</code></td><td>非单词字符</td><td><code>[^a-zA-Z0-9_]</code></td></tr><tr><td><code>\s</code></td><td>空白</td><td><code>[ \t\n\r\f]</code></td></tr><tr><td><code>\S</code></td><td>非空白</td><td><code>[^ \t\n\r\f]</code></td></tr></tbody></table>
+<pre class="language-java"><code>"\\d+".matches("123");       // true（Java 字符串里反斜杠要写两个）</code></pre>
+<p>注意：<strong>Java 字符串里 <code>\d</code> 要写成 <code>"\\d"</code></strong>，因为 <code>\</code> 在 Java 字符串里是转义符。</p>
+<hr>
+<h2 id="4-量词">4. 量词</h2>
+<table><thead><tr><th>量词</th><th>含义</th></tr></thead><tbody><tr><td><code>*</code></td><td>0 次或多次</td></tr><tr><td><code>+</code></td><td>1 次或多次</td></tr><tr><td><code>?</code></td><td>0 次或 1 次</td></tr><tr><td><code>{n}</code></td><td>恰好 n 次</td></tr><tr><td><code>{n,}</code></td><td>至少 n 次</td></tr><tr><td><code>{n,m}</code></td><td>n 到 m 次</td></tr></tbody></table>
+<p>例子：</p>
+<pre class="language-text"><code>\d{3}          三个数字
+\d{3,5}        三到五个数字
+\d+            一个或多个数字
+colou?r        "color" 或 "colour"
+a.*b           以 a 开头、b 结尾的任意</code></pre>
+<p>组合：</p>
+<pre class="language-text"><code>^\d{11}$       11 位数字（手机号格式）
+^[a-z]{6,20}$  6–20 位小写字母</code></pre>
+<hr>
+<h2 id="5-边界">5. 边界</h2>
+<table><thead><tr><th>边界</th><th>含义</th></tr></thead><tbody><tr><td><code>^</code></td><td>字符串开头（多行模式每行开头）</td></tr><tr><td><code>$</code></td><td>字符串结尾</td></tr><tr><td><code>\b</code></td><td>单词边界</td></tr><tr><td><code>\B</code></td><td>非单词边界</td></tr></tbody></table>
+<pre class="language-text"><code>^\d+$           整个字符串都是数字
+\bcat\b         独立的单词 cat（不会匹配 category）</code></pre>
+<p><code>\b</code> 很有用：「找单词」而不是「找子串」。</p>
+<hr>
+<h2 id="6-分组与捕获">6. 分组与捕获</h2>
+<h3 id="61-圆括号分组">6.1 圆括号分组</h3>
+<pre class="language-text"><code>(\d{4})-(\d{2})-(\d{2})</code></pre>
+<p>匹配 <code>2026-01-01</code> 时：</p>
+<table><thead><tr><th>组</th><th>值</th></tr></thead><tbody><tr><td>0（整个匹配）</td><td>2026-01-01</td></tr><tr><td>1</td><td>2026</td></tr><tr><td>2</td><td>01</td></tr><tr><td>3</td><td>01</td></tr></tbody></table>
+<h3 id="62-非捕获分组">6.2 非捕获分组</h3>
+<p>只想分组、不想捕获：</p>
+<pre class="language-text"><code>(?:abc)+</code></pre>
+<p><code>(?:...)</code> 不产生捕获组，省内存、避免组号混乱。</p>
+<h3 id="63-分组--量词">6.3 分组 + 量词</h3>
+<pre class="language-text"><code>(ab)+      匹配 "ab"、"abab"、"ababab"</code></pre>
+<h3 id="64-反向引用">6.4 反向引用</h3>
+<p>引用前面第 n 组：</p>
+<pre class="language-text"><code>(\d)\1     两个相同数字，如 "11"、"22"</code></pre>
+<h3 id="65-命名分组">6.5 命名分组</h3>
+<pre class="language-text"><code>(?&lt;year&gt;\d{4})-(?&lt;month&gt;\d{2})</code></pre>
+<p>Java 里：</p>
+<pre class="language-java"><code>Matcher m = Pattern.compile("(?&lt;year&gt;\\d{4})-(?&lt;month&gt;\\d{2})")
+        .matcher("2026-01");
+m.find();
+m.group("year");     // "2026"
+m.group("month");    // "01"</code></pre>
+<hr>
+<h2 id="7-选择与转义">7. 选择与转义</h2>
+<h3 id="71-或-">7.1 或 <code>|</code></h3>
+<pre class="language-text"><code>cat|dog         匹配 "cat" 或 "dog"
+(red|blue)      匹配红色或蓝色
+\.(jpg|png|gif)$  匹配这几种扩展名</code></pre>
+<p>注意优先级：<code>a|bc</code> 是「a 或 bc」，要匹配「ab 或 c」得写 <code>(a|b)c</code>。</p>
+<h3 id="72-转义">7.2 转义</h3>
+<p>要匹配这些字符本身，前面加 <code>\</code>：</p>
+<pre class="language-text"><code>\.  \( \)  \[ \]  \{ \}  \+  \*  \?  \|  \\  \^  \$</code></pre>
+<p>Java 里再转义一层：</p>
+<pre class="language-java"><code>"\\."        // 匹配字面量点
+"\\\\"       // 匹配字面量反斜杠</code></pre>
+<hr>
+<h2 id="8-贪婪与懒惰">8. 贪婪与懒惰</h2>
+<p>默认是<strong>贪婪</strong>：尽可能多匹配。</p>
+<pre class="language-text"><code>".*"   对 &lt;b&gt;bold&lt;/b&gt; 会匹配整个 &lt;b&gt;bold&lt;/b&gt;</code></pre>
+<p>加 <code>?</code> 变<strong>懒惰</strong>：尽可能少匹配。</p>
+<pre class="language-text"><code>".*?"  对 &lt;b&gt;bold&lt;/b&gt; 只匹配 &lt;b&gt;</code></pre>
+<table><thead><tr><th>写法</th><th>行为</th></tr></thead><tbody><tr><td><code>*</code></td><td>贪婪</td></tr><tr><td><code>*?</code></td><td>懒惰</td></tr><tr><td><code>+</code></td><td>贪婪</td></tr><tr><td><code>+?</code></td><td>懒惰</td></tr><tr><td><code>??</code></td><td>懒惰的 0/1</td></tr></tbody></table>
+<p>还有一个<strong>占有量词</strong>（不回溯）：<code>*+</code>、<code>++</code>，性能场景用。</p>
+<hr>
+<h2 id="9-常用模式速查">9. 常用模式速查</h2>
+<table><thead><tr><th>目标</th><th>模式</th></tr></thead><tbody><tr><td>整数</td><td><code>^-?\d+$</code></td></tr><tr><td>小数</td><td><code>^-?\d+(\.\d+)?$</code></td></tr><tr><td>手机号（中国）</td><td><code>^1[3-9]\d{9}$</code></td></tr><tr><td>邮箱（简版）</td><td><code>^[\w.+-]+@[\w-]+\.[\w.]+$</code></td></tr><tr><td>日期</td><td><code>^\d{4}-\d{2}-\d{2}$</code></td></tr><tr><td>时间</td><td><code>^\d{2}:\d{2}(:\d{2})?$</code></td></tr><tr><td>中文</td><td><code>^[\u4e00-\u9fa5]+$</code></td></tr><tr><td>邮编</td><td><code>^\d{6}$</code></td></tr><tr><td>身份证（18 位）</td><td><code>^\d{17}[\dXx]$</code></td></tr><tr><td>URL</td><td><code>^https?://[\w.-]+(:\d+)?(/.*)?$</code></td></tr><tr><td>密码 8–20 位含字母数字</td><td><code>^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,20}$</code></td></tr><tr><td>空白行</td><td><code>^\s*$</code></td></tr><tr><td>重复词</td><td><code>\b(\w+)\s+\1\b</code></td></tr></tbody></table>
+<hr>
+<h2 id="10-本卷小结与练习">10. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>概念</th><th>记住这一句</th></tr></thead><tbody><tr><td>元字符</td><td>`. * + ? ^ $ ( ) [ ] { }</td><td>\`</td></tr><tr><td>字符类</td><td><code>\d</code> <code>\w</code> <code>\s</code> 和方括号</td></tr><tr><td>量词</td><td><code>*</code> <code>+</code> <code>?</code> <code>{n,m}</code></td></tr><tr><td>边界</td><td><code>^</code> <code>$</code> <code>\b</code></td></tr><tr><td>分组</td><td><code>()</code> 捕获，<code>(?:)</code> 不捕获</td></tr><tr><td>贪婪</td><td>默认多，加 <code>?</code> 变少</td></tr><tr><td>Java</td><td>反斜杠写两个</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>写一个「11 位手机号」的正则，并测试有效/无效各 3 个；</li><li>写一个「只允许字母数字下划线、6–20 位」的用户名正则；</li><li>用分组提取 <code>2026-01-01</code> 里的年月日；</li><li>用 <code>.*?</code> 匹配 <code>"a1" "b2"</code> 里的两个引号内容。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

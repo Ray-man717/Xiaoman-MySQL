@@ -1,0 +1,214 @@
+﻿Jackson 使用手册（扩展 · 卷一：入门与注解）
+============================================================
+
+  Jackson 是 Java 生态里最常用的 JSON 库，Spring 默认就用它。
+  这一卷讲：ObjectMapper 怎么用、注解怎么加、泛型怎么读，以及和 Gson 的对照。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. Jackson 是什么
+  2. 依赖与基本用法
+  3. 常用注解
+  4. 集合与泛型
+  5. 和 Gson 的对照
+  6. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. Jackson 是什么
+------------------------------------------------------------
+
+  功能  |  说明
+  序列化  |  Java 对象 → JSON
+  反序列化  |  JSON → Java 对象
+  树模型  |  JSON 当树操作
+  流式  |  大 JSON 流式读写
+
+核心类只有一个：ObjectMapper。
+
+    ObjectMapper mapper = new ObjectMapper();
+
+它是线程安全的，可以全局复用一个实例。
+
+------------------------------------------------------------------------
+
+2. 依赖与基本用法
+------------------------------------------------------------
+
+2.1 依赖
+········································
+
+    <dependency>
+        <groupId>com.fasterxml.jackson.core</groupId>
+        <artifactId>jackson-databind</artifactId>
+        <version>2.17.0</version>
+    </dependency>
+
+2.2 序列化
+········································
+
+    public class User {
+        private int id;
+        private String name;
+        private boolean vip;
+    
+        // getter / setter / 无参构造
+    }
+    
+    ObjectMapper mapper = new ObjectMapper();
+    User u = new User();
+    u.setId(1);
+    u.setName("小明");
+    u.setVip(true);
+    
+    String json = mapper.writeValueAsString(u);
+    // {"id":1,"name":"小明","vip":true}
+
+2.3 反序列化
+········································
+
+    String json = "{\"id\":1,\"name\":\"小明\",\"vip\":true}";
+    User u = mapper.readValue(json, User.class);
+
+2.4 格式化输出
+········································
+
+    String pretty = mapper.writerWithDefaultPrettyPrinter()
+            .writeValueAsString(u);
+
+2.5 读写文件
+········································
+
+    mapper.writeValue(Path.of("user.json").toFile(), u);
+    User u2 = mapper.readValue(Path.of("user.json").toFile(), User.class);
+
+2.6 树模型
+········································
+
+    JsonNode root = mapper.readTree(json);
+    root.get("name").asText();
+    root.get("id").asInt();
+
+适合「只取几个字段、不想建类」的场景。
+
+------------------------------------------------------------------------
+
+3. 常用注解
+------------------------------------------------------------
+
+  注解  |  作用
+  @JsonProperty("user_name")  |  指定 JSON 字段名
+  @JsonIgnore  |  忽略这个字段
+  @JsonIgnoreProperties({"password"})  |  类级别忽略
+  @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")  |  日期格式
+  @JsonAlias("oldName")  |  反序列化时接受别名
+  @JsonInclude(NON_NULL)  |  空值不输出
+  @JsonProperty(access = READ_ONLY)  |  只序列化不反序列化
+  @JsonUnwrapped  |  把内层对象字段摊平
+
+    public class User {
+    
+        @JsonProperty("user_id")
+        private int id;
+    
+        private String name;
+    
+        @JsonIgnore
+        private String password;
+    
+        @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+        private LocalDateTime createdAt;
+    
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private String email;
+    }
+
+序列化结果：
+
+    {"user_id":1,"name":"小明","createdAt":"2026-01-01 08:00:00"}
+
+（password 被忽略，email 为 null 不输出，createdAt 用了指定格式）
+
+------------------------------------------------------------------------
+
+4. 集合与泛型
+------------------------------------------------------------
+
+4.1 List
+········································
+
+    List<User> users = mapper.readValue(json,
+            new TypeReference<List<User>>() {});
+
+4.2 Map
+········································
+
+    Map<String, Integer> map = mapper.readValue(json,
+            new TypeReference<Map<String, Integer>>() {});
+
+4.3 泛型包装
+········································
+
+    class ApiResponse<T> {
+        private int code;
+        private T data;
+        // getter/setter
+    }
+    
+    ApiResponse<User> resp = mapper.readValue(json,
+            new TypeReference<ApiResponse<User>>() {});
+
+TypeReference 是必须的，直接写 ApiResponse.class 会丢泛型信息（泛型擦除）。
+
+4.4 序列化泛型对象
+········································
+
+    String json = mapper.writeValueAsString(resp);   // 不需要 TypeReference
+
+------------------------------------------------------------------------
+
+5. 和 Gson 的对照
+------------------------------------------------------------
+
+  能力  |  Jackson  |  Gson
+  默认实例  |  new ObjectMapper()  |  new Gson()
+  序列化  |  writeValueAsString  |  toJson
+  反序列化  |  readValue  |  fromJson
+  泛型  |  TypeReference  |  TypeToken
+  字段重命名  |  @JsonProperty  |  @SerializedName
+  忽略字段  |  @JsonIgnore  |  transient
+  日期格式  |  @JsonFormat  |  setDateFormat
+  未知字段  |  默认抛异常，可配  |  默认忽略
+  性能  |  优秀  |  良好
+  Spring 默认  |  是  |  否
+
+Jackson 更容易「严格」，Gson 更「宽容」。项目里用哪个，看团队和框架。
+
+------------------------------------------------------------------------
+
+6. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  核心  |  一个 ObjectMapper 全局复用
+  序列化  |  writeValueAsString
+  反序列化  |  readValue(json, Class)
+  泛型  |  TypeReference
+  注解  |  @JsonProperty、@JsonIgnore、@JsonFormat
+  对照  |  比 Gson 严格，Spring 默认
+
+练习
+········································
+
+  1. 把 User 对象转 JSON，再转回对象；
+  2. 给字段加 @JsonProperty 改名字，验证输出；
+  3. 用 TypeReference 解析一个 List<User>；
+  4. 用 JsonNode 从一段 JSON 里只取 name 和 id。
+
+------------------------------------------------------------------------

@@ -16,6 +16,10 @@
   要存一组数据、按键查找、去重  |  集合类使用手册（Java核心/集合类使用手册/README.html）
   想写更简洁的代码（Lambda、Stream）  |  Java 进阶特性使用手册（Java核心/Java进阶特性使用手册/README.html）
   想学常见的设计模式  |  设计模式使用手册（扩展）（Java核心/设计模式使用手册-扩展/README.html）
+  想搞懂 JVM 内存与 GC  |  JVM 基础使用手册（扩展）（Java核心/JVM基础使用手册-扩展/README.html）
+  想用 Jackson 处理 JSON  |  Jackson 使用手册（扩展）（Java核心/Jackson使用手册-扩展/README.html）
+  想补数据结构与算法  |  数据结构与算法使用手册（扩展）（Java核心/数据结构与算法使用手册-扩展/README.html）
+  想学会写正则  |  正则表达式使用手册（扩展）（Java核心/正则表达式使用手册-扩展/README.html）
   想给程序做个窗口界面  |  Swing 使用手册（界面开发/Swing使用手册/README.html） 或 JavaFX 使用手册（界面开发/JavaFX使用手册/README.html）
   想让程序存数据、查数据  |  SQL 查询手册（数据库/SQL查询手册/SQL查询手册.html）
   想用 Java 连数据库、增删改查  |  JDBC 使用手册（数据库/JDBC使用手册/README.html）
@@ -71,6 +75,10 @@
   数据库设计（扩展）  |  表设计、范式、索引设计、EXPLAIN  |  ★★☆  |  建表之前
   MyBatis（扩展）  |  映射、动态 SQL、分页、事务、缓存  |  ★★☆  |  JDBC 写烦了
   设计模式（扩展）  |  15 个常用模式与场景  |  ★★★  |  项目结构乱时
+  JVM（扩展）  |  内存、GC、类加载、排查  |  ★★★  |  想懂底层时
+  Jackson（扩展）  |  JSON 序列化、注解、多态  |  ★★☆  |  处理 JSON 时
+  数据结构与算法（扩展）  |  线性结构、树、排序、算法思想  |  ★★★  |  想打基础时
+  正则表达式（扩展）  |  语法、校验、提取、脱敏  |  ★★☆  |  处理文本时
   Swing  |  用 JDK 自带工具做桌面窗口  |  ★★☆  |  想做出界面
   JavaFX  |  更好看的桌面界面，支持 CSS  |  ★★☆  |  想要好看
   SQL 查询  |  数据库查询语句大全  |  ★★☆  |  需要存数据

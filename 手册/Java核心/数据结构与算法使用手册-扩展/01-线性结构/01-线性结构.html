@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数据结构与算法使用手册（扩展 · 卷一：线性结构）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="数据结构与算法使用手册扩展--卷一线性结构">数据结构与算法使用手册（扩展 · 卷一：线性结构）</h1>
+<blockquote><p>集合类你会用了，但「为什么 ArrayList 查得快、LinkedList 插得快」得从数据结构说起。这一卷讲：复杂度、数组、链表、栈、队列、哈希表。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-复杂度是什么">复杂度是什么</a></li><li><a href="#2-数组">数组</a></li><li><a href="#3-链表">链表</a></li><li><a href="#4-栈">栈</a></li><li><a href="#5-队列">队列</a></li><li><a href="#6-哈希表">哈希表</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-复杂度是什么">1. 复杂度是什么</h2>
+<p>衡量「数据量变大时，耗时怎么涨」。</p>
+<table><thead><tr><th>复杂度</th><th>名字</th><th>例子</th></tr></thead><tbody><tr><td>O(1)</td><td>常数</td><td>数组按下标取</td></tr><tr><td>O(log n)</td><td>对数</td><td>二分查找</td></tr><tr><td>O(n)</td><td>线性</td><td>遍历一遍</td></tr><tr><td>O(n log n)</td><td>线性对数</td><td>快排、归并</td></tr><tr><td>O(n²)</td><td>平方</td><td>双重循环</td></tr><tr><td>O(2ⁿ)</td><td>指数</td><td>暴力递归</td></tr></tbody></table>
+<p>数据量 100 万时：</p>
+<table><thead><tr><th>复杂度</th><th>大约操作次数</th></tr></thead><tbody><tr><td>O(log n)</td><td>20</td></tr><tr><td>O(n)</td><td>100 万</td></tr><tr><td>O(n²)</td><td>1 万亿（不可接受）</td></tr></tbody></table>
+<p><code>O(1)</code> 的哈希查找是集合类快的根本原因。</p>
+<hr>
+<h2 id="2-数组">2. 数组</h2>
+<pre class="language-java"><code>int[] arr = new int[5];
+arr[2] = 10;           // O(1)
+int v = arr[2];        // O(1)</code></pre>
+<table><thead><tr><th>操作</th><th>复杂度</th><th>说明</th></tr></thead><tbody><tr><td>按下标访问</td><td>O(1)</td><td>内存连续，算地址</td></tr><tr><td>查找某个值</td><td>O(n)</td><td>要遍历</td></tr><tr><td>尾部插入</td><td>O(1)（未满）</td><td></td></tr><tr><td>中间插入/删除</td><td>O(n)</td><td>要挪动后面元素</td></tr></tbody></table>
+<p><code>ArrayList</code> 的底层就是数组：查快、中间插删慢、扩容要复制。</p>
+<hr>
+<h2 id="3-链表">3. 链表</h2>
+<pre class="language-java"><code>class Node {
+    int value;
+    Node next;
+
+    Node(int value) {
+        this.value = value;
+    }
+}</code></pre>
+<table><thead><tr><th>操作</th><th>复杂度</th></tr></thead><tbody><tr><td>按位置访问</td><td>O(n)（从头走）</td></tr><tr><td>头部插入</td><td>O(1)</td></tr><tr><td>已知节点后插入</td><td>O(1)</td></tr><tr><td>查找</td><td>O(n)</td></tr></tbody></table>
+<p>数组 vs 链表：</p>
+<table><thead><tr><th></th><th>数组</th><th>链表</th></tr></thead><tbody><tr><td>随机访问</td><td>O(1)</td><td>O(n)</td></tr><tr><td>头插</td><td>O(n)</td><td>O(1)</td></tr><tr><td>内存</td><td>连续</td><td>分散、有指针开销</td></tr><tr><td>缓存友好</td><td>好</td><td>差</td></tr></tbody></table>
+<p><code>LinkedList</code> 就是双向链表。</p>
+<hr>
+<h2 id="4-栈">4. 栈</h2>
+<p><strong>后进先出（LIFO）</strong>。</p>
+<pre class="language-java"><code>Deque&lt;Integer&gt; stack = new ArrayDeque&lt;&gt;();
+
+stack.push(1);
+stack.push(2);
+stack.pop();        // 2
+stack.peek();       // 1</code></pre>
+<table><thead><tr><th>操作</th><th>复杂度</th></tr></thead><tbody><tr><td>push</td><td>O(1)</td></tr><tr><td>pop</td><td>O(1)</td></tr><tr><td>peek</td><td>O(1)</td></tr></tbody></table>
+<p>用途：</p>
+<table><thead><tr><th>场景</th><th>例子</th></tr></thead><tbody><tr><td>括号匹配</td><td><code>({[]})</code> 判断</td></tr><tr><td>表达式求值</td><td>逆波兰</td></tr><tr><td>撤销操作</td><td>编辑器</td></tr><tr><td>方法调用</td><td>JVM 栈</td></tr></tbody></table>
+<p>练习：判断括号是否匹配</p>
+<pre class="language-java"><code>static boolean valid(String s) {
+    Deque&lt;Character&gt; stack = new ArrayDeque&lt;&gt;();
+    for (char c : s.toCharArray()) {
+        if (c == '(' || c == '[' || c == '{') {
+            stack.push(c);
+        } else {
+            if (stack.isEmpty()) {
+                return false;
+            }
+            char top = stack.pop();
+            if ((c == ')' &amp;&amp; top != '(') ||
+                (c == ']' &amp;&amp; top != '[') ||
+                (c == '}' &amp;&amp; top != '{')) {
+                return false;
+            }
+        }
+    }
+    return stack.isEmpty();
+}</code></pre>
+<hr>
+<h2 id="5-队列">5. 队列</h2>
+<p><strong>先进先出（FIFO）</strong>。</p>
+<pre class="language-java"><code>Queue&lt;Integer&gt; queue = new ArrayDeque&lt;&gt;();
+
+queue.offer(1);
+queue.offer(2);
+queue.poll();        // 1
+queue.peek();        // 2</code></pre>
+<table><thead><tr><th>操作</th><th>复杂度</th></tr></thead><tbody><tr><td>offer</td><td>O(1)</td></tr><tr><td>poll</td><td>O(1)</td></tr></tbody></table>
+<p>变体：</p>
+<table><thead><tr><th>类型</th><th>特点</th><th>用途</th></tr></thead><tbody><tr><td>普通队列</td><td>先进先出</td><td>任务排队</td></tr><tr><td>双端队列 <code>Deque</code></td><td>两端都能进出</td><td>滑动窗口</td></tr><tr><td>优先队列 <code>PriorityQueue</code></td><td>按优先级出队</td><td>任务调度、Top K</td></tr><tr><td>阻塞队列</td><td>空/满会等</td><td>生产者消费者</td></tr></tbody></table>
+<p>优先队列例子：</p>
+<pre class="language-java"><code>PriorityQueue&lt;Integer&gt; pq = new PriorityQueue&lt;&gt;();   // 小顶堆
+pq.offer(5);
+pq.offer(1);
+pq.offer(3);
+pq.poll();    // 1</code></pre>
+<hr>
+<h2 id="6-哈希表">6. 哈希表</h2>
+<p><strong>用哈希函数把 key 映射到数组下标，实现 O(1) 查找。</strong></p>
+<pre class="language-text"><code>key "abc" ──hash──▶ 索引 3 ──▶ 桶里存 value</code></pre>
+<table><thead><tr><th>操作</th><th>平均</th><th>最坏</th></tr></thead><tbody><tr><td>put</td><td>O(1)</td><td>O(n)（全冲突）</td></tr><tr><td>get</td><td>O(1)</td><td>O(n)</td></tr></tbody></table>
+<p>冲突处理：</p>
+<table><thead><tr><th>方法</th><th>说明</th></tr></thead><tbody><tr><td>链地址法</td><td>同一个桶挂链表（Java HashMap）</td></tr><tr><td>开放寻址</td><td>冲突了就找下一个空位</td></tr></tbody></table>
+<p>Java <code>HashMap</code> 的细节（集合类手册有详细版）：</p>
+<ul><li>默认容量 16，负载因子 0.75；</li><li>链表长度 ≥ 8 且容量 ≥ 64 转红黑树；</li><li>扩容翻倍，重新分布。</li></ul>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>结构</th><th>特点</th></tr></thead><tbody><tr><td>数组</td><td>随机访问 O(1)，插删 O(n)</td></tr><tr><td>链表</td><td>头插 O(1)，访问 O(n)</td></tr><tr><td>栈</td><td>后进先出</td></tr><tr><td>队列</td><td>先进先出</td></tr><tr><td>哈希表</td><td>平均 O(1)，最坏 O(n)</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用数组手写一个「能动态扩容」的列表；</li><li>用链表反转一个链表；</li><li>用栈判断括号匹配；</li><li>用优先队列取出一组数里最大的 3 个。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

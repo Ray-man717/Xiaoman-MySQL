@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JVM 基础使用手册（扩展 · 卷一：内存结构）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="jvm-基础使用手册扩展--卷一内存结构">JVM 基础使用手册（扩展 · 卷一：内存结构）</h1>
+<blockquote><p>知道 JVM 怎么分内存，才能看懂 OOM、GC 日志和「为什么堆栈溢出」。这一卷讲运行时数据区、堆的分代、对象怎么放、常见内存错误。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-jvm-是什么">JVM 是什么</a></li><li><a href="#2-运行时数据区">运行时数据区</a></li><li><a href="#3-堆与分代">堆与分代</a></li><li><a href="#4-栈与栈帧">栈与栈帧</a></li><li><a href="#5-方法区与元空间">方法区与元空间</a></li><li><a href="#6-对象在内存里长什么样">对象在内存里长什么样</a></li><li><a href="#7-常见内存错误">常见内存错误</a></li><li><a href="#8-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-jvm-是什么">1. JVM 是什么</h2>
+<p>JVM（Java Virtual Machine）是运行 Java 字节码的虚拟机。</p>
+<pre class="language-text"><code>.java ──javac──▶ .class（字节码）──JVM──▶ 机器码</code></pre>
+<p>一次编译，多平台运行，靠的就是「不同平台有自己的 JVM 实现」。</p>
+<table><thead><tr><th>部分</th><th>作用</th></tr></thead><tbody><tr><td>类加载器</td><td>把 <code>.class</code> 加载进内存</td></tr><tr><td>运行时数据区</td><td>存类、对象、方法调用</td></tr><tr><td>执行引擎</td><td>解释/编译字节码</td></tr><tr><td>本地方法接口</td><td>调 C/C++ 本地方法</td></tr></tbody></table>
+<hr>
+<h2 id="2-运行时数据区">2. 运行时数据区</h2>
+<pre class="language-text"><code>┌─────────────────────────────────────┐
+│              线程共享                │
+│  ┌───────────┐  ┌────────────────┐  │
+│  │   堆 Heap  │  │ 方法区/元空间   │  │
+│  └───────────┘  └────────────────┘  │
+└─────────────────────────────────────┘
+┌─────────────────────────────────────┐
+│              线程私有                │
+│  程序计数器 │ 虚拟机栈 │ 本地方法栈   │
+└─────────────────────────────────────┘</code></pre>
+<table><thead><tr><th>区域</th><th>存什么</th><th>线程</th><th>会 OOM 吗</th></tr></thead><tbody><tr><td>堆</td><td>对象实例、数组</td><td>共享</td><td>会（<code>Java heap space</code>）</td></tr><tr><td>方法区（元空间）</td><td>类信息、常量、静态变量</td><td>共享</td><td>会（<code>Metaspace</code>）</td></tr><tr><td>虚拟机栈</td><td>栈帧（局部变量、操作数栈）</td><td>私有</td><td>会（<code>StackOverflowError</code>）</td></tr><tr><td>本地方法栈</td><td>native 方法调用</td><td>私有</td><td>会</td></tr><tr><td>程序计数器</td><td>当前执行到哪条指令</td><td>私有</td><td>不会</td></tr></tbody></table>
+<hr>
+<h2 id="3-堆与分代">3. 堆与分代</h2>
+<p>堆是垃圾回收的主战场，按「对象活多久」分代：</p>
+<pre class="language-text"><code>堆 = 新生代 + 老年代
+新生代 = Eden + Survivor0 + Survivor1</code></pre>
+<p>默认比例（JDK 8+）：</p>
+<table><thead><tr><th>区域</th><th>比例</th></tr></thead><tbody><tr><td>新生代 : 老年代</td><td>1 : 2</td></tr><tr><td>Eden : S0 : S1</td><td>8 : 1 : 1</td></tr></tbody></table>
+<p>对象的一生：</p>
+<pre class="language-text"><code>1. new 出来 → 放 Eden
+2. Eden 满了 → Minor GC，活下来的进 S0
+3. 再 GC，S0 的进 S1，年龄 +1
+4. 年龄到 15（默认）→ 进老年代
+5. 老年代满了 → Full GC</code></pre>
+<p>为什么要分代：大多数对象「朝生夕死」，分代后只回收新生代，效率高。</p>
+<table><thead><tr><th>参数</th><th>作用</th></tr></thead><tbody><tr><td><code>-Xms</code></td><td>初始堆大小</td></tr><tr><td><code>-Xmx</code></td><td>最大堆大小</td></tr><tr><td><code>-Xmn</code></td><td>新生代大小</td></tr><tr><td><code>-Xss</code></td><td>每个线程栈大小</td></tr><tr><td><code>-XX:SurvivorRatio</code></td><td>Eden 与 Survivor 比例</td></tr><tr><td><code>-XX:MaxTenuringThreshold</code></td><td>晋升老年代的年龄</td></tr></tbody></table>
+<p>例子：</p>
+<pre class="language-bash"><code>java -Xms512m -Xmx1024m -Xss1m -jar app.jar</code></pre>
+<hr>
+<h2 id="4-栈与栈帧">4. 栈与栈帧</h2>
+<p>每次方法调用压入一个栈帧：</p>
+<pre class="language-text"><code>栈帧
+├── 局部变量表（参数、局部变量）
+├── 操作数栈（计算临时值）
+├── 动态链接
+└── 方法返回地址</code></pre>
+<p>递归太深：</p>
+<pre class="language-java"><code>static int f(int n) {
+    return f(n + 1);      // 无限递归
+}</code></pre>
+<p>报错：</p>
+<pre class="language-text"><code>java.lang.StackOverflowError</code></pre>
+<p>处理：检查递归终止条件、改循环、调大 <code>-Xss</code>（治标不治本）。</p>
+<p>栈和堆的区别：</p>
+<table><thead><tr><th></th><th>栈</th><th>堆</th></tr></thead><tbody><tr><td>存什么</td><td>方法调用、局部变量</td><td>对象、数组</td></tr><tr><td>速度</td><td>快</td><td>慢</td></tr><tr><td>回收</td><td>方法结束自动弹栈</td><td>GC 回收</td></tr><tr><td>大小</td><td>小（默认 512KB–1MB）</td><td>大（几百 MB–几 GB）</td></tr></tbody></table>
+<hr>
+<h2 id="5-方法区与元空间">5. 方法区与元空间</h2>
+<p>JDK 8 之前叫「永久代」（PermGen），JDK 8 之后改成「元空间」（Metaspace），放在<strong>本地内存</strong>而不是堆里。</p>
+<table><thead><tr><th>内容</th><th>说明</th></tr></thead><tbody><tr><td>类元信息</td><td>类结构、方法字节码</td></tr><tr><td>运行时常量池</td><td>字面量、符号引用</td></tr><tr><td>静态变量</td><td><code>static</code> 字段</td></tr></tbody></table>
+<p>元空间 OOM 的典型原因：</p>
+<pre class="language-java"><code>// 动态生成大量类（CGLIB、反射代理）→ 元空间爆
+java.lang.OutOfMemoryError: Metaspace</code></pre>
+<p>参数：</p>
+<table><thead><tr><th>参数</th><th>作用</th></tr></thead><tbody><tr><td><code>-XX:MetaspaceSize</code></td><td>初始阈值</td></tr><tr><td><code>-XX:MaxMetaspaceSize</code></td><td>上限（不设默认无限）</td></tr></tbody></table>
+<hr>
+<h2 id="6-对象在内存里长什么样">6. 对象在内存里长什么样</h2>
+<p>对象头 + 实例数据 + 对齐填充：</p>
+<pre class="language-text"><code>┌──────────────┬──────────────┬──────────┐
+│   对象头      │   实例数据    │ 对齐填充  │
+│ Mark Word    │  字段值       │          │
+│ 类型指针      │              │          │
+└──────────────┴──────────────┴──────────┘</code></pre>
+<table><thead><tr><th>部分</th><th>内容</th></tr></thead><tbody><tr><td>Mark Word</td><td>哈希码、GC 年龄、锁标志</td></tr><tr><td>类型指针</td><td>指向类元数据</td></tr><tr><td>实例数据</td><td>成员变量</td></tr><tr><td>对齐填充</td><td>补齐到 8 字节倍数</td></tr></tbody></table>
+<p>对象创建流程：</p>
+<pre class="language-text"><code>1. 检查常量池有没有这个类 → 没有就加载
+2. 分配内存（指针碰撞 / 空闲列表）
+3. 初始化零值
+4. 设置对象头
+5. 执行构造方法</code></pre>
+<hr>
+<h2 id="7-常见内存错误">7. 常见内存错误</h2>
+<table><thead><tr><th>错误</th><th>原因</th><th>排查</th></tr></thead><tbody><tr><td><code>Java heap space</code></td><td>堆里对象太多</td><td>查大对象、加 <code>-Xmx</code>、查内存泄漏</td></tr><tr><td><code>GC overhead limit exceeded</code></td><td>GC 太频繁但回收不了多少</td><td>查泄漏</td></tr><tr><td><code>Metaspace</code></td><td>类太多（动态代理）</td><td>查类加载</td></tr><tr><td><code>StackOverflowError</code></td><td>递归太深</td><td>改代码</td></tr><tr><td><code>OutOfMemoryError: unable to create new native thread</code></td><td>线程太多</td><td>查线程池</td></tr><tr><td><code>Direct buffer memory</code></td><td>堆外内存超了</td><td>查 NIO</td></tr></tbody></table>
+<p>定位工具：</p>
+<table><thead><tr><th>工具</th><th>用途</th></tr></thead><tbody><tr><td><code>jps</code></td><td>找进程 id</td></tr><tr><td><code>jmap -heap &lt;pid&gt;</code></td><td>看堆使用</td></tr><tr><td><code>jmap -dump:format=b,file=heap.hprof &lt;pid&gt;</code></td><td>导出堆快照</td></tr><tr><td><code>jstack &lt;pid&gt;</code></td><td>看线程栈</td></tr><tr><td><code>jstat -gc &lt;pid&gt; 1000</code></td><td>每秒看 GC</td></tr><tr><td>MAT / JProfiler</td><td>分析堆转储</td></tr></tbody></table>
+<hr>
+<h2 id="8-本卷小结与练习">8. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>线程共享</td><td>堆、方法区（元空间）</td></tr><tr><td>线程私有</td><td>程序计数器、栈</td></tr><tr><td>堆</td><td>新生代（Eden + Survivor）+ 老年代</td></tr><tr><td>对象</td><td>Eden 出生，年龄到 15 进老年代</td></tr><tr><td>栈</td><td>方法调用，递归太深 <code>StackOverflowError</code></td></tr><tr><td>元空间</td><td>放类信息，JDK 8 后在本地内存</td></tr><tr><td>工具</td><td><code>jmap</code>、<code>jstack</code>、<code>jstat</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 <code>java -Xmx64m</code> 跑一个不断创建对象的程序，观察 <code>Java heap space</code>；</li><li>写一个无限递归，观察 <code>StackOverflowError</code>；</li><li>用 <code>jps</code> + <code>jmap -heap</code> 看自己程序的堆使用；</li><li>用 <code>jstat -gc</code> 观察一次 Minor GC 前后各区域变化。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

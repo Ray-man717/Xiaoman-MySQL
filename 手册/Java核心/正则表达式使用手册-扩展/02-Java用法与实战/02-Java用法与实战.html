@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正则表达式使用手册（扩展 · 卷二：Java 用法与实战）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="正则表达式使用手册扩展--卷二java-用法与实战">正则表达式使用手册（扩展 · 卷二：Java 用法与实战）</h1>
+<blockquote><p>卷一学会写模式，这一卷讲在 Java 里怎么用：<code>Pattern</code>/<code>Matcher</code>、校验、提取、替换、脱敏，以及回溯爆炸这种坑。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-java-正则-api">Java 正则 API</a></li><li><a href="#2-四个常用方法">四个常用方法</a></li><li><a href="#3-分组提取">分组提取</a></li><li><a href="#4-常见校验">常见校验</a></li><li><a href="#5-提取文本">提取文本</a></li><li><a href="#6-替换与脱敏">替换与脱敏</a></li><li><a href="#7-性能与回溯">性能与回溯</a></li><li><a href="#8-常见坑">常见坑</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-java-正则-api">1. Java 正则 API</h2>
+<p>三个类：</p>
+<table><thead><tr><th>类</th><th>作用</th></tr></thead><tbody><tr><td><code>Pattern</code></td><td>编译后的正则（可复用）</td></tr><tr><td><code>Matcher</code></td><td>匹配器，执行匹配</td></tr><tr><td><code>String</code> 方法</td><td>简化版（<code>matches</code>、<code>replaceAll</code>、<code>split</code>）</td></tr></tbody></table>
+<pre class="language-java"><code>import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+Pattern p = Pattern.compile("\\d+");
+Matcher m = p.matcher("abc123def456");
+
+while (m.find()) {
+    System.out.println(m.group());    // 123、456
+}</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>预编译</td><td><code>Pattern.compile</code> 一次，重复用</td></tr><tr><td>线程安全</td><td><code>Pattern</code> 线程安全，<code>Matcher</code> 不安全</td></tr><tr><td>复用</td><td>频繁匹配时一定预编译</td></tr></tbody></table>
+<hr>
+<h2 id="2-四个常用方法">2. 四个常用方法</h2>
+<h3 id="21-stringmatches整串匹配">2.1 String.matches：整串匹配</h3>
+<pre class="language-java"><code>"13812345678".matches("^1[3-9]\\d{9}$");   // true</code></pre>
+<p>注意：<code>matches</code> 要求<strong>整个字符串</strong>匹配，等价于前后加了 <code>^...$</code>。</p>
+<h3 id="22-stringreplaceall替换">2.2 String.replaceAll：替换</h3>
+<pre class="language-java"><code>"a1b2c3".replaceAll("\\d", "#");       // "a#b#c#"
+"a  b   c".replaceAll("\\s+", " ");    // "a b c"</code></pre>
+<h3 id="23-stringsplit切分">2.3 String.split：切分</h3>
+<pre class="language-java"><code>"a,b;c".split("[,;]");                 // ["a", "b", "c"]
+"a1b22c".split("\\d+");                // ["a", "b", "c"]</code></pre>
+<p>注意：<code>split</code> 参数是正则，<code>.</code> 要写成 <code>\\.</code>。</p>
+<h3 id="24-matcherfind--group查找提取">2.4 Matcher.find / group：查找提取</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("(\\d{4})-(\\d{2})-(\\d{2})");
+Matcher m = p.matcher("日期：2026-01-15，结束：2026-02-01");
+
+while (m.find()) {
+    System.out.println(m.group(1) + "/" + m.group(2) + "/" + m.group(3));
+}</code></pre>
+<table><thead><tr><th>方法</th><th>作用</th></tr></thead><tbody><tr><td><code>find()</code></td><td>找下一个匹配</td></tr><tr><td><code>group()</code></td><td>整个匹配</td></tr><tr><td><code>group(n)</code></td><td>第 n 组</td></tr><tr><td><code>start()</code> / <code>end()</code></td><td>匹配位置</td></tr><tr><td><code>lookingAt()</code></td><td>从开头匹配（不要求结尾）</td></tr></tbody></table>
+<hr>
+<h2 id="3-分组提取">3. 分组提取</h2>
+<h3 id="31-按编号取">3.1 按编号取</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("(\\w+)@(\\w+)\\.com");
+Matcher m = p.matcher("邮箱 abc@example.com");
+if (m.find()) {
+    System.out.println(m.group(1));   // abc
+    System.out.println(m.group(2));   // example
+}</code></pre>
+<h3 id="32-命名分组">3.2 命名分组</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("(?&lt;user&gt;\\w+)@(?&lt;domain&gt;\\w+)\\.com");
+Matcher m = p.matcher("abc@example.com");
+if (m.find()) {
+    System.out.println(m.group("user"));     // abc
+    System.out.println(m.group("domain"));   // example
+}</code></pre>
+<p>命名分组可读性更好，组多了不容易搞错。</p>
+<h3 id="33-提取到-map">3.3 提取到 Map</h3>
+<pre class="language-java"><code>static Map&lt;String, String&gt; extract(String text, Pattern p) {
+    Map&lt;String, String&gt; map = new HashMap&lt;&gt;();
+    Matcher m = p.matcher(text);
+    if (m.find()) {
+        for (String name : new String[]{"user", "domain"}) {
+            map.put(name, m.group(name));
+        }
+    }
+    return map;
+}</code></pre>
+<hr>
+<h2 id="4-常见校验">4. 常见校验</h2>
+<pre class="language-java"><code>public final class Validators {
+
+    private Validators() {
+    }
+
+    /** 手机号：1 开头，第二位 3-9，共 11 位 */
+    public static boolean isPhone(String s) {
+        return s != null &amp;&amp; s.matches("^1[3-9]\\d{9}$");
+    }
+
+    /** 邮箱（简版） */
+    public static boolean isEmail(String s) {
+        return s != null &amp;&amp; s.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$");
+    }
+
+    /** 身份证：18 位，最后一位可以是 X */
+    public static boolean isIdCard(String s) {
+        return s != null &amp;&amp; s.matches("^\\d{17}[\\dXx]$");
+    }
+
+    /** 日期 yyyy-MM-dd */
+    public static boolean isDate(String s) {
+        return s != null &amp;&amp; s.matches("^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");
+    }
+
+    /** 密码：8-20 位，必须含字母和数字 */
+    public static boolean isStrongPassword(String s) {
+        return s != null &amp;&amp; s.matches("^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{8,20}$");
+    }
+
+    /** 用户名：字母数字下划线，4-16 位 */
+    public static boolean isUsername(String s) {
+        return s != null &amp;&amp; s.matches("^\\w{4,16}$");
+    }
+}</code></pre>
+<p>使用：</p>
+<pre class="language-java"><code>System.out.println(Validators.isPhone("13812345678"));   // true
+System.out.println(Validators.isPhone("12345"));         // false</code></pre>
+<table><thead><tr><th>校验</th><th>正则</th><th>说明</th></tr></thead><tbody><tr><td>手机号</td><td><code>^1[3-9]\d{9}$</code></td><td>不覆盖所有号段，够用</td></tr><tr><td>邮箱</td><td><code>^[\w.+-]+@[\w-]+(\.[\w-]+)+$</code></td><td>简版，标准很复杂</td></tr><tr><td>身份证</td><td><code>^\d{17}[\dXx]$</code></td><td>不校验校验位</td></tr><tr><td>日期</td><td>见上</td><td>粗略校验，真实日期用 <code>LocalDate.parse</code></td></tr><tr><td>密码</td><td>见上</td><td>用前瞻断言</td></tr><tr><td>用户名</td><td><code>^\w{4,16}$</code></td><td></td></tr></tbody></table>
+<hr>
+<h2 id="5-提取文本">5. 提取文本</h2>
+<h3 id="51-提取所有数字">5.1 提取所有数字</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("\\d+");
+Matcher m = p.matcher("温度 26.4，湿度 55，报警 2 次");
+
+List&lt;Integer&gt; nums = new ArrayList&lt;&gt;();
+while (m.find()) {
+    nums.add(Integer.parseInt(m.group()));
+}</code></pre>
+<h3 id="52-提取-url">5.2 提取 URL</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("https?://[\\w./-]+");
+Matcher m = p.matcher("访问 https://example.com/a 和 http://test.cn");
+while (m.find()) {
+    System.out.println(m.group());
+}</code></pre>
+<h3 id="53-提取日志里的时间">5.3 提取日志里的时间</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}");
+Matcher m = p.matcher("2026-01-01 08:00:00 ERROR 连接失败");
+if (m.find()) {
+    System.out.println(m.group());
+}</code></pre>
+<h3 id="54-提取-html-标签内文字简单场景">5.4 提取 HTML 标签内文字（简单场景）</h3>
+<pre class="language-java"><code>Pattern p = Pattern.compile("&lt;title&gt;(.*?)&lt;/title&gt;");
+Matcher m = p.matcher("&lt;title&gt;我的页面&lt;/title&gt;");
+if (m.find()) {
+    System.out.println(m.group(1));   // 我的页面
+}</code></pre>
+<p>注意：<strong>正则不适合解析嵌套 HTML</strong>，正式解析用 Jsoup。</p>
+<hr>
+<h2 id="6-替换与脱敏">6. 替换与脱敏</h2>
+<h3 id="61-手机号脱敏">6.1 手机号脱敏</h3>
+<pre class="language-java"><code>String phone = "13812345678";
+String masked = phone.replaceAll("(\\d{3})\\d{4}(\\d{4})", "$1****$2");
+// "138****5678"</code></pre>
+<h3 id="62-邮箱脱敏">6.2 邮箱脱敏</h3>
+<pre class="language-java"><code>String email = "abcdef@example.com";
+String masked = email.replaceAll("(\\w{2})\\w+(@.*)", "$1****$2");
+// "ab****@example.com"</code></pre>
+<h3 id="63-卡号每-4-位空格">6.3 卡号每 4 位空格</h3>
+<pre class="language-java"><code>String card = "6222020200112233445";
+String formatted = card.replaceAll("(\\d{4})(?=\\d)", "$1 ");
+// "6222 0202 0011 2233 445"</code></pre>
+<p><code>(?=...)</code> 是前瞻：后面还有数字才插空格。</p>
+<h3 id="64-去多余空格">6.4 去多余空格</h3>
+<pre class="language-java"><code>String s = "  a   b    c  ";
+String t = s.trim().replaceAll("\\s+", " ");</code></pre>
+<h3 id="65-替换的--引用">6.5 替换的 <code>$</code> 引用</h3>
+<pre class="language-java"><code>"abc123".replaceAll("([a-z]+)(\\d+)", "$2-$1");   // "123-abc"</code></pre>
+<p><code>$1</code>、<code>$2</code> 引用捕获组，<code>$0</code> 是整个匹配。</p>
+<hr>
+<h2 id="7-性能与回溯">7. 性能与回溯</h2>
+<h3 id="71-预编译">7.1 预编译</h3>
+<pre class="language-java"><code>// 差：循环里每次编译
+for (String s : list) {
+    s.matches("\\d+");
+}
+
+// 好：编译一次
+Pattern P = Pattern.compile("\\d+");
+for (String s : list) {
+    P.matcher(s).matches();
+}</code></pre>
+<h3 id="72-回溯爆炸">7.2 回溯爆炸</h3>
+<pre class="language-java"><code>// 危险：嵌套量词
+Pattern.compile("(a+)+$");</code></pre>
+<p>输入 <code>aaaaaaaaaaaaaaaaaaaaaaaaa!</code> 时，回溯次数指数增长，CPU 打满。</p>
+<table><thead><tr><th>危险写法</th><th>说明</th></tr></thead><tbody><tr><td><code>(a+)+</code></td><td>嵌套量词</td></tr><tr><td><code>(a|aa)+</code></td><td>或的重叠</td></tr><tr><td><code>.*.*.*</code></td><td>多个贪婪</td></tr></tbody></table>
+<p>避免：</p>
+<table><thead><tr><th>做法</th><th>说明</th></tr></thead><tbody><tr><td>减少嵌套量词</td><td>用 <code>a+</code> 而不是 <code>(a+)+</code></td></tr><tr><td>用占有量词</td><td><code>a++</code>（不回溯）</td></tr><tr><td>限制输入长度</td><td>校验前先限长度</td></tr><tr><td>用更精确的模式</td><td>别用 <code>.*</code> 兜底</td></tr></tbody></table>
+<h3 id="73-性能建议">7.3 性能建议</h3>
+<table><thead><tr><th>建议</th><th>说明</th></tr></thead><tbody><tr><td>预编译</td><td><code>Pattern</code> 复用</td></tr><tr><td>加边界</td><td><code>^...$</code> 减少无效尝试</td></tr><tr><td>少用 <code>.*</code></td><td>明确字符类</td></tr><tr><td>长文本分段</td><td>不要对整本书跑正则</td></tr><tr><td>超时控制</td><td>不可信输入要限长</td></tr></tbody></table>
+<hr>
+<h2 id="8-常见坑">8. 常见坑</h2>
+<table><thead><tr><th>坑</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>Java 里 <code>\d</code> 写成 <code>"\d"</code></td><td>编译错误/不是想匹配的</td><td>写 <code>"\\d"</code></td></tr><tr><td><code>matches</code> 以为部分匹配</td><td>结果 false</td><td>它要求整串匹配</td></tr><tr><td><code>split</code> 用 <code>.</code></td><td>全被切开</td><td>写 <code>"\\."</code></td></tr><tr><td>贪婪 <code>.*</code> 吃掉太多</td><td>匹配多了</td><td>用 <code>.*?</code></td></tr><tr><td>中文匹配不到</td><td><code>\w</code> 不含中文</td><td>用 <code>[\u4e00-\u9fa5]</code></td></tr><tr><td>分组编号混乱</td><td><code>group(2)</code> 取错</td><td>用命名分组</td></tr><tr><td>回溯爆炸</td><td>CPU 100%</td><td>改写模式、限长</td></tr><tr><td><code>replaceAll</code> 的 <code>$</code></td><td>报错或替换错</td><td>转义 <code>\\$</code></td></tr><tr><td>邮箱正则太严格</td><td>合法邮箱被拒</td><td>用简版，发验证邮件</td></tr></tbody></table>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>API</td><td><code>Pattern</code> 预编译，<code>Matcher</code> 执行</td></tr><tr><td>整串</td><td><code>matches</code> 要求全匹配</td></tr><tr><td>提取</td><td><code>find</code> + <code>group</code></td></tr><tr><td>替换</td><td><code>replaceAll</code> + <code>$1</code></td></tr><tr><td>脱敏</td><td>用分组保留前几位</td></tr><tr><td>性能</td><td>预编译、防回溯、限长</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>写一个工具类，包含手机号、邮箱、密码强度三个校验；</li><li>从一段日志里提取所有 IP 地址；</li><li>把手机号、邮箱、身份证都做脱敏；</li><li>用命名分组解析 <code>key=value</code> 形式的配置行。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
