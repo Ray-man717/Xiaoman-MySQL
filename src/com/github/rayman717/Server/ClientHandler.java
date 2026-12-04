@@ -10,15 +10,18 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ConcurrentHashMap;
 
+/** 单个 TCP 客户端的处理线程：读取客户端发来的指令。 */
 public class ClientHandler implements Runnable {
-    private Socket socket;
-    private String clientID;
+    private Socket socket;      //客户端连接
+    private String clientID;    //客户端标识（IP）
+    /** 构造：绑定连接和客户端标识。 */
     public ClientHandler(Socket socket,String clientID) {
         this.socket = socket;
         this.clientID = clientID;
     }
     @Override
     public void run() {
+        //按行读取客户端发来的指令
         try(BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(),StandardCharsets.UTF_8))){
             String line;
             Gson gson = new Gson();

@@ -22,12 +22,13 @@ public class NetworkHttp implements Runnable {
     private static final String PORT = "8080";    //监听端口
 
     private final DbConfig config;   //数据库配置
-    Connection con;
+    Connection con;   //复用的数据库连接
     /** 传入数据库配置，上报数据落库时用。 */
     public NetworkHttp(DbConfig config,Connection con) {
         this.config = config;
         this.con = con;
     }
+    /** 起 HTTP 服务并处理上报。 */
     @Override
     public void run() {
         HttpServer server = null;
@@ -50,6 +51,7 @@ public class NetworkHttp implements Runnable {
                     ActivityLog log = gson.fromJson(json, ActivityLog.class);
                     SqlUtil.saveActivityLog(config,log,con);
 
+                    //报警状态就向所有 TCP 客户端广播
                     if("alarm".equals(log.state)){
                         String message = "{\"state\":\"alarm\", \"message\":\"异常\"}";
                         ClientTcpServer.broadcastAlarm(message);

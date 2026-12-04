@@ -55,13 +55,17 @@ public class LogUtil {
     public static void error(String msg,String moduleName){
         writeLog(msg,"ERROR",LOG_FILE,moduleName);
     }
+    /** WARN 日志。 */
     public static void warn(String msg,String moduleName){writeLog(msg,"WARN",LOG_FILE,moduleName);}
+    /** DEBUG 日志。 */
     public static void debug(String msg,String moduleName){writeLog(msg,"DEBUG",LOG_FILE,moduleName);}
     /** 服务器日志 INFO。 */
     public static void serverInfo(String msg,String moduleName){writeLog(msg,"INFO",SERVER_LOG_FILE,moduleName);}
     /** 服务器日志 ERROR。 */
     public static void serverError(String msg,String moduleName){writeLog(msg,"ERROR",SERVER_LOG_FILE,moduleName);}
+    /** 服务器日志 WARN。 */
     public static void serverWarn(String msg,String moduleName){writeLog(msg,"WARN",SERVER_LOG_FILE,moduleName);}
+    /** 服务器日志 DEBUG。 */
     public static void serverDebug(String msg,String moduleName){writeLog(msg,"DEBUG",SERVER_LOG_FILE,moduleName);}
 }
 
