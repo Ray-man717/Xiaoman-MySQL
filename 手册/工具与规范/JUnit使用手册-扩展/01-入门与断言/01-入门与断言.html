@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUnit 使用手册（扩展 · 卷一：入门与断言）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="junit-使用手册扩展--卷一入门与断言">JUnit 使用手册（扩展 · 卷一：入门与断言）</h1>
+<blockquote><p>JUnit 5 是 Java 最常用的单元测试框架。这一卷讲：怎么加依赖、怎么写第一个测试、断言有哪些、参数化测试怎么写。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-单元测试是什么">单元测试是什么</a></li><li><a href="#2-junit-5-与依赖">JUnit 5 与依赖</a></li><li><a href="#3-第一个测试">第一个测试</a></li><li><a href="#4-断言">断言</a></li><li><a href="#5-生命周期">生命周期</a></li><li><a href="#6-参数化测试">参数化测试</a></li><li><a href="#7-其它常用注解">其它常用注解</a></li><li><a href="#8-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-单元测试是什么">1. 单元测试是什么</h2>
+<p>单元测试 = 在<strong>不启动整个程序</strong>的情况下，验证「一个方法/一个类」行为对不对。</p>
+<pre class="language-java"><code>// 被测代码
+public class Calculator {
+    public int add(int a, int b) {
+        return a + b;
+    }
+}
+
+// 测试代码
+@Test
+void add_shouldReturnSum() {
+    Calculator c = new Calculator();
+    assertEquals(5, c.add(2, 3));
+}</code></pre>
+<p>好处：</p>
+<table><thead><tr><th>好处</th><th>说明</th></tr></thead><tbody><tr><td>改代码不慌</td><td>跑一遍测试就知道有没有改坏</td></tr><tr><td>设计更清晰</td><td>不好测的代码往往耦合太重</td></tr><tr><td>文档作用</td><td>测试即用法示例</td></tr><tr><td>比赛加分</td><td>有测试的项目显得专业</td></tr></tbody></table>
+<hr>
+<h2 id="2-junit-5-与依赖">2. JUnit 5 与依赖</h2>
+<h3 id="21-junit-5-的组成">2.1 JUnit 5 的组成</h3>
+<table><thead><tr><th>模块</th><th>作用</th></tr></thead><tbody><tr><td>JUnit Platform</td><td>运行测试的基础设施</td></tr><tr><td>JUnit Jupiter</td><td>写测试用的 API（<code>@Test</code>、断言）</td></tr><tr><td>JUnit Vintage</td><td>兼容 JUnit 4 的测试</td></tr></tbody></table>
+<p>日常说「JUnit 5」基本指 Jupiter。</p>
+<h3 id="22-maven-依赖">2.2 Maven 依赖</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.junit.jupiter&lt;/groupId&gt;
+    &lt;artifactId&gt;junit-jupiter&lt;/artifactId&gt;
+    &lt;version&gt;5.10.2&lt;/version&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+<p><code>scope=test</code>：只参与测试编译和运行，不会打进正式包。</p>
+<h3 id="23-idea-里直接跑">2.3 IDEA 里直接跑</h3>
+<ul><li>方法左边有绿色三角，点一下即可运行；</li><li>类左边三角运行整个类；</li><li>运行结果窗口能看到通过/失败数量。</li></ul>
+<hr>
+<h2 id="3-第一个测试">3. 第一个测试</h2>
+<h3 id="31-测试类放哪">3.1 测试类放哪</h3>
+<pre class="language-text"><code>src/test/java/com/example/CalculatorTest.java</code></pre>
+<p>命名习惯：<code>被测类名 + Test</code>。</p>
+<h3 id="32-完整示例">3.2 完整示例</h3>
+<pre class="language-java"><code>package com.example;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CalculatorTest {
+
+    @Test
+    void add_shouldReturnSum() {
+        Calculator c = new Calculator();
+        assertEquals(5, c.add(2, 3));
+    }
+
+    @Test
+    void divide_byZero_shouldThrow() {
+        Calculator c = new Calculator();
+        assertThrows(ArithmeticException.class, () -&gt; c.divide(1, 0));
+    }
+}</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>方法加 <code>@Test</code></td><td>才会被当成测试</td></tr><tr><td>方法可以是 <code>void</code></td><td>不需要返回值</td></tr><tr><td>类和方法可以是包级（不写 public）</td><td>JUnit 5 允许</td></tr><tr><td>静态导入断言</td><td><code>import static org.junit.jupiter.api.Assertions.*</code></td></tr></tbody></table>
+<hr>
+<h2 id="4-断言">4. 断言</h2>
+<h3 id="41-常用断言">4.1 常用断言</h3>
+<table><thead><tr><th>断言</th><th>用途</th></tr></thead><tbody><tr><td><code>assertEquals(期望, 实际)</code></td><td>相等</td></tr><tr><td><code>assertNotEquals</code></td><td>不相等</td></tr><tr><td><code>assertTrue</code> / <code>assertFalse</code></td><td>真假</td></tr><tr><td><code>assertNull</code> / <code>assertNotNull</code></td><td>空/非空</td></tr><tr><td><code>assertThrows(异常类, 代码块)</code></td><td>抛指定异常</td></tr><tr><td><code>assertDoesNotThrow</code></td><td>不抛异常</td></tr><tr><td><code>assertAll(...)</code></td><td>一组断言全执行</td></tr><tr><td><code>assertArrayEquals</code></td><td>数组相等</td></tr><tr><td><code>assertSame</code> / <code>assertNotSame</code></td><td>同一个对象</td></tr></tbody></table>
+<pre class="language-java"><code>int result = c.add(2, 3);
+assertEquals(5, result, "加法结果不对");
+
+String s = null;
+assertNull(s);
+
+List&lt;String&gt; list = List.of("a");
+assertFalse(list.isEmpty());</code></pre>
+<h3 id="42-断言异常">4.2 断言异常</h3>
+<pre class="language-java"><code>@Test
+void divide_byZero() {
+    Calculator c = new Calculator();
+    ArithmeticException ex = assertThrows(
+            ArithmeticException.class,
+            () -&gt; c.divide(1, 0));
+
+    assertEquals("/ by zero", ex.getMessage());
+}</code></pre>
+<h3 id="43-软断言全部跑完再报">4.3 软断言（全部跑完再报）</h3>
+<pre class="language-java"><code>@Test
+void multipleChecks() {
+    Calculator c = new Calculator();
+    assertAll("计算器",
+            () -&gt; assertEquals(3, c.add(1, 2)),
+            () -&gt; assertEquals(1, c.add(-1, 2)),
+            () -&gt; assertEquals(0, c.add(2, -2)));
+}</code></pre>
+<p><code>assertAll</code> 会把所有失败都列出来，而不是第一个就停。</p>
+<h3 id="44-断言消息">4.4 断言消息</h3>
+<pre class="language-java"><code>assertEquals(5, result, "2 + 3 应该等于 5");</code></pre>
+<p>失败时消息会出现在报告里，方便定位。</p>
+<hr>
+<h2 id="5-生命周期">5. 生命周期</h2>
+<table><thead><tr><th>注解</th><th>执行时机</th></tr></thead><tbody><tr><td><code>@BeforeEach</code></td><td>每个测试方法前</td></tr><tr><td><code>@AfterEach</code></td><td>每个测试方法后</td></tr><tr><td><code>@BeforeAll</code></td><td>所有测试前一次（static）</td></tr><tr><td><code>@AfterAll</code></td><td>所有测试后一次（static）</td></tr></tbody></table>
+<pre class="language-java"><code>class DbTest {
+
+    @BeforeAll
+    static void init() {
+        System.out.println("打开数据库");
+    }
+
+    @BeforeEach
+    void setUp() {
+        System.out.println("准备数据");
+    }
+
+    @Test
+    void test1() { }
+
+    @Test
+    void test2() { }
+
+    @AfterEach
+    void tearDown() {
+        System.out.println("清理数据");
+    }
+
+    @AfterAll
+    static void close() {
+        System.out.println("关闭数据库");
+    }
+}</code></pre>
+<p>执行顺序：<code>@BeforeAll</code> → (<code>@BeforeEach</code> → <code>@Test</code> → <code>@AfterEach</code>) × N → <code>@AfterAll</code>。</p>
+<p>用途：把「创建对象、准备数据、清理」抽出来，测试方法只保留断言。</p>
+<hr>
+<h2 id="6-参数化测试">6. 参数化测试</h2>
+<p>同一段逻辑，多组数据：</p>
+<pre class="language-java"><code>import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.*;
+
+class ParaTest {
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void positive(int n) {
+        assertTrue(n &gt; 0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "1, 2, 3",
+            "2, 3, 5",
+            "0, 0, 0"
+    })
+    void add(int a, int b, int expected) {
+        assertEquals(expected, new Calculator().add(a, b));
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "  "})
+    void blank(String s) {
+        assertTrue(s == null || s.isBlank());
+    }
+}</code></pre>
+<p>常用数据源：</p>
+<table><thead><tr><th>注解</th><th>数据来源</th></tr></thead><tbody><tr><td><code>@ValueSource(ints/strings/...)</code></td><td>一组字面量</td></tr><tr><td><code>@CsvSource</code></td><td>逗号分隔的多组</td></tr><tr><td><code>@MethodSource("方法名")</code></td><td>自定义方法返回</td></tr><tr><td><code>@NullSource</code> / <code>@EmptySource</code></td><td>null / 空</td></tr><tr><td><code>@EnumSource</code></td><td>枚举所有值</td></tr></tbody></table>
+<p><code>@MethodSource</code> 示例：</p>
+<pre class="language-java"><code>static Stream&lt;Arguments&gt; cases() {
+    return Stream.of(
+            Arguments.of(1, 2, 3),
+            Arguments.of(-1, 1, 0)
+    );
+}
+
+@ParameterizedTest
+@MethodSource("cases")
+void add2(int a, int b, int expected) {
+    assertEquals(expected, new Calculator().add(a, b));
+}</code></pre>
+<hr>
+<h2 id="7-其它常用注解">7. 其它常用注解</h2>
+<table><thead><tr><th>注解</th><th>作用</th></tr></thead><tbody><tr><td><code>@DisplayName("...")</code></td><td>显示中文名</td></tr><tr><td><code>@Disabled("原因")</code></td><td>跳过这个测试</td></tr><tr><td><code>@Nested</code></td><td>嵌套测试类，分组</td></tr><tr><td><code>@Timeout(2)</code></td><td>超过 2 秒算失败</td></tr><tr><td><code>@Tag("slow")</code></td><td>打标签，可按标签跑</td></tr><tr><td><code>@RepeatedTest(3)</code></td><td>重复跑 3 次</td></tr></tbody></table>
+<pre class="language-java"><code>@DisplayName("计算器测试")
+class CalculatorTest {
+
+    @Test
+    @DisplayName("两数相加")
+    void add() { }
+
+    @Test
+    @Disabled("暂时不测")
+    void later() { }
+
+    @Test
+    @Timeout(2)
+    void fast() { }
+}</code></pre>
+<hr>
+<h2 id="8-本卷小结与练习">8. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>依赖</td><td><code>junit-jupiter</code> + <code>scope test</code></td></tr><tr><td>测试</td><td><code>@Test</code> 方法 + 断言</td></tr><tr><td>断言</td><td><code>assertEquals</code>、<code>assertThrows</code>、<code>assertAll</code></td></tr><tr><td>生命周期</td><td><code>@BeforeEach</code> / <code>@AfterEach</code> 准备清理</td></tr><tr><td>参数化</td><td><code>@ParameterizedTest</code> + <code>@CsvSource</code></td></tr><tr><td>常用</td><td><code>@DisplayName</code>、<code>@Disabled</code>、<code>@Timeout</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>给一个 <code>Calculator</code> 写 3 个测试：加、除、除零异常；</li><li>用 <code>@BeforeEach</code> 创建被测对象；</li><li>用 <code>@CsvSource</code> 测 5 组加法数据；</li><li>给一个耗时方法加 <code>@Timeout(1)</code>，观察失败。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

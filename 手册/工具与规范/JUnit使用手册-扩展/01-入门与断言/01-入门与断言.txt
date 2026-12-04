@@ -1,0 +1,346 @@
+﻿JUnit 使用手册（扩展 · 卷一：入门与断言）
+============================================================
+
+  JUnit 5 是 Java 最常用的单元测试框架。这一卷讲：怎么加依赖、怎么写第一个测试、
+  断言有哪些、参数化测试怎么写。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. 单元测试是什么
+  2. JUnit 5 与依赖
+  3. 第一个测试
+  4. 断言
+  5. 生命周期
+  6. 参数化测试
+  7. 其它常用注解
+  8. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. 单元测试是什么
+------------------------------------------------------------
+
+单元测试 = 在不启动整个程序的情况下，验证「一个方法/一个类」行为对不对。
+
+    // 被测代码
+    public class Calculator {
+        public int add(int a, int b) {
+            return a + b;
+        }
+    }
+    
+    // 测试代码
+    @Test
+    void add_shouldReturnSum() {
+        Calculator c = new Calculator();
+        assertEquals(5, c.add(2, 3));
+    }
+
+好处：
+
+  好处  |  说明
+  改代码不慌  |  跑一遍测试就知道有没有改坏
+  设计更清晰  |  不好测的代码往往耦合太重
+  文档作用  |  测试即用法示例
+  比赛加分  |  有测试的项目显得专业
+
+------------------------------------------------------------------------
+
+2. JUnit 5 与依赖
+------------------------------------------------------------
+
+2.1 JUnit 5 的组成
+········································
+
+  模块  |  作用
+  JUnit Platform  |  运行测试的基础设施
+  JUnit Jupiter  |  写测试用的 API（@Test、断言）
+  JUnit Vintage  |  兼容 JUnit 4 的测试
+
+日常说「JUnit 5」基本指 Jupiter。
+
+2.2 Maven 依赖
+········································
+
+    <dependency>
+        <groupId>org.junit.jupiter</groupId>
+        <artifactId>junit-jupiter</artifactId>
+        <version>5.10.2</version>
+        <scope>test</scope>
+    </dependency>
+
+scope=test：只参与测试编译和运行，不会打进正式包。
+
+2.3 IDEA 里直接跑
+········································
+
+  - 方法左边有绿色三角，点一下即可运行；
+  - 类左边三角运行整个类；
+  - 运行结果窗口能看到通过/失败数量。
+
+------------------------------------------------------------------------
+
+3. 第一个测试
+------------------------------------------------------------
+
+3.1 测试类放哪
+········································
+
+    src/test/java/com/example/CalculatorTest.java
+
+命名习惯：被测类名 + Test。
+
+3.2 完整示例
+········································
+
+    package com.example;
+    
+    import org.junit.jupiter.api.Test;
+    import static org.junit.jupiter.api.Assertions.*;
+    
+    class CalculatorTest {
+    
+        @Test
+        void add_shouldReturnSum() {
+            Calculator c = new Calculator();
+            assertEquals(5, c.add(2, 3));
+        }
+    
+        @Test
+        void divide_byZero_shouldThrow() {
+            Calculator c = new Calculator();
+            assertThrows(ArithmeticException.class, () -> c.divide(1, 0));
+        }
+    }
+
+要点：
+
+  点  |  说明
+  方法加 @Test  |  才会被当成测试
+  方法可以是 void  |  不需要返回值
+  类和方法可以是包级（不写 public）  |  JUnit 5 允许
+  静态导入断言  |  import static org.junit.jupiter.api.Assertions.*
+
+------------------------------------------------------------------------
+
+4. 断言
+------------------------------------------------------------
+
+4.1 常用断言
+········································
+
+  断言  |  用途
+  assertEquals(期望, 实际)  |  相等
+  assertNotEquals  |  不相等
+  assertTrue / assertFalse  |  真假
+  assertNull / assertNotNull  |  空/非空
+  assertThrows(异常类, 代码块)  |  抛指定异常
+  assertDoesNotThrow  |  不抛异常
+  assertAll(...)  |  一组断言全执行
+  assertArrayEquals  |  数组相等
+  assertSame / assertNotSame  |  同一个对象
+
+    int result = c.add(2, 3);
+    assertEquals(5, result, "加法结果不对");
+    
+    String s = null;
+    assertNull(s);
+    
+    List<String> list = List.of("a");
+    assertFalse(list.isEmpty());
+
+4.2 断言异常
+········································
+
+    @Test
+    void divide_byZero() {
+        Calculator c = new Calculator();
+        ArithmeticException ex = assertThrows(
+                ArithmeticException.class,
+                () -> c.divide(1, 0));
+    
+        assertEquals("/ by zero", ex.getMessage());
+    }
+
+4.3 软断言（全部跑完再报）
+········································
+
+    @Test
+    void multipleChecks() {
+        Calculator c = new Calculator();
+        assertAll("计算器",
+                () -> assertEquals(3, c.add(1, 2)),
+                () -> assertEquals(1, c.add(-1, 2)),
+                () -> assertEquals(0, c.add(2, -2)));
+    }
+
+assertAll 会把所有失败都列出来，而不是第一个就停。
+
+4.4 断言消息
+········································
+
+    assertEquals(5, result, "2 + 3 应该等于 5");
+
+失败时消息会出现在报告里，方便定位。
+
+------------------------------------------------------------------------
+
+5. 生命周期
+------------------------------------------------------------
+
+  注解  |  执行时机
+  @BeforeEach  |  每个测试方法前
+  @AfterEach  |  每个测试方法后
+  @BeforeAll  |  所有测试前一次（static）
+  @AfterAll  |  所有测试后一次（static）
+
+    class DbTest {
+    
+        @BeforeAll
+        static void init() {
+            System.out.println("打开数据库");
+        }
+    
+        @BeforeEach
+        void setUp() {
+            System.out.println("准备数据");
+        }
+    
+        @Test
+        void test1() { }
+    
+        @Test
+        void test2() { }
+    
+        @AfterEach
+        void tearDown() {
+            System.out.println("清理数据");
+        }
+    
+        @AfterAll
+        static void close() {
+            System.out.println("关闭数据库");
+        }
+    }
+
+执行顺序：@BeforeAll → (@BeforeEach → @Test → @AfterEach) × N → @AfterAll。
+
+用途：把「创建对象、准备数据、清理」抽出来，测试方法只保留断言。
+
+------------------------------------------------------------------------
+
+6. 参数化测试
+------------------------------------------------------------
+
+同一段逻辑，多组数据：
+
+    import org.junit.jupiter.params.ParameterizedTest;
+    import org.junit.jupiter.params.provider.*;
+    
+    class ParaTest {
+    
+        @ParameterizedTest
+        @ValueSource(ints = {1, 2, 3})
+        void positive(int n) {
+            assertTrue(n > 0);
+        }
+    
+        @ParameterizedTest
+        @CsvSource({
+                "1, 2, 3",
+                "2, 3, 5",
+                "0, 0, 0"
+        })
+        void add(int a, int b, int expected) {
+            assertEquals(expected, new Calculator().add(a, b));
+        }
+    
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" ", "  "})
+        void blank(String s) {
+            assertTrue(s == null || s.isBlank());
+        }
+    }
+
+常用数据源：
+
+  注解  |  数据来源
+  @ValueSource(ints/strings/...)  |  一组字面量
+  @CsvSource  |  逗号分隔的多组
+  @MethodSource("方法名")  |  自定义方法返回
+  @NullSource / @EmptySource  |  null / 空
+  @EnumSource  |  枚举所有值
+
+@MethodSource 示例：
+
+    static Stream<Arguments> cases() {
+        return Stream.of(
+                Arguments.of(1, 2, 3),
+                Arguments.of(-1, 1, 0)
+        );
+    }
+    
+    @ParameterizedTest
+    @MethodSource("cases")
+    void add2(int a, int b, int expected) {
+        assertEquals(expected, new Calculator().add(a, b));
+    }
+
+------------------------------------------------------------------------
+
+7. 其它常用注解
+------------------------------------------------------------
+
+  注解  |  作用
+  @DisplayName("...")  |  显示中文名
+  @Disabled("原因")  |  跳过这个测试
+  @Nested  |  嵌套测试类，分组
+  @Timeout(2)  |  超过 2 秒算失败
+  @Tag("slow")  |  打标签，可按标签跑
+  @RepeatedTest(3)  |  重复跑 3 次
+
+    @DisplayName("计算器测试")
+    class CalculatorTest {
+    
+        @Test
+        @DisplayName("两数相加")
+        void add() { }
+    
+        @Test
+        @Disabled("暂时不测")
+        void later() { }
+    
+        @Test
+        @Timeout(2)
+        void fast() { }
+    }
+
+------------------------------------------------------------------------
+
+8. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  依赖  |  junit-jupiter + scope test
+  测试  |  @Test 方法 + 断言
+  断言  |  assertEquals、assertThrows、assertAll
+  生命周期  |  @BeforeEach / @AfterEach 准备清理
+  参数化  |  @ParameterizedTest + @CsvSource
+  常用  |  @DisplayName、@Disabled、@Timeout
+
+练习
+········································
+
+  1. 给一个 Calculator 写 3 个测试：加、除、除零异常；
+  2. 用 @BeforeEach 创建被测对象；
+  3. 用 @CsvSource 测 5 组加法数据；
+  4. 给一个耗时方法加 @Timeout(1)，观察失败。
+
+------------------------------------------------------------------------

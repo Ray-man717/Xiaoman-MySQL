@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JUnit 使用手册（扩展 · 卷二：Mockito 与测试实战）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="junit-使用手册扩展--卷二mockito-与测试实战">JUnit 使用手册（扩展 · 卷二：Mockito 与测试实战）</h1>
+<blockquote><p>卷一学会了断言，这一卷解决「被测代码依赖数据库、网络、时间」的问题，以及怎么给项目搭一套能落地的测试。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-为什么要-mock">为什么要 Mock</a></li><li><a href="#2-mockito-入门">Mockito 入门</a></li><li><a href="#3-打桩与验证">打桩与验证</a></li><li><a href="#4-参数匹配器与捕获器">参数匹配器与捕获器</a></li><li><a href="#5-测试-spring-之外的分层代码">测试 Spring 之外的分层代码</a></li><li><a href="#6-测试数据库">测试数据库</a></li><li><a href="#7-测试覆盖率">测试覆盖率</a></li><li><a href="#8-写测试的规范">写测试的规范</a></li><li><a href="#9-常见坑">常见坑</a></li><li><a href="#10-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-为什么要-mock">1. 为什么要 Mock</h2>
+<p>真实场景：</p>
+<pre class="language-java"><code>public class UserService {
+    private final UserDao dao;
+
+    public String findName(int id) {
+        return dao.findById(id).getName();   // 依赖数据库
+    }
+}</code></pre>
+<p>直接测就要连数据库，慢、不稳定、还会污染数据。Mock 的做法：给 <code>dao</code> 造一个假对象，让它返回固定值。</p>
+<pre class="language-java"><code>UserDao dao = mock(UserDao.class);
+when(dao.findById(1)).thenReturn(new User(1, "小明"));
+UserService service = new UserService(dao);
+
+assertEquals("小明", service.findName(1));</code></pre>
+<table><thead><tr><th>依赖</th><th>不 Mock 的问题</th><th>Mock 后</th></tr></thead><tbody><tr><td>数据库</td><td>慢、要造数据</td><td>秒级、可控</td></tr><tr><td>网络</td><td>不稳定</td><td>稳定</td></tr><tr><td>时间/随机数</td><td>结果不可复现</td><td>固定</td></tr><tr><td>第三方服务</td><td>没权限、要钱</td><td>不真正调用</td></tr></tbody></table>
+<hr>
+<h2 id="2-mockito-入门">2. Mockito 入门</h2>
+<h3 id="21-依赖">2.1 依赖</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.mockito&lt;/groupId&gt;
+    &lt;artifactId&gt;mockito-core&lt;/artifactId&gt;
+    &lt;version&gt;5.11.0&lt;/version&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+<p>JUnit 5 集成：</p>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.mockito&lt;/groupId&gt;
+    &lt;artifactId&gt;mockito-junit-jupiter&lt;/artifactId&gt;
+    &lt;version&gt;5.11.0&lt;/version&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+<h3 id="22-手动-mock">2.2 手动 mock</h3>
+<pre class="language-java"><code>import static org.mockito.Mockito.*;
+
+UserDao dao = mock(UserDao.class);</code></pre>
+<h3 id="23-注解方式">2.3 注解方式</h3>
+<pre class="language-java"><code>@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    @Mock
+    private UserDao dao;
+
+    @InjectMocks
+    private UserService service;      // 自动把 mock 注入进去
+}</code></pre>
+<table><thead><tr><th>注解</th><th>作用</th></tr></thead><tbody><tr><td><code>@Mock</code></td><td>创建假对象</td></tr><tr><td><code>@InjectMocks</code></td><td>创建被测对象，并把 mock 注入它的构造/字段</td></tr><tr><td><code>@ExtendWith(MockitoExtension.class)</code></td><td>让注解生效</td></tr></tbody></table>
+<hr>
+<h2 id="3-打桩与验证">3. 打桩与验证</h2>
+<h3 id="31-打桩stub">3.1 打桩（stub）</h3>
+<pre class="language-java"><code>// 有返回值
+when(dao.findById(1)).thenReturn(new User(1, "小明"));
+
+// 多次调用返回不同值
+when(dao.nextId())
+        .thenReturn(1)
+        .thenReturn(2);
+
+// 抛异常
+when(dao.findById(99)).thenThrow(new IllegalArgumentException("不存在"));
+
+// 对无返回值方法
+doNothing().when(dao).save(any());</code></pre>
+<h3 id="32-验证verify">3.2 验证（verify）</h3>
+<pre class="language-java"><code>// 调用了 1 次
+verify(dao).save(any(User.class));
+
+// 调用了 2 次
+verify(dao, times(2)).save(any());
+
+// 从未调用
+verify(dao, never()).delete(anyInt());
+
+// 至少 / 至多
+verify(dao, atLeastOnce()).findById(anyInt());
+verify(dao, atMost(3)).findAll();
+
+// 验证调用顺序
+InOrder inOrder = inOrder(dao);
+inOrder.verify(dao).save(any());
+inOrder.verify(dao).findAll();</code></pre>
+<table><thead><tr><th>方法</th><th>含义</th></tr></thead><tbody><tr><td><code>verify(mock)</code></td><td>默认 1 次</td></tr><tr><td><code>times(n)</code></td><td>恰好 n 次</td></tr><tr><td><code>never()</code></td><td>0 次</td></tr><tr><td><code>atLeast(n)</code> / <code>atMost(n)</code></td><td>至少/至多</td></tr><tr><td><code>only()</code></td><td>只有这一次</td></tr></tbody></table>
+<hr>
+<h2 id="4-参数匹配器与捕获器">4. 参数匹配器与捕获器</h2>
+<h3 id="41-匹配器">4.1 匹配器</h3>
+<pre class="language-java"><code>when(dao.findById(anyInt())).thenReturn(user);
+when(dao.findByName(eq("小明"))).thenReturn(user);
+when(dao.save(any(User.class))).thenReturn(1);</code></pre>
+<table><thead><tr><th>匹配器</th><th>匹配</th></tr></thead><tbody><tr><td><code>any()</code></td><td>任意对象</td></tr><tr><td><code>anyInt()</code> / <code>anyString()</code></td><td>任意基本类型</td></tr><tr><td><code>eq(value)</code></td><td>等于</td></tr><tr><td><code>isNull()</code> / <code>notNull()</code></td><td>空/非空</td></tr><tr><td><code>argThat(predicate)</code></td><td>自定义条件</td></tr></tbody></table>
+<p>注意：<strong>一个方法里要么全用匹配器，要么全用具体值</strong>，不能混：</p>
+<pre class="language-java"><code>// 错
+when(dao.find(1, anyString()));
+
+// 对
+when(dao.find(eq(1), anyString()));</code></pre>
+<h3 id="42-捕获参数">4.2 捕获参数</h3>
+<p>想知道「传给 mock 的参数到底是什么」：</p>
+<pre class="language-java"><code>ArgumentCaptor&lt;User&gt; captor = ArgumentCaptor.forClass(User.class);
+
+verify(dao).save(captor.capture());
+User saved = captor.getValue();
+assertEquals("小明", saved.getName());</code></pre>
+<hr>
+<h2 id="5-测试-spring-之外的分层代码">5. 测试 Spring 之外的分层代码</h2>
+<p>典型的三层结构：</p>
+<pre class="language-text"><code>Controller → Service → Dao</code></pre>
+<p>测 Service 时，Dao 用 mock：</p>
+<pre class="language-java"><code>@ExtendWith(MockitoExtension.class)
+class UserServiceTest {
+
+    @Mock private UserDao dao;
+    @InjectMocks private UserService service;
+
+    @Test
+    void findName_existingUser() {
+        when(dao.findById(1)).thenReturn(new User(1, "小明"));
+
+        assertEquals("小明", service.findName(1));
+        verify(dao).findById(1);
+    }
+
+    @Test
+    void findName_missingUser() {
+        when(dao.findById(2)).thenReturn(null);
+
+        assertNull(service.findName(2));
+    }
+}</code></pre>
+<p>测 Dao 时，不用 mock，直接连测试库（下一节）。</p>
+<hr>
+<h2 id="6-测试数据库">6. 测试数据库</h2>
+<h3 id="61-用-h2-内存库最快">6.1 用 H2 内存库（最快）</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.h2database&lt;/groupId&gt;
+    &lt;artifactId&gt;h2&lt;/artifactId&gt;
+    &lt;version&gt;2.2.224&lt;/version&gt;
+    &lt;scope&gt;test&lt;/scope&gt;
+&lt;/dependency&gt;</code></pre>
+<pre class="language-java"><code>String url = "jdbc:h2:mem:test;MODE=MySQL;DB_CLOSE_DELAY=-1";</code></pre>
+<p>优点：内存、快、自动销毁；缺点：SQL 语法和 MySQL 有差异。</p>
+<h3 id="62-连真实-mysql最真实">6.2 连真实 MySQL（最真实）</h3>
+<p>用单独的测试库，每个测试前后清理：</p>
+<pre class="language-java"><code>@BeforeEach
+void clean() throws Exception {
+    try (Connection con = DbUtil.getConnection();
+         Statement st = con.createStatement()) {
+        st.execute("DELETE FROM device_record");
+    }
+}</code></pre>
+<p>或者用事务回滚（Spring 项目常见）：</p>
+<pre class="language-java"><code>@Transactional
+class UserDaoTest { }</code></pre>
+<p>测试结束后事务回滚，不污染数据。</p>
+<h3 id="63-测试-dao-的要点">6.3 测试 Dao 的要点</h3>
+<table><thead><tr><th>要点</th><th>说明</th></tr></thead><tbody><tr><td>用测试库</td><td>不要连生产库</td></tr><tr><td>每个测试独立</td><td>不依赖执行顺序</td></tr><tr><td>断言落库结果</td><td>插入后查回来比对</td></tr><tr><td>清理数据</td><td><code>@BeforeEach</code> 或事务回滚</td></tr></tbody></table>
+<hr>
+<h2 id="7-测试覆盖率">7. 测试覆盖率</h2>
+<p>Maven 集成 JaCoCo：</p>
+<pre class="language-xml"><code>&lt;plugin&gt;
+    &lt;groupId&gt;org.jacoco&lt;/groupId&gt;
+    &lt;artifactId&gt;jacoco-maven-plugin&lt;/artifactId&gt;
+    &lt;version&gt;0.8.11&lt;/version&gt;
+    &lt;executions&gt;
+        &lt;execution&gt;
+            &lt;goals&gt;
+                &lt;goal&gt;prepare-agent&lt;/goal&gt;
+            &lt;/goals&gt;
+        &lt;/execution&gt;
+        &lt;execution&gt;
+            &lt;id&gt;report&lt;/id&gt;
+            &lt;phase&gt;test&lt;/phase&gt;
+            &lt;goals&gt;
+                &lt;goal&gt;report&lt;/goal&gt;
+            &lt;/goals&gt;
+        &lt;/execution&gt;
+    &lt;/executions&gt;
+&lt;/plugin&gt;</code></pre>
+<pre class="language-bash"><code>mvn test
+# 报告在 target/site/jacoco/index.html</code></pre>
+<table><thead><tr><th>指标</th><th>说明</th></tr></thead><tbody><tr><td>行覆盖率</td><td>执行到的代码行比例</td></tr><tr><td>分支覆盖率</td><td>if/else 分支覆盖情况</td></tr></tbody></table>
+<p>建议：核心业务 ≥ 70%，不要为了数字写无意义的测试。</p>
+<hr>
+<h2 id="8-写测试的规范">8. 写测试的规范</h2>
+<h3 id="81-aaa-结构">8.1 AAA 结构</h3>
+<pre class="language-java"><code>@Test
+void add_shouldReturnSum() {
+    // Arrange 准备
+    Calculator c = new Calculator();
+
+    // Act 执行
+    int result = c.add(2, 3);
+
+    // Assert 断言
+    assertEquals(5, result);
+}</code></pre>
+<h3 id="82-命名">8.2 命名</h3>
+<pre class="language-java"><code>// 推荐：方法_场景_期望
+void findById_existingUser_returnsUser()
+void findById_missingUser_returnsNull()
+void save_nullName_throwsException()</code></pre>
+<p>或者用 <code>@DisplayName</code> 写中文。</p>
+<h3 id="83-一个测试一个行为">8.3 一个测试一个行为</h3>
+<pre class="language-java"><code>// 差：一个测试测太多
+void testAll() { ... }
+
+// 好
+void add_twoPositive_returnsSum() { }
+void add_negative_returnsSum() { }
+void divide_byZero_throws() { }</code></pre>
+<hr>
+<h2 id="9-常见坑">9. 常见坑</h2>
+<table><thead><tr><th>坑</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>匹配器混用</td><td><code>InvalidUseOfMatchersException</code></td><td>全用或全不用</td></tr><tr><td>没加 <code>@ExtendWith</code></td><td><code>@Mock</code> 是 null</td><td>加注解</td></tr><tr><td>测了实现细节</td><td>改一点代码测试就红</td><td>测行为不测实现</td></tr><tr><td>依赖测试顺序</td><td>单独跑失败</td><td>每个测试独立</td></tr><tr><td>没清理数据</td><td>第二次跑冲突</td><td><code>@BeforeEach</code> 清空</td></tr><tr><td>Mock 太多</td><td>测试失去意义</td><td>只 mock 外部依赖</td></tr><tr><td>断言太弱</td><td>只断言不报错</td><td>断言具体值</td></tr><tr><td>忘记 <code>verify</code></td><td>不知道有没有调用</td><td>关键交互加 verify</td></tr></tbody></table>
+<hr>
+<h2 id="10-本卷小结与练习">10. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>Mock</td><td>假对象代替数据库/网络</td></tr><tr><td>打桩</td><td><code>when(...).thenReturn(...)</code></td></tr><tr><td>验证</td><td><code>verify(...)</code> 检查调用</td></tr><tr><td>匹配器</td><td><code>any()</code>、<code>eq()</code>，别和具体值混用</td></tr><tr><td>捕获</td><td><code>ArgumentCaptor</code></td></tr><tr><td>数据库</td><td>H2 或测试库 + 清理</td></tr><tr><td>覆盖率</td><td>JaCoCo，核心 ≥ 70%</td></tr><tr><td>规范</td><td>AAA、一个测试一个行为</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>给一个 <code>UserService</code> 写测试，Dao 用 Mockito mock；</li><li>用 <code>ArgumentCaptor</code> 验证传给 <code>save</code> 的对象字段；</li><li>用 H2 写一个 Dao 测试：插入后查询比对；</li><li>给项目加 JaCoCo，看覆盖率报告。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

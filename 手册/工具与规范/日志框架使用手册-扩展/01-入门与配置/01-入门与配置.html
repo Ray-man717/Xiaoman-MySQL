@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日志框架使用手册（扩展 · 卷一：入门与配置）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="日志框架使用手册扩展--卷一入门与配置">日志框架使用手册（扩展 · 卷一：入门与配置）</h1>
+<blockquote><p><code>System.out.println</code> 只能看，不能分级、不能存档、不能控制开关。这一卷讲：SLF4J + Logback 怎么用、级别怎么定、配置怎么写。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-为什么不用-systemout">为什么不用 System.out</a></li><li><a href="#2-slf4j-与-logback">SLF4J 与 Logback</a></li><li><a href="#3-第一个日志程序">第一个日志程序</a></li><li><a href="#4-日志级别">日志级别</a></li><li><a href="#5-参数化日志">参数化日志</a></li><li><a href="#6-logbackxml-配置">logback.xml 配置</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-为什么不用-systemout">1. 为什么不用 System.out</h2>
+<pre class="language-java"><code>System.out.println("查询失败：" + e.getMessage());</code></pre>
+<p>问题：</p>
+<table><thead><tr><th>问题</th><th>说明</th></tr></thead><tbody><tr><td>不能分级</td><td>调试信息和错误混在一起</td></tr><tr><td>不能关</td><td>上线后还在刷屏</td></tr><tr><td>不能存</td><td>关掉控制台就没了</td></tr><tr><td>没有时间/线程</td><td>出问题不知道什么时候、哪个线程</td></tr><tr><td>拼字符串慢</td><td>日志没开也在拼接</td></tr></tbody></table>
+<p>日志框架解决这些：</p>
+<table><thead><tr><th>能力</th><th>说明</th></tr></thead><tbody><tr><td>级别</td><td><code>debug</code> / <code>info</code> / <code>warn</code> / <code>error</code></td></tr><tr><td>输出目标</td><td>控制台、文件、数据库</td></tr><tr><td>滚动</td><td>按大小/日期切文件</td></tr><tr><td>格式</td><td>时间、线程、类名、行号</td></tr><tr><td>性能</td><td>级别关闭时不拼接字符串</td></tr></tbody></table>
+<hr>
+<h2 id="2-slf4j-与-logback">2. SLF4J 与 Logback</h2>
+<h3 id="21-两个概念">2.1 两个概念</h3>
+<table><thead><tr><th>概念</th><th>角色</th></tr></thead><tbody><tr><td><strong>SLF4J</strong></td><td>日志「门面」：定义接口，代码只依赖它</td></tr><tr><td><strong>Logback</strong></td><td>日志「实现」：真正干活</td></tr></tbody></table>
+<p>代码里写 <code>LoggerFactory.getLogger(...)</code>，换实现不用改代码。</p>
+<h3 id="22-maven-依赖">2.2 Maven 依赖</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.slf4j&lt;/groupId&gt;
+    &lt;artifactId&gt;slf4j-api&lt;/artifactId&gt;
+    &lt;version&gt;2.0.9&lt;/version&gt;
+&lt;/dependency&gt;
+
+&lt;dependency&gt;
+    &lt;groupId&gt;ch.qos.logback&lt;/groupId&gt;
+    &lt;artifactId&gt;logback-classic&lt;/artifactId&gt;
+    &lt;version&gt;1.4.14&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<p><code>logback-classic</code> 会自动带 <code>slf4j-api</code>，但显式写版本更清楚。</p>
+<h3 id="23-常见组合">2.3 常见组合</h3>
+<table><thead><tr><th>组合</th><th>说明</th></tr></thead><tbody><tr><td>SLF4J + Logback</td><td>最常用</td></tr><tr><td>SLF4J + Log4j2</td><td>高性能场景</td></tr><tr><td>直接用 Log4j2</td><td>不推荐（换实现麻烦）</td></tr><tr><td><code>java.util.logging</code></td><td>JDK 自带，功能弱</td></tr></tbody></table>
+<hr>
+<h2 id="3-第一个日志程序">3. 第一个日志程序</h2>
+<pre class="language-java"><code>import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class App {
+    private static final Logger log = LoggerFactory.getLogger(App.class);
+
+    public static void main(String[] args) {
+        log.info("程序启动");
+        log.debug("调试信息：参数={}", 42);
+        log.warn("磁盘空间不足");
+        log.error("查询失败", new RuntimeException("连接超时"));
+    }
+}</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td><code>Logger</code> 用 <code>private static final</code></td><td>每个类一个，别每次 new</td></tr><tr><td><code>getLogger(类.class)</code></td><td>日志里能显示类名</td></tr><tr><td>消息用 <code>{}</code> 占位</td><td>不要字符串拼接</td></tr></tbody></table>
+<hr>
+<h2 id="4-日志级别">4. 日志级别</h2>
+<p>从低到高：</p>
+<pre class="language-text"><code>TRACE &lt; DEBUG &lt; INFO &lt; WARN &lt; ERROR</code></pre>
+<table><thead><tr><th>级别</th><th>什么时候用</th></tr></thead><tbody><tr><td><code>TRACE</code></td><td>极细粒度，几乎不用</td></tr><tr><td><code>DEBUG</code></td><td>调试：变量值、SQL、分支</td></tr><tr><td><code>INFO</code></td><td>正常流程：启动、登录、任务完成</td></tr><tr><td><code>WARN</code></td><td>可恢复的问题：重试、降级、参数异常</td></tr><tr><td><code>ERROR</code></td><td>出错了：异常、失败</td></tr></tbody></table>
+<p>规则：</p>
+<ul><li>配置的级别是「最低输出级别」，比如设 <code>INFO</code>，<code>DEBUG</code> 和 <code>TRACE</code> 就不输出；</li><li><strong>生产环境一般 <code>INFO</code></strong>，开发环境 <code>DEBUG</code>；</li><li><code>ERROR</code> 不要滥用，否则真正的问题被淹没。</li></ul>
+<hr>
+<h2 id="5-参数化日志">5. 参数化日志</h2>
+<pre class="language-java"><code>// 差：不管级别开没开，字符串都拼接了
+log.debug("用户 " + user.getName() + " 温度 " + temp);
+
+// 好：只有真输出时才格式化
+log.debug("用户 {} 温度 {}", user.getName(), temp);</code></pre>
+<p>规则：<strong>用 <code>{}</code> 占位符，不要用 <code>+</code> 拼接。</strong></p>
+<p>异常这样记：</p>
+<pre class="language-java"><code>// 异常放最后一个参数，会自动打印堆栈
+log.error("查询失败 id={}", id, e);
+
+// 不要这样（只会打印 toString）
+log.error("查询失败：" + e);</code></pre>
+<hr>
+<h2 id="6-logbackxml-配置">6. logback.xml 配置</h2>
+<p>放在 <code>src/main/resources/logback.xml</code>，Logback 启动时自动读取。</p>
+<h3 id="61-最小可用配置">6.1 最小可用配置</h3>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;configuration&gt;
+
+    &lt;!-- 控制台输出 --&gt;
+    &lt;appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender"&gt;
+        &lt;encoder&gt;
+            &lt;pattern&gt;%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n&lt;/pattern&gt;
+            &lt;charset&gt;UTF-8&lt;/charset&gt;
+        &lt;/encoder&gt;
+    &lt;/appender&gt;
+
+    &lt;!-- 文件输出 --&gt;
+    &lt;appender name="FILE" class="ch.qos.logback.core.FileAppender"&gt;
+        &lt;file&gt;logs/app.log&lt;/file&gt;
+        &lt;encoder&gt;
+            &lt;pattern&gt;%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n&lt;/pattern&gt;
+            &lt;charset&gt;UTF-8&lt;/charset&gt;
+        &lt;/encoder&gt;
+    &lt;/appender&gt;
+
+    &lt;!-- 根级别 --&gt;
+    &lt;root level="INFO"&gt;
+        &lt;appender-ref ref="CONSOLE"/&gt;
+        &lt;appender-ref ref="FILE"/&gt;
+    &lt;/root&gt;
+&lt;/configuration&gt;</code></pre>
+<h3 id="62-格式占位符">6.2 格式占位符</h3>
+<table><thead><tr><th>占位符</th><th>含义</th></tr></thead><tbody><tr><td><code>%d{...}</code></td><td>时间</td></tr><tr><td><code>%thread</code></td><td>线程名</td></tr><tr><td><code>%level</code></td><td>级别</td></tr><tr><td><code>%logger{36}</code></td><td>类名（最长 36）</td></tr><tr><td><code>%msg</code> / <code>%message</code></td><td>日志内容</td></tr><tr><td><code>%n</code></td><td>换行</td></tr><tr><td><code>%X{key}</code></td><td>MDC 里的值</td></tr></tbody></table>
+<h3 id="63-单独控制某个包">6.3 单独控制某个包</h3>
+<pre class="language-xml"><code>&lt;!-- 自己项目的包用 DEBUG --&gt;
+&lt;logger name="com.example" level="DEBUG"/&gt;
+
+&lt;!-- 第三方库调安静 --&gt;
+&lt;logger name="org.apache.http" level="WARN"/&gt;
+&lt;logger name="com.zaxxer.hikari" level="WARN"/&gt;
+
+&lt;root level="INFO"&gt;
+    &lt;appender-ref ref="CONSOLE"/&gt;
+&lt;/root&gt;</code></pre>
+<p>配置里的 <code>additivity</code>：</p>
+<pre class="language-xml"><code>&lt;logger name="com.example" level="DEBUG" additivity="false"&gt;
+    &lt;appender-ref ref="CONSOLE"/&gt;
+&lt;/logger&gt;</code></pre>
+<p><code>additivity=false</code> 表示不向上传递到 root，避免重复输出。</p>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>门面</td><td>SLF4J 写代码，Logback 干活</td></tr><tr><td>依赖</td><td><code>slf4j-api</code> + <code>logback-classic</code></td></tr><tr><td>级别</td><td>TRACE/DEBUG/INFO/WARN/ERROR</td></tr><tr><td>写法</td><td><code>{}</code> 占位，异常放最后</td></tr><tr><td>配置</td><td><code>logback.xml</code> 放 resources</td></tr><tr><td>分包</td><td><code>&lt;logger name="包名" level="..."&gt;</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>把项目里的 <code>System.out.println</code> 全部换成 <code>log.info</code>；</li><li>配置一个输出到文件的 appender，跑一遍看文件；</li><li>把某个包设为 DEBUG，另一个第三方包设为 WARN；</li><li>故意用 <code>+</code> 拼接和 <code>{}</code> 各写一条 debug 日志，对比。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
