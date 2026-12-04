@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyBatis 使用手册（扩展 · 卷一：入门与 CRUD）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="mybatis-使用手册扩展--卷一入门与-crud">MyBatis 使用手册（扩展 · 卷一：入门与 CRUD）</h1>
+<blockquote><p>MyBatis 是「SQL 写在配置里」的持久层框架：你自己写 SQL，它负责参数、结果映射、连接管理。这一卷从零跑通：配置、Mapper、增删改查。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-mybatis-是什么">MyBatis 是什么</a></li><li><a href="#2-准备工作">准备工作</a></li><li><a href="#3-核心配置">核心配置</a></li><li><a href="#4-第一个-mapper">第一个 Mapper</a></li><li><a href="#5-crud-写法">CRUD 写法</a></li><li><a href="#6-参数传递">参数传递</a></li><li><a href="#7-结果映射">结果映射</a></li><li><a href="#8-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-mybatis-是什么">1. MyBatis 是什么</h2>
+<p>对比 JDBC：</p>
+<table><thead><tr><th></th><th>JDBC</th><th>MyBatis</th></tr></thead><tbody><tr><td>SQL 位置</td><td>Java 字符串</td><td>XML / 注解</td></tr><tr><td>参数设置</td><td>手动 <code>setXxx</code></td><td>自动映射</td></tr><tr><td>结果封装</td><td>手动 <code>rs.getXxx</code></td><td>自动映射成对象</td></tr><tr><td>连接管理</td><td>手动/池</td><td>内置</td></tr><tr><td>动态 SQL</td><td>自己拼</td><td><code>&lt;if&gt;</code>、<code>&lt;where&gt;</code></td></tr></tbody></table>
+<p>一句话：<strong>MyBatis 让你只关心 SQL，其余它包了。</strong></p>
+<p>核心概念：</p>
+<table><thead><tr><th>概念</th><th>作用</th></tr></thead><tbody><tr><td><code>SqlSessionFactory</code></td><td>创建 <code>SqlSession</code></td></tr><tr><td><code>SqlSession</code></td><td>一次数据库会话</td></tr><tr><td><code>Mapper</code> 接口</td><td>方法对应 SQL</td></tr><tr><td><code>mapper.xml</code></td><td>写 SQL 的地方</td></tr></tbody></table>
+<hr>
+<h2 id="2-准备工作">2. 准备工作</h2>
+<h3 id="21-依赖">2.1 依赖</h3>
+<pre class="language-xml"><code>&lt;dependency&gt;
+    &lt;groupId&gt;org.mybatis&lt;/groupId&gt;
+    &lt;artifactId&gt;mybatis&lt;/artifactId&gt;
+    &lt;version&gt;3.5.16&lt;/version&gt;
+&lt;/dependency&gt;
+
+&lt;dependency&gt;
+    &lt;groupId&gt;com.mysql&lt;/groupId&gt;
+    &lt;artifactId&gt;mysql-connector-j&lt;/artifactId&gt;
+    &lt;version&gt;8.0.33&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<h3 id="22-目录结构">2.2 目录结构</h3>
+<pre class="language-text"><code>src/main/
+├── java/com/example/
+│   ├── entity/Device.java
+│   ├── mapper/DeviceMapper.java
+│   └── util/MyBatisUtil.java
+└── resources/
+    ├── mybatis-config.xml
+    └── mapper/DeviceMapper.xml</code></pre>
+<hr>
+<h2 id="3-核心配置">3. 核心配置</h2>
+<p><code>mybatis-config.xml</code>：</p>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE configuration
+        PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-config.dtd"&gt;
+
+&lt;configuration&gt;
+    &lt;settings&gt;
+        &lt;setting name="mapUnderscoreToCamelCase" value="true"/&gt;
+        &lt;setting name="logImpl" value="STDOUT_LOGGING"/&gt;
+    &lt;/settings&gt;
+
+    &lt;environments default="dev"&gt;
+        &lt;environment id="dev"&gt;
+            &lt;transactionManager type="JDBC"/&gt;
+            &lt;dataSource type="POOLED"&gt;
+                &lt;property name="driver" value="com.mysql.cj.jdbc.Driver"/&gt;
+                &lt;property name="url" value="jdbc:mysql://127.0.0.1:3306/demo?useSSL=false&amp;amp;characterEncoding=utf8&amp;amp;serverTimezone=Asia/Shanghai"/&gt;
+                &lt;property name="username" value="root"/&gt;
+                &lt;property name="password" value="123456"/&gt;
+            &lt;/dataSource&gt;
+        &lt;/environment&gt;
+    &lt;/environments&gt;
+
+    &lt;mappers&gt;
+        &lt;mapper resource="mapper/DeviceMapper.xml"/&gt;
+    &lt;/mappers&gt;
+&lt;/configuration&gt;</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>设置</th><th>作用</th></tr></thead><tbody><tr><td><code>mapUnderscoreToCamelCase</code></td><td><code>created_at</code> 自动映射到 <code>createdAt</code></td></tr><tr><td><code>logImpl</code></td><td>打印 SQL，调试必备</td></tr><tr><td><code>dataSource type="POOLED"</code></td><td>内置连接池</td></tr><tr><td>XML 里的 <code>&amp;</code></td><td>要写成 <code>&amp;amp;</code></td></tr></tbody></table>
+<h3 id="31-工具类">3.1 工具类</h3>
+<pre class="language-java"><code>import org.apache.ibatis.io.Resources;
+import org.apache.ibatis.session.SqlSession;
+import org.apache.ibatis.session.SqlSessionFactory;
+import org.apache.ibatis.session.SqlSessionFactoryBuilder;
+
+import java.io.InputStream;
+
+public class MyBatisUtil {
+    private static final SqlSessionFactory FACTORY;
+
+    static {
+        try (InputStream in = Resources.getResourceAsStream("mybatis-config.xml")) {
+            FACTORY = new SqlSessionFactoryBuilder().build(in);
+        } catch (Exception e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    public static SqlSession openSession() {
+        return FACTORY.openSession(true);   // true：自动提交
+    }
+}</code></pre>
+<hr>
+<h2 id="4-第一个-mapper">4. 第一个 Mapper</h2>
+<h3 id="41-实体">4.1 实体</h3>
+<pre class="language-java"><code>public class Device {
+    private Long id;
+    private String deviceNo;
+    private String name;
+    private Integer status;
+    private String createdAt;
+
+    // getter / setter 省略
+}</code></pre>
+<h3 id="42-mapper-接口">4.2 Mapper 接口</h3>
+<pre class="language-java"><code>public interface DeviceMapper {
+    Device findById(Long id);
+    List&lt;Device&gt; findAll();
+    int insert(Device device);
+    int update(Device device);
+    int deleteById(Long id);
+}</code></pre>
+<h3 id="43-mapper-xml">4.3 Mapper XML</h3>
+<pre class="language-xml"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd"&gt;
+
+&lt;mapper namespace="com.example.mapper.DeviceMapper"&gt;
+
+    &lt;select id="findById" resultType="com.example.entity.Device"&gt;
+        SELECT id, device_no, name, status, created_at
+        FROM device
+        WHERE id = #{id}
+    &lt;/select&gt;
+
+    &lt;select id="findAll" resultType="com.example.entity.Device"&gt;
+        SELECT id, device_no, name, status, created_at
+        FROM device
+        ORDER BY id DESC
+    &lt;/select&gt;
+
+&lt;/mapper&gt;</code></pre>
+<p>对应关系：</p>
+<table><thead><tr><th>部分</th><th>对应</th></tr></thead><tbody><tr><td><code>namespace</code></td><td>Mapper 接口全类名</td></tr><tr><td><code>id</code></td><td>接口方法名</td></tr><tr><td><code>resultType</code></td><td>返回类型</td></tr></tbody></table>
+<h3 id="44-使用">4.4 使用</h3>
+<pre class="language-java"><code>try (SqlSession session = MyBatisUtil.openSession()) {
+    DeviceMapper mapper = session.getMapper(DeviceMapper.class);
+    Device d = mapper.findById(1L);
+    System.out.println(d.getName());
+}</code></pre>
+<hr>
+<h2 id="5-crud-写法">5. CRUD 写法</h2>
+<h3 id="51-插入">5.1 插入</h3>
+<pre class="language-xml"><code>&lt;insert id="insert" useGeneratedKeys="true" keyProperty="id"&gt;
+    INSERT INTO device (device_no, name, status, created_at)
+    VALUES (#{deviceNo}, #{name}, #{status}, NOW())
+&lt;/insert&gt;</code></pre>
+<p><code>useGeneratedKeys</code> + <code>keyProperty</code>：插入后把自增 id 写回对象。</p>
+<pre class="language-java"><code>Device d = new Device();
+d.setDeviceNo("D001");
+d.setName("温度计");
+d.setStatus(1);
+mapper.insert(d);
+System.out.println(d.getId());      // 自动填充</code></pre>
+<h3 id="52-更新">5.2 更新</h3>
+<pre class="language-xml"><code>&lt;update id="update"&gt;
+    UPDATE device
+    SET device_no = #{deviceNo},
+        name = #{name},
+        status = #{status}
+    WHERE id = #{id}
+&lt;/update&gt;</code></pre>
+<h3 id="53-删除">5.3 删除</h3>
+<pre class="language-xml"><code>&lt;delete id="deleteById"&gt;
+    DELETE FROM device WHERE id = #{id}
+&lt;/delete&gt;</code></pre>
+<h3 id="54-返回类型速查">5.4 返回类型速查</h3>
+<table><thead><tr><th>XML 标签</th><th>返回</th></tr></thead><tbody><tr><td><code>&lt;select&gt;</code></td><td>对象 / 列表 / 基本类型</td></tr><tr><td><code>&lt;insert&gt;</code></td><td>int（影响行数）</td></tr><tr><td><code>&lt;update&gt;</code></td><td>int</td></tr><tr><td><code>&lt;delete&gt;</code></td><td>int</td></tr></tbody></table>
+<hr>
+<h2 id="6-参数传递">6. 参数传递</h2>
+<h3 id="61-单个参数">6.1 单个参数</h3>
+<pre class="language-java"><code>Device findById(Long id);</code></pre>
+<pre class="language-xml"><code>WHERE id = #{id}</code></pre>
+<p>名字随意，<code>#{id}</code> 会取到那个参数。</p>
+<h3 id="62-多个参数用-param">6.2 多个参数用 <code>@Param</code></h3>
+<pre class="language-java"><code>List&lt;Device&gt; findByStatus(@Param("status") int status,
+                          @Param("keyword") String keyword);</code></pre>
+<pre class="language-xml"><code>&lt;select id="findByStatus" resultType="...Device"&gt;
+    SELECT * FROM device
+    WHERE status = #{status} AND name LIKE CONCAT('%', #{keyword}, '%')
+&lt;/select&gt;</code></pre>
+<p><strong>多参数必须加 <code>@Param</code></strong>，否则只能用 <code>#{param1}</code>、<code>#{arg0}</code> 这种难读的写法。</p>
+<h3 id="63-传对象">6.3 传对象</h3>
+<pre class="language-java"><code>int insert(Device device);</code></pre>
+<pre class="language-xml"><code>VALUES (#{deviceNo}, #{name})     &lt;!-- 直接取对象的属性 --&gt;</code></pre>
+<h3 id="64--和--的区别">6.4 <code>#{}</code> 和 <code>${}</code> 的区别</h3>
+<table><thead><tr><th></th><th><code>#{}</code></th><th><code>${}</code></th></tr></thead><tbody><tr><td>方式</td><td>预编译占位符</td><td>字符串拼接</td></tr><tr><td>注入风险</td><td>无</td><td><strong>有</strong></td></tr><tr><td>用途</td><td>参数值</td><td>表名、列名（要白名单）</td></tr></tbody></table>
+<pre class="language-xml"><code>&lt;!-- 危险：${} 拼字符串 --&gt;
+ORDER BY ${sortField}
+
+&lt;!-- 必须白名单 --&gt;</code></pre>
+<p>结论：<strong>参数一律 <code>#{}</code>；表名/列名用 <code>${}</code> 时必须白名单校验。</strong></p>
+<hr>
+<h2 id="7-结果映射">7. 结果映射</h2>
+<h3 id="71-自动映射">7.1 自动映射</h3>
+<p>列名和属性名一致（或开了驼峰映射）就不用写映射：</p>
+<pre class="language-xml"><code>&lt;select id="findById" resultType="com.example.entity.Device"&gt;</code></pre>
+<h3 id="72-resultmap列名不一致时">7.2 resultMap（列名不一致时）</h3>
+<pre class="language-xml"><code>&lt;resultMap id="deviceMap" type="com.example.entity.Device"&gt;
+    &lt;id property="id" column="id"/&gt;
+    &lt;result property="deviceNo" column="device_no"/&gt;
+    &lt;result property="name" column="name"/&gt;
+    &lt;result property="createdAt" column="created_at"/&gt;
+&lt;/resultMap&gt;
+
+&lt;select id="findById" resultMap="deviceMap"&gt;
+    SELECT * FROM device WHERE id = #{id}
+&lt;/select&gt;</code></pre>
+<h3 id="73-一对多">7.3 一对多</h3>
+<pre class="language-xml"><code>&lt;resultMap id="deviceWithRecords" type="com.example.entity.Device"&gt;
+    &lt;id property="id" column="id"/&gt;
+    &lt;result property="name" column="name"/&gt;
+    &lt;collection property="records" ofType="com.example.entity.Record"&gt;
+        &lt;id property="id" column="rid"/&gt;
+        &lt;result property="temp" column="temp"/&gt;
+    &lt;/collection&gt;
+&lt;/resultMap&gt;
+
+&lt;select id="findWithRecords" resultMap="deviceWithRecords"&gt;
+    SELECT d.id, d.name, r.id AS rid, r.temp
+    FROM device d
+    LEFT JOIN device_record r ON r.device_id = d.id
+    WHERE d.id = #{id}
+&lt;/select&gt;</code></pre>
+<hr>
+<h2 id="8-本卷小结与练习">8. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>配置</td><td><code>mybatis-config.xml</code> 管连接和 Mapper</td></tr><tr><td>Mapper</td><td>接口方法名 = XML 的 id</td></tr><tr><td>增删改查</td><td>insert/update/delete/select</td></tr><tr><td>自增 id</td><td><code>useGeneratedKeys</code> + <code>keyProperty</code></td></tr><tr><td>参数</td><td>多参数用 <code>@Param</code></td></tr><tr><td>占位符</td><td><code>#{}</code> 防注入，<code>${}</code> 只给白名单</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>跑通一个 <code>findById</code> 查询；</li><li>写完整 CRUD：插入、按 id 查、更新、删除；</li><li>插入后打印自动生成的主键；</li><li>写一个「按状态 + 关键字」的查询，用 <code>@Param</code> 传参。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
