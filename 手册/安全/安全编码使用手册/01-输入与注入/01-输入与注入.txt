@@ -1,0 +1,403 @@
+﻿安全编码使用手册（卷一：输入与注入）
+============================================================
+
+  绝大多数漏洞的根源只有一句话：不要相信用户的输入。
+  这一卷讲最常见的五类注入和输入问题：SQL 注入、XSS、CSRF、文件上传、路径穿越、命令注入。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. 先把原则立起来
+  2. SQL 注入
+  3. XSS 跨站脚本
+  4. CSRF 跨站请求伪造
+  5. 文件上传漏洞
+  6. 路径穿越
+  7. 命令注入
+  8. SSRF 服务端请求伪造
+  9. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. 先把原则立起来
+------------------------------------------------------------
+
+  原则  |  说明
+  输入不可信  |  表单、URL 参数、请求头、文件、数据库里的旧数据，都可能是攻击载荷
+  输出要编码  |  把数据放进 HTML/SQL/命令行前，按目标语境转义
+  白名单优先  |  「只允许 abc」比「禁止 xyz」可靠
+  最小权限  |  数据库账号、文件权限、接口权限，能给多小给多小
+  默认拒绝  |  没明确允许的一律拒绝
+  纵深防御  |  一层防不住，还有第二层
+
+一句话记法：输入校验、输出编码、参数化、白名单、最小权限。
+
+------------------------------------------------------------------------
+
+2. SQL 注入
+------------------------------------------------------------
+
+2.1 漏洞长什么样
+········································
+
+    // 危险：用户输入直接拼进 SQL
+    String device = request.getParameter("device");
+    String sql = "SELECT * FROM device_record WHERE device = '" + device + "'";
+    Statement st = con.createStatement();
+    ResultSet rs = st.executeQuery(sql);
+
+攻击者输入 ' OR '1'='1，SQL 变成：
+
+    SELECT * FROM device_record WHERE device = '' OR '1'='1'
+
+整张表被查出来。更狠的输入是 '; DROP TABLE device_record; --。
+
+2.2 正确写法：参数化
+········································
+
+    String sql = "SELECT * FROM device_record WHERE device = ?";
+    try (PreparedStatement ps = con.prepareStatement(sql)) {
+        ps.setString(1, device);          // 输入被当成「值」，不是 SQL 片段
+        try (ResultSet rs = ps.executeQuery()) {
+            // ...
+        }
+    }
+
+原理：? 的位置在 SQL 解析阶段就定好了，参数只会被当作数据，永远不会改变 SQL 结构。
+
+2.3 哪些地方不能参数化
+········································
+
+表名、列名、ORDER BY 的字段名不能用 ?，只能拼接。这时必须白名单：
+
+    // 危险：直接拼排序字段
+    String sql = "SELECT * FROM device_record ORDER BY " + sortField;
+    
+    // 安全：白名单
+    private static final Set<String> ALLOWED_SORT = Set.of("id", "device", "temp", "created_at");
+    
+    if (!ALLOWED_SORT.contains(sortField)) {
+        throw new IllegalArgumentException("非法排序字段");
+    }
+    String sql = "SELECT * FROM device_record ORDER BY " + sortField;
+
+2.4 LIKE 查询
+········································
+
+    // 对
+    String sql = "SELECT * FROM device_record WHERE device LIKE ?";
+    ps.setString(1, "%" + keyword + "%");
+
+注意：% 和 _ 在 LIKE 里是通配符。如果关键字本身要包含它们，需要转义：
+
+    String escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    ps.setString(1, "%" + escaped + "%");
+
+2.5 其它防线
+········································
+
+  措施  |  作用
+  数据库账号只给必要权限  |  应用账号不给 DROP、FILE 权限
+  生产环境关闭详细报错  |  不把 SQL 错误原样返回给用户
+  输入长度限制  |  减少超长载荷
+  定期用 sqlmap 自测  |  扫描自己的接口
+
+2.6 各语言对照
+········································
+
+  语言/框架  |  安全写法
+  Java JDBC  |  PreparedStatement + setXxx
+  MyBatis  |  #{}（预编译），不要用 ${}
+  JPA / Hibernate  |  命名参数 :name，不要拼 HQL 字符串
+  Node.js  |  mysql2 的 ? 占位符，不要模板字符串拼 SQL
+
+------------------------------------------------------------------------
+
+3. XSS 跨站脚本
+------------------------------------------------------------
+
+3.1 漏洞长什么样
+········································
+
+页面把用户输入原样塞进 HTML：
+
+    // 危险：用户输入直接进 innerHTML
+    const name = new URLSearchParams(location.search).get("name");
+    document.querySelector("#hello").innerHTML = "你好，" + name;
+
+攻击者构造链接 ?name=<img src=x onerror=alert(1)>，脚本就在别人浏览器里执行了。
+
+更危险的载荷会偷 Cookie、冒充用户操作。
+
+3.2 防护一：用 textContent
+········································
+
+    // 安全：当纯文本插入
+    document.querySelector("#hello").textContent = "你好，" + name;
+
+规则：能不用 innerHTML 就不用；用了就必须转义。
+
+3.3 防护二：输出编码
+········································
+
+必须插入 HTML 时，先转义：
+
+    function escapeHtml(s) {
+        return s.replace(/[&<>"']/g, c => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c]));
+    }
+    
+    el.innerHTML = "你好，" + escapeHtml(name);
+
+3.4 防护三：CSP
+········································
+
+服务端加内容安全策略，禁止内联脚本：
+
+    Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'
+
+即使有注入点，内联脚本也执行不了。
+
+3.5 三种 XSS
+········································
+
+  类型  |  位置  |  例子
+  反射型  |  URL 参数立刻回显  |  搜索页显示关键字
+  存储型  |  存进数据库，别人打开页面执行  |  评论区、昵称
+  DOM 型  |  前端 JS 自己拼接  |  innerHTML = location.hash
+
+存储型最危险，因为每个访问者都会中招。
+
+3.6 其它注意
+········································
+
+  位置  |  处理
+  属性值  |  引号包围 + 转义
+  URL（href）  |  只允许 http/https，禁止 javascript:
+  富文本  |  用白名单过滤库（如 DOMPurify）
+  Cookie  |  加 HttpOnly，JS 读不到
+
+------------------------------------------------------------------------
+
+4. CSRF 跨站请求伪造
+------------------------------------------------------------
+
+4.1 原理
+········································
+
+用户登录了 A 网站，Cookie 还在；访问恶意网站 B，B 悄悄向 A 发请求（带 Cookie），A 以为是用户本意。
+
+    用户 ──登录──▶ A（有 Cookie）
+    用户 ──打开──▶ B（恶意页面）
+    B ──自动提交表单──▶ A（带着 Cookie，A 以为是用户操作）
+
+4.2 防护
+········································
+
+  措施  |  说明
+  CSRF Token  |  表单/请求头带一个随机 token，服务端校验
+  SameSite Cookie  |  Set-Cookie: SESSION=...; SameSite=Lax
+  校验 Referer / Origin  |  只接受自己域名来的请求
+  二次确认  |  敏感操作（改密码、转账）要求重新验证
+
+Token 示例：
+
+    // 生成
+    String csrfToken = UUID.randomUUID().toString();
+    session.setAttribute("csrfToken", csrfToken);
+    
+    // 校验
+    String fromForm = request.getParameter("csrfToken");
+    if (!csrfToken.equals(fromForm)) {
+        throw new SecurityException("CSRF token 不匹配");
+    }
+
+对于 JSON 接口，可以把 token 放在请求头 X-CSRF-Token。
+
+------------------------------------------------------------------------
+
+5. 文件上传漏洞
+------------------------------------------------------------
+
+5.1 常见问题
+········································
+
+  问题  |  后果
+  只检查扩展名  |  把 shell.jsp 改成 shell.jpg 就绕过
+  信任 Content-Type  |  请求头可以随便伪造
+  上传到 Web 目录  |  上传的脚本能被直接访问执行
+  不限制大小  |  磁盘被塞满
+  文件名带 ../  |  路径穿越，覆盖系统文件
+
+5.2 正确做法
+········································
+
+    private static final Set<String> ALLOWED_EXT = Set.of("jpg", "jpeg", "png", "gif");
+    private static final long MAX_SIZE = 5 * 1024 * 1024;   // 5MB
+    
+    public String save(MultipartFile file) throws IOException {
+        // 1. 大小
+        if (file.getSize() > MAX_SIZE) {
+            throw new IllegalArgumentException("文件太大");
+        }
+    
+        // 2. 扩展名白名单
+        String original = file.getOriginalFilename();
+        String ext = original.substring(original.lastIndexOf('.') + 1).toLowerCase();
+        if (!ALLOWED_EXT.contains(ext)) {
+            throw new IllegalArgumentException("不支持的文件类型");
+        }
+    
+        // 3. 重命名（不要用用户文件名）
+        String name = UUID.randomUUID() + "." + ext;
+    
+        // 4. 存到非 Web 目录
+        Path target = Path.of("/data/uploads").resolve(name).normalize();
+        if (!target.startsWith("/data/uploads")) {          // 5. 防穿越
+            throw new IllegalArgumentException("非法路径");
+        }
+        file.transferTo(target.toFile());
+        return name;
+    }
+
+5.3 上传检查清单
+········································
+
+  - ☐ 大小限制
+  - ☐ 扩展名白名单
+  - ☐ 不信任 Content-Type（必要时读文件头判断真实类型）
+  - ☐ 重命名文件
+  - ☐ 存储在 Web 根目录之外
+  - ☐ 路径规范化 + 目录白名单
+  - ☐ 上传目录禁止执行脚本（如有 Web 服务器）
+
+------------------------------------------------------------------------
+
+6. 路径穿越
+------------------------------------------------------------
+
+6.1 原理
+········································
+
+用户传文件名 ../../etc/passwd，程序拼路径时跑到了预期目录之外。
+
+    // 危险
+    Path file = Path.of("/data/uploads", userFileName);   // userFileName = "../../etc/passwd"
+
+6.2 防护
+········································
+
+    Path base = Path.of("/data/uploads").toAbsolutePath().normalize();
+    Path target = base.resolve(userFileName).normalize();
+    
+    if (!target.startsWith(base)) {
+        throw new IllegalArgumentException("非法路径");
+    }
+
+三个关键点：
+
+  点  |  作用
+  normalize()  |  把 ..、. 解析掉
+  toAbsolutePath()  |  统一成绝对路径再比较
+  startsWith(base)  |  确认没跑出允许目录
+
+另外：文件名只允许字母数字和点，其它一律拒绝或替换。
+
+------------------------------------------------------------------------
+
+7. 命令注入
+------------------------------------------------------------
+
+7.1 危险写法
+········································
+
+    // 危险：用户输入拼进命令
+    String ip = request.getParameter("ip");
+    Runtime.getRuntime().exec("ping -c 1 " + ip);
+
+输入 127.0.0.1; rm -rf / 就会执行额外命令。
+
+7.2 防护
+········································
+
+    // 安全：参数分开传，不经过 shell
+    new ProcessBuilder("ping", "-c", "1", ip).start();
+
+ProcessBuilder 用参数数组，参数不会被 shell 解释成新命令。
+
+再加一层白名单：
+
+    if (!ip.matches("\\d{1,3}(\\.\\d{1,3}){3}")) {
+        throw new IllegalArgumentException("非法 IP");
+    }
+
+7.3 命令注入防护要点
+········································
+
+  措施  |  说明
+  不用 Runtime.exec(String) 拼命令  |  用 ProcessBuilder 数组
+  输入白名单  |  只允许字母数字点横线
+  不用 shell  |  避免 sh -c、cmd /c
+  最小权限运行  |  进程账号权限越低越好
+
+------------------------------------------------------------------------
+
+8. SSRF 服务端请求伪造
+------------------------------------------------------------
+
+8.1 原理
+········································
+
+服务端有「根据 URL 请求资源」的功能，攻击者让服务端去请求内网地址：
+
+    用户传入 url = http://127.0.0.1:8080/admin
+    服务端替他去请求了内网接口
+
+8.2 防护
+········································
+
+  措施  |  说明
+  域名白名单  |  只允许指定域名
+  禁止内网地址  |  拒绝 127.x、10.x、192.168.x、172.16-31.x、169.254.x
+  禁止非 http/https  |  拒绝 file://、ftp://、gopher://
+  不跟随重定向  |  或重定向后重新校验
+  限制超时和响应大小  |  防止被拖死
+
+    private static boolean isInternal(String host) {
+        InetAddress addr = InetAddress.getByName(host);
+        return addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress();
+    }
+
+------------------------------------------------------------------------
+
+9. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  漏洞  |  一句话防护
+  SQL 注入  |  参数化（PreparedStatement），表名列名用白名单
+  XSS  |  输出转义，能用 textContent 不用 innerHTML
+  CSRF  |  Token + SameSite Cookie
+  文件上传  |  大小 + 扩展名白名单 + 重命名 + 非 Web 目录
+  路径穿越  |  normalize() + 前缀校验
+  命令注入  |  ProcessBuilder 参数数组 + 白名单
+  SSRF  |  域名白名单 + 禁止内网地址
+
+练习
+········································
+
+  1. 把一段串联 SQL 改写成 PreparedStatement；
+  2. 用 textContent 修复一个 XSS 示例；
+  3. 写一个上传函数，包含大小、扩展名、重命名、路径校验；
+  4. 用 ProcessBuilder 安全地执行一次 ping。
+
+------------------------------------------------------------------------
