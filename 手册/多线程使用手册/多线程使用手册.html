@@ -701,6 +701,80 @@ service.shutdown();</code></pre>
 <hr>
 <h2 id="附代码与注释对照表">附：代码与注释对照表</h2>
 <table><thead><tr><th>代码</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><strong>一、创建线程</strong></td><td></td><td></td></tr><tr><td><code>new Thread(() -&gt; { }).start()</code></td><td>启动线程</td><td>任务写在 lambda</td></tr><tr><td><code>new Thread(task, "名字")</code></td><td>带名字的线程</td><td><code>jstack</code> 里能认出来</td></tr><tr><td><code>t.join()</code></td><td>等线程结束</td><td>阻塞当前线程</td></tr><tr><td><code>t.setDaemon(true)</code></td><td>守护线程</td><td>主线程结束它也结束</td></tr><tr><td><code>pool.submit(() -&gt; { })</code></td><td>线程池执行</td><td>返回 <code>Future</code></td></tr><tr><td><strong>二、线程操作</strong></td><td></td><td></td></tr><tr><td><code>Thread.sleep(1000)</code></td><td>睡 1 秒</td><td>抛 <code>InterruptedException</code></td></tr><tr><td><code>t.interrupt()</code></td><td>中断</td><td>配合 <code>isInterrupted()</code></td></tr><tr><td><code>Thread.currentThread().interrupt()</code></td><td>恢复中断标志</td><td>捕获异常后必做</td></tr><tr><td><code>t.getName()</code></td><td>线程名</td><td></td></tr><tr><td><code>t.getState()</code></td><td>状态</td><td>NEW/RUNNABLE/BLOCKED/TERMINATED</td></tr><tr><td><code>t.isAlive()</code></td><td>是否存活</td><td></td></tr><tr><td><strong>三、同步</strong></td><td></td><td></td></tr><tr><td><code>synchronized (lock) { }</code></td><td>代码块加锁</td><td><code>lock</code> 建议 <code>private final Object</code></td></tr><tr><td><code>public synchronized void f() { }</code></td><td>实例方法锁</td><td>锁 <code>this</code></td></tr><tr><td><code>public static synchronized void f() { }</code></td><td>静态方法锁</td><td>锁 Class 对象</td></tr><tr><td><code>private volatile boolean running</code></td><td>可见性</td><td>不保证原子性</td></tr><tr><td><code>count++</code> 在多线程下</td><td>不安全</td><td>用 <code>AtomicInteger</code> 或锁</td></tr><tr><td><strong>四、原子类</strong></td><td></td><td></td></tr><tr><td><code>AtomicInteger.incrementAndGet()</code></td><td>原子加 1</td><td>返回新值</td></tr><tr><td><code>AtomicInteger.getAndIncrement()</code></td><td>先取再加</td><td></td></tr><tr><td><code>AtomicInteger.compareAndSet(1, 2)</code></td><td>CAS</td><td>成功返回 true</td></tr><tr><td><code>LongAdder.increment()</code></td><td>高并发计数</td><td><code>sum()</code> 取总数</td></tr><tr><td><strong>五、Lock</strong></td><td></td><td></td></tr><tr><td><code>ReentrantLock lock = new ReentrantLock()</code></td><td>可重入锁</td><td></td></tr><tr><td><code>lock.lock()</code> / <code>lock.unlock()</code></td><td>加锁/释放</td><td><code>unlock</code> 放 finally</td></tr><tr><td><code>lock.tryLock(2, TimeUnit.SECONDS)</code></td><td>限时加锁</td><td>拿不到返回 false</td></tr><tr><td><code>new ReentrantLock(true)</code></td><td>公平锁</td><td>按等待顺序</td></tr><tr><td><code>lock.newCondition()</code></td><td>条件变量</td><td><code>await</code>/<code>signalAll</code></td></tr><tr><td><code>ReadWriteLock</code></td><td>读写锁</td><td>读共享、写独占</td></tr><tr><td><strong>六、队列</strong></td><td></td><td></td></tr><tr><td><code>new LinkedBlockingQueue&lt;&gt;(100)</code></td><td>有界阻塞队列</td><td><code>100</code>：容量</td></tr><tr><td><code>queue.put(x)</code> / <code>queue.take()</code></td><td>阻塞放/取</td><td>满了/空了会等</td></tr><tr><td><code>queue.offer(x)</code></td><td>非阻塞放</td><td>满了返回 false</td></tr><tr><td><code>queue.poll(1, TimeUnit.SECONDS)</code></td><td>限时取</td><td>超时返回 null</td></tr><tr><td><code>queue.drainTo(list, n)</code></td><td>批量取</td><td></td></tr><tr><td><code>ConcurrentHashMap</code></td><td>并发 Map</td><td><code>putIfAbsent</code>、<code>computeIfAbsent</code></td></tr><tr><td><strong>七、线程池</strong></td><td></td><td></td></tr><tr><td><code>Executors.newFixedThreadPool(4)</code></td><td>固定线程池</td><td><code>4</code>：核心线程数</td></tr><tr><td><code>Executors.newCachedThreadPool()</code></td><td>弹性线程池</td><td>线程数可能爆炸</td></tr><tr><td><code>new ThreadPoolExecutor(core, max, keepAlive, unit, queue, factory, handler)</code></td><td>自定义线程池</td><td>七个参数</td></tr><tr><td><code>new ArrayBlockingQueue&lt;&gt;(1000)</code></td><td>有界队列</td><td>防止 OOM</td></tr><tr><td><code>new ThreadPoolExecutor.AbortPolicy()</code></td><td>拒绝策略</td><td>也可 CallerRuns/Discard</td></tr><tr><td><code>pool.shutdown()</code></td><td>优雅关闭</td><td>不再接新任务</td></tr><tr><td><code>pool.awaitTermination(30, TimeUnit.SECONDS)</code></td><td>等结束</td><td></td></tr><tr><td><code>pool.shutdownNow()</code></td><td>强制中断</td><td></td></tr><tr><td><code>pool.getActiveCount()</code> / <code>getQueue().size()</code></td><td>监控</td><td></td></tr><tr><td><strong>八、异步与协作</strong></td><td></td><td></td></tr><tr><td><code>CompletableFuture.supplyAsync(() -&gt; v, pool)</code></td><td>异步有返回值</td><td></td></tr><tr><td><code>CompletableFuture.runAsync(() -&gt; { }, pool)</code></td><td>异步无返回值</td><td></td></tr><tr><td><code>.thenApply(f)</code></td><td>转换结果</td><td></td></tr><tr><td><code>.thenAccept(c)</code></td><td>消费结果</td><td></td></tr><tr><td><code>.exceptionally(ex -&gt; 0)</code></td><td>异常兜底</td><td></td></tr><tr><td><code>CompletableFuture.allOf(a, b).join()</code></td><td>等全部</td><td></td></tr><tr><td><code>.orTimeout(3, TimeUnit.SECONDS)</code></td><td>超时</td><td>JDK 9+</td></tr><tr><td><code>new CountDownLatch(5)</code> / <code>await()</code> / <code>countDown()</code></td><td>等 N 个任务</td><td></td></tr><tr><td><code>Semaphore(3)</code> / <code>acquire()</code> / <code>release()</code></td><td>限流</td><td>最多 3 个同时</td></tr><tr><td><strong>九、排查</strong></td><td></td><td></td></tr><tr><td><code>jps</code></td><td>列出 Java 进程</td><td></td></tr><tr><td><code>jstack pid</code></td><td>线程栈</td><td>查死锁、卡住</td></tr><tr><td><code>jcmd pid Thread.print</code></td><td>同上</td><td></td></tr></tbody></table>
+<hr>
+<h2 id="附线程安全原子类与线程池参数">附：线程安全、原子类与线程池参数</h2>
+<h3 id="一线程安全的三种手段">一、线程安全的三种手段</h3>
+<table><thead><tr><th>手段</th><th>做法</th><th>适用</th></tr></thead><tbody><tr><td>不共享</td><td>局部变量、不可变对象</td><td>最优</td></tr><tr><td>加锁</td><td><code>synchronized</code> / <code>Lock</code></td><td>复合操作</td></tr><tr><td>并发工具</td><td>原子类、并发集合</td><td>单个变量、集合</td></tr></tbody></table>
+<pre class="language-java"><code>// 反例：共享可变状态没有保护
+private int count = 0;
+public void add() { count++; }        // 多线程下会丢更新
+
+// 正例 1：原子类
+private final AtomicInteger count = new AtomicInteger();
+public void add() { count.incrementAndGet(); }
+
+// 正例 2：加锁
+private final Object lock = new Object();
+public void add() {
+    synchronized (lock) {
+        count++;
+    }
+}</code></pre>
+<h3 id="二原子类与-cas">二、原子类与 CAS</h3>
+<pre class="language-java"><code>AtomicInteger n = new AtomicInteger(0);
+n.incrementAndGet();                 // 等价 ++n
+n.getAndIncrement();                 // 等价 n++
+n.compareAndSet(0, 1);               // 当前是 0 才改成 1
+
+LongAdder counter = new LongAdder(); // 高并发计数更快
+counter.increment();
+long total = counter.sum();</code></pre>
+<p>CAS 的 ABA 问题：值从 A 变 B 又变回 A，CAS 察觉不到。用 <code>AtomicStampedReference</code> 加版本号解决（少见）。</p>
+<h3 id="三线程协作工具">三、线程协作工具</h3>
+<pre class="language-java"><code>// 等 N 个任务都完成
+CountDownLatch latch = new CountDownLatch(3);
+for (int i = 0; i &lt; 3; i++) {
+    new Thread(() -&gt; {
+        try {
+            doWork();
+        } finally {
+            latch.countDown();
+        }
+    }).start();
+}
+latch.await();
+System.out.println("全部完成");
+
+// 限制同时执行的线程数
+Semaphore sem = new Semaphore(3);
+sem.acquire();
+try {
+    doWork();
+} finally {
+    sem.release();
+}
+
+// 循环屏障：N 个线程到齐了一起走
+CyclicBarrier barrier = new CyclicBarrier(3, () -&gt; System.out.println("到齐了"));
+barrier.await();</code></pre>
+<h3 id="四线程池参数怎么定">四、线程池参数怎么定</h3>
+<table><thead><tr><th>参数</th><th>建议</th></tr></thead><tbody><tr><td>corePoolSize</td><td>CPU 密集：核数 + 1；IO 密集：核数 × 2</td></tr><tr><td>maximumPoolSize</td><td>core 的 2 倍左右，不要无限</td></tr><tr><td>keepAliveTime</td><td>60 秒</td></tr><tr><td>workQueue</td><td>有界队列（<code>ArrayBlockingQueue</code>），别用无界</td></tr><tr><td>handler</td><td><code>CallerRunsPolicy</code> 或自定义（记录 + 丢弃）</td></tr></tbody></table>
+<pre class="language-java"><code>ThreadPoolExecutor pool = new ThreadPoolExecutor(
+        4, 8, 60, TimeUnit.SECONDS,
+        new ArrayBlockingQueue&lt;&gt;(1000),
+        new ThreadPoolExecutor.CallerRunsPolicy());</code></pre>
+<p>监控：</p>
+<pre class="language-java"><code>pool.getActiveCount();
+pool.getQueue().size();
+pool.getCompletedTaskCount();</code></pre>
+<h3 id="五死锁排查">五、死锁排查</h3>
+<pre class="language-bash"><code>jps                 # 找 pid
+jstack &lt;pid&gt;        # 看线程栈，搜 "deadlock"</code></pre>
+<p>避免：固定加锁顺序、<code>tryLock</code> 带超时、缩小锁范围。</p>
+<h3 id="六常见并发问题对照">六、常见并发问题对照</h3>
+<table><thead><tr><th>现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td>计数少了</td><td><code>count++</code> 非原子</td><td>原子类或锁</td></tr><tr><td>读到旧值</td><td>没有可见性</td><td><code>volatile</code></td></tr><tr><td>死循环停不下来</td><td>标志位没加 <code>volatile</code></td><td>加</td></tr><tr><td><code>ConcurrentModificationException</code></td><td>遍历时改集合</td><td>迭代器或并发集合</td></tr><tr><td>线程池不关闭</td><td>程序退不出去</td><td><code>shutdown</code></td></tr><tr><td>线程数爆炸</td><td>无界队列 + <code>CachedThreadPool</code></td><td>有界队列 + 固定大小</td></tr><tr><td>死锁</td><td>锁顺序相反</td><td>固定顺序</td></tr><tr><td>打断没用</td><td>没检查中断状态</td><td><code>isInterrupted()</code></td></tr></tbody></table>
+<h3 id="七swing--javafx-线程规则">七、Swing / JavaFX 线程规则</h3>
+<table><thead><tr><th>操作</th><th>在哪执行</th></tr></thead><tbody><tr><td>更新界面</td><td>EDT（Swing）/ JavaFX 应用线程</td></tr><tr><td>查库、读文件</td><td>后台线程</td></tr><tr><td>回界面</td><td><code>SwingUtilities.invokeLater</code> / <code>Platform.runLater</code></td></tr></tbody></table>
 </article>
 <script>
 (function () {

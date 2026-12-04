@@ -616,6 +616,133 @@ const el2 = document.querySelector("#app")!;</code></pre>
 <table><thead><tr><th>我想……</th><th>写法</th></tr></thead><tbody><tr><td>泛型函数</td><td><code>function f&lt;T&gt;(x: T): T</code></td></tr><tr><td>泛型约束</td><td><code>&lt;T extends { length: number }&gt;</code></td></tr><tr><td>泛型接口</td><td><code>interface Resp&lt;T&gt; { data: T }</code></td></tr><tr><td>断言</td><td><code>value as User</code></td></tr><tr><td>非空</td><td><code>value!</code></td></tr><tr><td>类型守卫</td><td><code>function isUser(x: unknown): x is User</code></td></tr><tr><td>工具类型</td><td><code>Partial&lt;T&gt;</code> / <code>Pick&lt;T, "id"&gt;</code> / <code>Omit&lt;T, "password"&gt;</code></td></tr><tr><td>只读数组</td><td><code>readonly string[]</code></td></tr></tbody></table>
 <h3 id="154-常用命令">15.4 常用命令</h3>
 <table><thead><tr><th>命令</th><th>作用</th></tr></thead><tbody><tr><td><code>npx tsc</code></td><td>编译</td></tr><tr><td><code>npx tsc --watch</code></td><td>监听编译</td></tr><tr><td><code>npx tsc --init</code></td><td>生成 tsconfig</td></tr><tr><td><code>npx ts-node a.ts</code></td><td>直接运行</td></tr><tr><td><code>npm i -D typescript</code></td><td>安装</td></tr><tr><td><code>npm i -D @types/node</code></td><td>装 Node 类型</td></tr></tbody></table>
+<hr>
+<h2 id="附函数进阶枚举声明文件与类型技巧">附：函数进阶、枚举、声明文件与类型技巧</h2>
+<h3 id="一函数进阶">一、函数进阶</h3>
+<pre class="language-ts"><code>// 重载签名
+function format(value: string): string;
+function format(value: number): string;
+function format(value: string | number): string {
+    return typeof value === "number" ? value.toFixed(2) : value;
+}
+
+// 泛型函数 + 约束
+function pluck&lt;T, K extends keyof T&gt;(items: T[], key: K): T[K][] {
+    return items.map(item =&gt; item[key]);
+}
+
+const names = pluck([{ id: 1, name: "A" }], "name");   // string[]</code></pre>
+<p><code>keyof T</code> 就是「T 的所有键组成的联合类型」，<code>T[K]</code> 是「K 对应的值类型」。</p>
+<h3 id="二枚举-vs-联合类型">二、枚举 vs 联合类型</h3>
+<pre class="language-ts"><code>// 枚举：会生成运行时代码
+enum Status {
+    Online = "ONLINE",
+    Offline = "OFFLINE"
+}
+const s: Status = Status.Online;
+
+// 联合类型：纯类型，没有运行时开销（推荐）
+type Status2 = "ONLINE" | "OFFLINE" | "UNKNOWN";
+
+// 常量对象 + as const（也很常用）
+const Status3 = {
+    Online: "ONLINE",
+    Offline: "OFFLINE"
+} as const;
+type Status3Value = typeof Status3[keyof typeof Status3];</code></pre>
+<p>选择建议：只需要一组值 → 联合类型；需要在运行时遍历 → 枚举；要和后端字符串对应 → 常量对象 <code>as const</code>。</p>
+<h3 id="三声明文件-dts">三、声明文件 .d.ts</h3>
+<p>给没有类型的库补类型：</p>
+<pre class="language-ts"><code>// types/my-lib.d.ts
+declare module "my-lib" {
+    export interface Options {
+        url: string;
+        timeout?: number;
+    }
+
+    export function request(options: Options): Promise&lt;unknown&gt;;
+
+    const _default: { request: typeof request };
+    export default _default;
+}</code></pre>
+<p>全局变量声明：</p>
+<pre class="language-ts"><code>// global.d.ts
+declare const APP_VERSION: string;
+
+declare interface Window {
+    myGlobal: (msg: string) =&gt; void;
+}</code></pre>
+<h3 id="四常用类型技巧">四、常用类型技巧</h3>
+<pre class="language-ts"><code>// 键的工具类型
+type Keys = keyof User;                       // "id" | "name" | "password"
+type Value = User["name"];                    // string
+
+// 条件类型
+type IsString&lt;T&gt; = T extends string ? true : false;
+
+// 映射类型
+type Optional&lt;T&gt; = { [K in keyof T]?: T[K] };  // 等价 Partial
+
+// 数组元素类型
+type Item = User[] extends (infer U)[] ? U : never;
+
+// 对象转联合
+type UserUnion = User[keyof User];            // number | string</code></pre>
+<h3 id="五类型守卫进阶">五、类型守卫进阶</h3>
+<pre class="language-ts"><code>// 判断数组
+function isArray(value: unknown): value is unknown[] {
+    return Array.isArray(value);
+}
+
+// 联合类型收窄
+type Shape =
+    | { kind: "circle"; r: number }
+    | { kind: "rect"; w: number; h: number };
+
+function area(s: Shape): number {
+    switch (s.kind) {
+        case "circle":
+            return Math.PI * s.r * s.r;
+        case "rect":
+            return s.w * s.h;
+    }
+}</code></pre>
+<p>用 <code>kind</code> 字段区分类型叫「可辨识联合」，是处理多种数据结构最常用的写法。</p>
+<h3 id="六常见编译错误处理">六、常见编译错误处理</h3>
+<table><thead><tr><th>报错</th><th>含义</th><th>解决</th></tr></thead><tbody><tr><td><code>Object is possibly 'null'</code></td><td>可能为空</td><td><code>if (x)</code> / <code>x?.</code> / <code>x!</code></td></tr><tr><td><code>Property does not exist</code></td><td>类型上没这个属性</td><td>检查接口，或加索引签名</td></tr><tr><td><code>Argument of type ... is not assignable</code></td><td>参数类型不匹配</td><td>检查实参类型</td></tr><tr><td><code>Implicitly has an 'any' type</code></td><td>没标注</td><td>加类型</td></tr><tr><td><code>Cannot find module</code></td><td>没类型声明</td><td>装 <code>@types/x</code> 或写 <code>.d.ts</code></td></tr><tr><td><code>Type 'X' is not assignable to type 'Y'</code></td><td>赋值类型不符</td><td>调整类型或断言</td></tr></tbody></table>
+<p>处理「可能为 null」的优先级：</p>
+<pre class="language-ts"><code>// 1. 判空最安全
+if (el) { el.textContent = "x"; }
+
+// 2. 可选链
+el?.classList.add("x");
+
+// 3. 非空断言（确定时才用）
+el!.textContent = "x";</code></pre>
+<h3 id="七tsconfig-常用项">七、tsconfig 常用项</h3>
+<pre class="language-json"><code>{
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "lib": ["ES2020", "DOM"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  }
+}</code></pre>
+<p><code>lib</code> 里没有 <code>DOM</code> 时，<code>document</code>、<code>window</code> 都会报「找不到」。</p>
+<h3 id="八和-js-混用">八、和 JS 混用</h3>
+<pre class="language-ts"><code>// 允许任意（逐步迁移老项目时用）
+const data: any = oldFunction();
+
+// 更安全：unknown + 校验
+const raw: unknown = JSON.parse(text);
+
+// 给全局对象加类型
+(window as any).myLib = {};</code></pre>
 </article>
 <script>
 (function () {

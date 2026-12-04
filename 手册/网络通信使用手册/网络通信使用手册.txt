@@ -942,4 +942,126 @@ EMS 系统里数据是这样流动的：
   conn.setReadTimeout(5000)  |  读超时  |  
   conn.getResponseCode()  |  状态码  |  200 成功
   conn.getInputStream()  |  读响应  |  4xx/5xx 用 getErrorStream()
-  conn.disconnect()  |  释放连接  |
+  conn.disconnect()  |  释放连接  |  
+
+------------------------------------------------------------------------
+
+附：UDP 深入、并发与协议设计
+------------------------------------------------------------
+
+一、UDP 与 TCP 的选择
+········································
+
+    |  TCP  |  UDP
+  连接  |  需要  |  不需要
+  可靠  |  保证送达、有序  |  可能丢、乱序
+  速度  |  稍慢  |  快
+  适合  |  数据上报、控制指令  |  高频采样、局域网发现、心跳
+
+UDP 的典型场景：每秒几十次的传感器数据、局域网广播找设备、音视频。
+
+二、UDP 广播与组播
+········································
+
+    // 发送端：开启广播
+    try (DatagramSocket socket = new DatagramSocket()) {
+        socket.setBroadcast(true);
+        byte[] data = "发现设备".getBytes(StandardCharsets.UTF_8);
+        DatagramPacket packet = new DatagramPacket(
+                data, data.length,
+                InetAddress.getByName("255.255.255.255"), 9999);
+        socket.send(packet);
+    }
+
+广播只在同一局域网有效，路由器一般不转发。
+
+三、UDP 的坑
+········································
+
+  坑  |  说明
+  数据报过大  |  超过约 1400 字节容易被分片、丢包
+  没有顺序保证  |  业务要能接受乱序或自己编号
+  可能重复  |  用「设备号 + 时间戳」去重
+  收不到  |  防火墙、端口没绑定、IP 错
+  字符串长度  |  必须用 packet.getLength()，不能用缓冲区长度
+
+四、多客户端并发处理
+········································
+
+    ExecutorService pool = Executors.newFixedThreadPool(16);
+    try (ServerSocket server = new ServerSocket(8888)) {
+        while (true) {
+            Socket socket = server.accept();
+            pool.submit(() -> handle(socket));
+        }
+    }
+
+要点：
+
+  问题  |  处理
+  线程数无限增长  |  固定大小线程池
+  连接卡住  |  setSoTimeout
+  设备掉线  |  心跳 + 超时清理
+  大量连接  |  NIO / Netty（几百台以内线程池够用）
+
+五、心跳与断线重连
+········································
+
+    // 客户端：每 10 秒发一次心跳
+    ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+    scheduler.scheduleAtFixedRate(() -> {
+        try {
+            if (!socket.isClosed()) {
+                out.println("PING");
+            }
+        } catch (Exception e) {
+            reconnect();
+        }
+    }, 10, 10, TimeUnit.SECONDS);
+
+重连要带退避，避免疯狂重试：
+
+    int delay = 1000;
+    while (!connected) {
+        try {
+            connect();
+            connected = true;
+        } catch (IOException e) {
+            Thread.sleep(delay);
+            delay = Math.min(delay * 2, 30000);   // 最多 30 秒
+        }
+    }
+
+六、协议设计三选一
+········································
+
+  方案  |  格式  |  读法  |  适合
+  行协议  |  300.5,26.4,55.0\n  |  readLine  |  文本数据、易调试
+  长度前缀  |  4 字节长度 + 内容  |  readInt + readFully  |  二进制、内容含换行
+  JSON 行  |  {"temp":26.4}\n  |  readLine + Gson  |  结构复杂、可读性好
+
+七、服务端返回格式
+········································
+
+    out.println("OK");                  // 成功
+    out.println("ERR 格式错误");         // 失败，带原因
+    out.println("ERR 数据库不可用");
+
+设备端按 startsWith("OK") 判断是否成功，不成功就重发。
+
+八、常见报错与排查
+········································
+
+  报错  |  原因  |  解决
+  Connection refused  |  服务端没启动/端口错/防火墙  |  先测端口通不通
+  Connection reset  |  对方进程被强杀  |  捕获异常，清理连接
+  SocketTimeoutException  |  网络不通或对端卡住  |  检查超时设置
+  BindException  |  端口被占用  |  netstat -ano 查占用
+  一直阻塞  |  对端没发数据/没换行  |  设 setSoTimeout
+  中文乱码  |  两端编码不一致  |  统一 UTF-8
+
+排查命令：
+
+    netstat -ano | findstr :8888
+    Test-NetConnection 127.0.0.1 -Port 8888
+    telnet 127.0.0.1 8888

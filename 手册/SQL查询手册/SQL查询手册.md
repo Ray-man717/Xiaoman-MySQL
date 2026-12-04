@@ -742,3 +742,194 @@ SHOW PROCESSLIST;                                -- 看是否有慢查询/锁等
 | `DROP INDEX 名 ON 表;` | 删索引 | |
 | `SHOW INDEX FROM 表;` | 看索引 | |
 
+---
+
+## 附：执行顺序、排序细节与 20 个实战查询
+
+### 一、SQL 的执行顺序
+
+```sql
+SELECT   列            -- 5
+FROM     表            -- 1
+WHERE    条件          -- 2
+GROUP BY 列            -- 3
+HAVING   条件          -- 4
+ORDER BY 列            -- 6
+LIMIT    条数          -- 7
+```
+
+由此得到三条规则：
+
+| 规则 | 说明 |
+| --- | --- |
+| `WHERE` 不能用 `SELECT` 的别名 | 那时还没计算 |
+| `ORDER BY` 可以用别名 | 已经算完了 |
+| `HAVING` 可以过滤聚合结果 | `WHERE` 不行 |
+
+### 二、排序细节
+
+```sql
+-- 升序时 NULL 排最前，降序时 NULL 排最后
+ORDER BY 列 ASC;              -- NULL 在前
+ORDER BY 列 DESC;             -- NULL 在后
+ORDER BY 列 IS NULL, 列;      -- 让 NULL 排最后的标准写法
+
+-- 多列排序
+ORDER BY 湿度 DESC, 时间 DESC;
+
+-- 按表达式排序
+ORDER BY ABS(Temp - 25);
+```
+
+### 三、分页性能
+
+```sql
+-- 慢：OFFSET 很大时要扫过前面所有行
+SELECT * FROM ems ORDER BY id LIMIT 10 OFFSET 100000;
+
+-- 快：用「上一页最后一个 id」做游标
+SELECT * FROM ems WHERE id > 100000 ORDER BY id LIMIT 10;
+```
+
+### 四、CASE WHEN 进阶
+
+```sql
+-- 分组统计
+SELECT
+    SUM(CASE WHEN Temp >= 30 THEN 1 ELSE 0 END) AS 高温数,
+    SUM(CASE WHEN Temp < 30 THEN 1 ELSE 0 END)  AS 正常数
+FROM ems;
+
+-- 给结果打标签
+SELECT id, Temp,
+    CASE
+        WHEN Temp >= 30 THEN '高温'
+        WHEN Temp >= 10 THEN '正常'
+        ELSE '低温'
+    END AS 等级
+FROM ems;
+
+-- 按范围分组（比 IN 灵活）
+SELECT
+    CASE
+        WHEN Temp < 10 THEN '0-10'
+        WHEN Temp < 20 THEN '10-20'
+        WHEN Temp < 30 THEN '20-30'
+        ELSE '30+'
+    END AS 区间,
+    COUNT(*) AS 条数
+FROM ems
+GROUP BY 区间;
+```
+
+### 五、20 个实战查询
+
+```sql
+-- 1. 最新 10 条
+SELECT * FROM ems ORDER BY id DESC LIMIT 10;
+
+-- 2. 今天的数据
+SELECT * FROM ems WHERE `Time` >= CURDATE();
+
+-- 3. 最近 7 天平均温度
+SELECT ROUND(AVG(Temp), 2) FROM ems
+WHERE `Time` >= DATE_SUB(NOW(), INTERVAL 7 DAY);
+
+-- 4. 每天的最高最低
+SELECT DATE(`Time`) d, MAX(Temp), MIN(Temp)
+FROM ems GROUP BY d ORDER BY d DESC;
+
+-- 5. 每小时平均湿度
+SELECT DATE_FORMAT(`Time`, '%Y-%m-%d %H:00') h, ROUND(AVG(Humidity), 1)
+FROM ems GROUP BY h ORDER BY h DESC;
+
+-- 6. 温度超过 30 的记录数
+SELECT COUNT(*) FROM ems WHERE Temp > 30;
+
+-- 7. 按设备统计条数（假设有 device 列）
+SELECT device, COUNT(*) FROM ems GROUP BY device ORDER BY COUNT(*) DESC;
+
+-- 8. 每个设备的最新一条
+SELECT e.* FROM ems e
+JOIN (SELECT device, MAX(id) mid FROM ems GROUP BY device) m
+  ON e.device = m.device AND e.id = m.mid;
+
+-- 9. 出现次数最多的 5 天
+SELECT DATE(`Time`) d, COUNT(*) c FROM ems
+GROUP BY d ORDER BY c DESC LIMIT 5;
+
+-- 10. 第一条和最后一条记录
+SELECT * FROM ems WHERE id = (SELECT MIN(id) FROM ems)
+   OR id = (SELECT MAX(id) FROM ems);
+
+-- 11. 温度高于平均值的数据
+SELECT * FROM ems WHERE Temp > (SELECT AVG(Temp) FROM ems);
+
+-- 12. 连续两次温度都超过 30 的日期
+SELECT DISTINCT DATE(`Time`) FROM ems
+WHERE Temp > 30
+GROUP BY DATE(`Time`) HAVING COUNT(*) >= 2;
+
+-- 13. 湿度范围
+SELECT MIN(Humidity) AS 最低, MAX(Humidity) AS 最高,
+       ROUND(AVG(Humidity), 1) AS 平均
+FROM ems;
+
+-- 14. 按小时统计异常次数
+SELECT HOUR(`Time`) h, COUNT(*) 次数
+FROM ems WHERE Temp > 30
+GROUP BY h ORDER BY h;
+
+-- 15. 每天的数据量
+SELECT DATE(`Time`) d, COUNT(*) FROM ems GROUP BY d;
+
+-- 16. 温度差值最大的两天
+SELECT d, MAX(Temp) - MIN(Temp) AS 日温差
+FROM (SELECT DATE(`Time`) d, Temp FROM ems) t
+GROUP BY d ORDER BY 日温差 DESC LIMIT 2;
+
+-- 17. 没有数据的日期（用左连接补全）
+SELECT d.day, COUNT(e.id) AS 条数
+FROM (SELECT CURDATE() - INTERVAL n DAY AS day
+      FROM (SELECT 0 n UNION SELECT 1 UNION SELECT 2 UNION SELECT 3
+            UNION SELECT 4 UNION SELECT 5 UNION SELECT 6) nums) d
+LEFT JOIN ems e ON DATE(e.`Time`) = d.day
+GROUP BY d.day ORDER BY d.day;
+
+-- 18. 导出最近一天的数据
+SELECT id, ALI, Temp, Humidity, `Time` FROM ems
+WHERE DATE(`Time`) = CURDATE();
+
+-- 19. 删除 30 天前的数据（先 SELECT 确认条数）
+SELECT COUNT(*) FROM ems WHERE `Time` < DATE_SUB(NOW(), INTERVAL 30 DAY);
+DELETE FROM ems WHERE `Time` < DATE_SUB(NOW(), INTERVAL 30 DAY);
+
+-- 20. 分页查询（第 3 页，每页 20 条）
+SELECT * FROM ems ORDER BY id DESC LIMIT 20 OFFSET 40;
+```
+
+### 六、EXPLAIN 怎么看
+
+```sql
+EXPLAIN SELECT * FROM ems WHERE Temp > 30;
+```
+
+| 列 | 关注什么 |
+| --- | --- |
+| `type` | `ALL` = 全表扫描，最差；`range`、`ref`、`const` 依次更好 |
+| `key` | 实际用的索引，`NULL` 表示没走索引 |
+| `rows` | 预估扫描行数，越小越好 |
+| `Extra` | `Using index` 是好事；`Using filesort`、`Using temporary` 是坏事 |
+
+### 七、索引建议
+
+```sql
+-- 时间范围查询常用
+CREATE INDEX idx_ems_time ON ems (`Time`);
+
+-- 设备 + 时间组合查询
+CREATE INDEX idx_ems_device_time ON ems (device, `Time`);
+```
+
+规则：`WHERE`、`ORDER BY`、`JOIN` 用到的列才建索引；`LIKE '%x'`、对列用函数、类型不匹配都会让索引失效。
+

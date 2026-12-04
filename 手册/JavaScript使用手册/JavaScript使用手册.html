@@ -626,6 +626,178 @@ import { add, PI } from "./math.js";</code></pre>
 <table><thead><tr><th>我想……</th><th>写法</th></tr></thead><tbody><tr><td>选元素</td><td><code>document.querySelector("#id")</code></td></tr><tr><td>选多个</td><td><code>document.querySelectorAll(".item")</code></td></tr><tr><td>改文字</td><td><code>el.textContent = "x"</code></td></tr><tr><td>改 HTML</td><td><code>el.innerHTML = "&lt;b&gt;x&lt;/b&gt;"</code></td></tr><tr><td>加类</td><td><code>el.classList.add("active")</code></td></tr><tr><td>改样式</td><td><code>el.style.color = "red"</code></td></tr><tr><td>建元素</td><td><code>document.createElement("li")</code></td></tr><tr><td>插入</td><td><code>parent.appendChild(el)</code></td></tr><tr><td>删除</td><td><code>el.remove()</code></td></tr><tr><td>监听</td><td><code>el.addEventListener("click", fn)</code></td></tr><tr><td>阻止默认</td><td><code>e.preventDefault()</code></td></tr></tbody></table>
 <h3 id="164-异步">16.4 异步</h3>
 <table><thead><tr><th>我想……</th><th>写法</th></tr></thead><tbody><tr><td>延迟</td><td><code>setTimeout(fn, 1000)</code></td></tr><tr><td>请求</td><td><code>const res = await fetch(url)</code></td></tr><tr><td>取 JSON</td><td><code>const data = await res.json()</code></td></tr><tr><td>发 POST</td><td><code>fetch(url, { method: "POST", headers, body })</code></td></tr><tr><td>判断成功</td><td><code>if (!res.ok) throw ...</code></td></tr><tr><td>本地存</td><td><code>localStorage.setItem("k", JSON.stringify(v))</code></td></tr></tbody></table>
+<hr>
+<h2 id="附对象this模块与异步细节">附：对象、this、模块与异步细节</h2>
+<h3 id="一对象进阶">一、对象进阶</h3>
+<pre class="language-js"><code>const user = { id: 1, name: "小明" };
+
+// 三种取值
+user.name;              // 点
+user["name"];           // 方括号（键是变量时）
+const key = "name";
+user[key];              // 动态键
+
+// 三种遍历
+Object.keys(user);      // ["id", "name"]
+Object.values(user);    // [1, "小明"]
+Object.entries(user);   // [["id",1],["name","小明"]]
+
+// 浅拷贝与合并
+const copy = { ...user };
+const merged = { ...a, ...b };
+
+// 解构带默认值
+const { name = "匿名", age = 0 } = user;</code></pre>
+<h3 id="二this-的四种指向">二、this 的四种指向</h3>
+<pre class="language-js"><code>const obj = {
+    name: "EMS",
+    // ① 方法调用：this 是 obj
+    say() {
+        console.log(this.name);
+    }
+};
+
+// ② 普通函数直接调用：this 是 undefined（严格模式）或 window
+function f() {
+    console.log(this);
+}
+
+// ③ 箭头函数：this 继承外层
+const arrow = () =&gt; this;
+
+// ④ 显式绑定
+f.call(obj);
+f.apply(obj, []);
+f.bind(obj)();</code></pre>
+<p>记住一句：<strong>箭头函数没有自己的 this，普通函数的 this 由调用方式决定</strong>。</p>
+<h3 id="三原型与-class">三、原型与 class</h3>
+<pre class="language-js"><code>class Animal {
+    constructor(name) {
+        this.name = name;
+    }
+
+    speak() {
+        console.log(`${this.name} 叫了一声`);
+    }
+
+    static create(name) {
+        return new Animal(name);
+    }
+}
+
+class Dog extends Animal {
+    constructor(name) {
+        super(name);            // 必须先调父类构造
+    }
+
+    speak() {
+        console.log("汪汪");
+    }
+}
+
+const d = new Dog("旺财");
+d.speak();                       // 汪汪
+d instanceof Animal;             // true</code></pre>
+<h3 id="四模块化es-module">四、模块化（ES Module）</h3>
+<pre class="language-js"><code>// math.js
+export function add(a, b) { return a + b; }
+export const PI = 3.14;
+export default class Calculator {}
+
+// main.js
+import Calculator, { add, PI } from "./math.js";</code></pre>
+<pre class="language-html"><code>&lt;script type="module" src="main.js"&gt;&lt;/script&gt;</code></pre>
+<p>注意：<code>type="module"</code> 下不能用 <code>file://</code> 直接打开（跨域限制），要起本地服务器：</p>
+<pre class="language-bash"><code>npx serve .
+# 或
+python -m http.server 8000</code></pre>
+<h3 id="五json-细节">五、JSON 细节</h3>
+<pre class="language-js"><code>const obj = { id: 1, name: "小明", tag: undefined };
+
+JSON.stringify(obj);              // {"id":1,"name":"小明"}，undefined 会丢
+JSON.stringify(obj, null, 2);     // 带缩进
+
+JSON.parse('{"id":1}');           // 对象
+JSON.parse('坏数据');              // 抛错，要 try/catch
+
+// 安全解析
+function safeParse(text, fallback = null) {
+    try {
+        return JSON.parse(text);
+    } catch (e) {
+        return fallback;
+    }
+}</code></pre>
+<h3 id="六异步细节">六、异步细节</h3>
+<pre class="language-js"><code>// 并发请求（同时发，等全部完成）
+const [a, b] = await Promise.all([fetch(url1), fetch(url2)]);
+
+// 谁先完成用谁
+const first = await Promise.race([fetch(url1), fetch(url2)]);
+
+// 等全部，不管成功失败
+const results = await Promise.allSettled([fetch(url1), fetch(url2)]);
+// results[i].status 是 "fulfilled" 或 "rejected"
+
+// 串行（一个完了再下一个）
+const r1 = await fetch(url1);
+const r2 = await fetch(url2);</code></pre>
+<p>错误处理：</p>
+<pre class="language-js"><code>async function load() {
+    try {
+        const res = await fetch(url);
+        if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+        }
+        return await res.json();
+    } catch (e) {
+        console.error("失败：", e.message);
+        return null;
+    }
+}</code></pre>
+<h3 id="七dom-事件进阶">七、DOM 事件进阶</h3>
+<pre class="language-js"><code>// 事件冒泡：子元素的事件会冒到父元素
+document.querySelector(".list").addEventListener("click", (e) =&gt; {
+    // 事件委托：动态生成的元素也能响应
+    const btn = e.target.closest("button[data-id]");
+    if (btn) {
+        console.log("删除", btn.dataset.id);
+    }
+});
+
+// 阻止冒泡
+e.stopPropagation();
+
+// 键盘事件
+document.addEventListener("keydown", (e) =&gt; {
+    if (e.key === "Escape") {
+        closeModal();
+    }
+});
+
+// 只执行一次
+btn.addEventListener("click", handler, { once: true });</code></pre>
+<h3 id="八表单处理">八、表单处理</h3>
+<pre class="language-js"><code>const form = document.querySelector("form");
+
+form.addEventListener("submit", (e) =&gt; {
+    e.preventDefault();                 // 阻止页面刷新
+
+    const data = new FormData(form);
+    const body = Object.fromEntries(data.entries());
+    console.log(body);
+
+    // 或者手动取值
+    // const name = document.querySelector("#name").value;
+});
+
+// 表单校验
+if (!input.value.trim()) {
+    input.classList.add("error");
+    message.textContent = "不能为空";
+}</code></pre>
+<h3 id="九调试技巧">九、调试技巧</h3>
+<table><thead><tr><th>做法</th><th>用途</th></tr></thead><tbody><tr><td><code>console.log</code> / <code>console.table</code></td><td>快速看数据</td></tr><tr><td><code>debugger;</code></td><td>代码暂停，打开断点</td></tr><tr><td>F12 → Sources</td><td>打断点、单步执行</td></tr><tr><td><code>console.time()</code> / <code>timeEnd()</code></td><td>测耗时</td></tr><tr><td><code>JSON.stringify(obj, null, 2)</code></td><td>看对象结构</td></tr></tbody></table>
 </article>
 <script>
 (function () {

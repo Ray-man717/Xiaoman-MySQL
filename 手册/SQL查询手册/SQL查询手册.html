@@ -559,6 +559,154 @@ user: id INT 主键自增 | User CHAR(255) | Password CHAR(255)</code></pre>
 <hr>
 <h2 id="附代码与注释对照表">附：代码与注释对照表</h2>
 <table><thead><tr><th>SQL 代码</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><strong>一、基础查询</strong></td><td></td><td></td></tr><tr><td><code>SELECT 列 FROM 表;</code></td><td>查询指定列</td><td>多列用逗号；<code>*</code> 查全部</td></tr><tr><td><code>SELECT 列 AS 别名 FROM 表;</code></td><td>起别名</td><td>别名可中文（加反引号）</td></tr><tr><td><code>SELECT DISTINCT 列 FROM 表;</code></td><td>去重</td><td>只保留不同值</td></tr><tr><td><code>SELECT 计算表达式 FROM 表;</code></td><td>计算列</td><td>如 <code>Temp * 9 / 5 + 32</code></td></tr><tr><td><code>SELECT COUNT(DISTINCT 列) FROM 表;</code></td><td>去重计数</td><td>不重复的个数</td></tr><tr><td><strong>二、条件</strong></td><td></td><td></td></tr><tr><td><code>WHERE 列 = 值</code></td><td>等于</td><td>数值不加引号，文字加单引号</td></tr><tr><td><code>WHERE 列 &gt; 值</code> / <code>&lt;</code> / <code>&gt;=</code> / <code>&lt;=</code> / <code>!=</code></td><td>比较</td><td></td></tr><tr><td><code>WHERE 条件1 AND 条件2</code></td><td>同时成立</td><td><code>AND</code> 优先级高于 <code>OR</code></td></tr><tr><td><code>WHERE 条件1 OR 条件2</code></td><td>任一成立</td><td>混用时加括号</td></tr><tr><td><code>WHERE 条件1 AND NOT 条件2</code></td><td>取反</td><td></td></tr><tr><td><code>WHERE 列 IN (1, 2, 3)</code></td><td>多值之一</td><td>等价多个 OR</td></tr><tr><td><code>WHERE 列 NOT IN (1, 2)</code></td><td>都不在</td><td></td></tr><tr><td><code>WHERE 列 BETWEEN 20 AND 30</code></td><td>闭区间</td><td>含两端</td></tr><tr><td><code>WHERE 列 LIKE '张%'</code></td><td>模糊匹配</td><td><code>%</code> 任意多字符；<code>_</code> 一个字符</td></tr><tr><td><code>WHERE 列 LIKE '%\%%' ESCAPE '\\'</code></td><td>匹配百分号本身</td><td>需要转义</td></tr><tr><td><code>WHERE 列 IS NULL</code> / <code>IS NOT NULL</code></td><td>判空</td><td>不能用 <code>= NULL</code></td></tr><tr><td><strong>三、排序与分页</strong></td><td></td><td></td></tr><tr><td><code>ORDER BY 列 DESC</code></td><td>降序</td><td><code>ASC</code> 升序（默认）</td></tr><tr><td><code>ORDER BY 列1 DESC, 列2 ASC</code></td><td>多列排序</td><td>前一个相同时看后一个</td></tr><tr><td><code>LIMIT 10</code></td><td>取前 10 条</td><td></td></tr><tr><td><code>LIMIT 10 OFFSET 20</code></td><td>分页</td><td>跳过 20 条，取 10 条</td></tr><tr><td><code>LIMIT 20, 10</code></td><td>简写分页</td><td>跳过 20，取 10（易读性差）</td></tr><tr><td><strong>四、聚合与分组</strong></td><td></td><td></td></tr><tr><td><code>COUNT(*)</code></td><td>行数</td><td>统计所有行</td></tr><tr><td><code>COUNT(列)</code></td><td>非空个数</td><td>忽略 NULL</td></tr><tr><td><code>SUM(列)</code> / <code>AVG(列)</code></td><td>求和 / 平均</td><td><code>AVG</code> 忽略 NULL</td></tr><tr><td><code>MAX(列)</code> / <code>MIN(列)</code></td><td>最大 / 最小</td><td></td></tr><tr><td><code>ROUND(AVG(列), 2)</code></td><td>保留 2 位小数</td><td><code>2</code>：小数位数</td></tr><tr><td><code>GROUP BY 列</code></td><td>分组</td><td>非聚合列必须出现在这里（否则报 1055）</td></tr><tr><td><code>HAVING 条件</code></td><td>过滤分组</td><td>可以用聚合函数</td></tr><tr><td><code>GROUP BY DATE(列)</code></td><td>按天分组</td><td>会把时间截断到日期</td></tr><tr><td><code>GROUP BY DATE_FORMAT(列, '%Y-%m-%d %H:00')</code></td><td>按小时分组</td><td></td></tr><tr><td><strong>五、时间</strong></td><td></td><td></td></tr><tr><td><code>NOW()</code></td><td>当前日期时间</td><td><code>2026-01-01 08:00:00</code></td></tr><tr><td><code>CURDATE()</code></td><td>当前日期</td><td><code>2026-01-01</code></td></tr><tr><td><code>DATE(列)</code></td><td>取日期部分</td><td></td></tr><tr><td><code>YEAR(列)</code> / <code>MONTH(列)</code> / <code>DAY(列)</code></td><td>年/月/日</td><td></td></tr><tr><td><code>HOUR(列)</code> / <code>MINUTE(列)</code></td><td>时/分</td><td></td></tr><tr><td><code>DATE_FORMAT(列, '%Y-%m-%d %H:%i:%s')</code></td><td>格式化</td><td><code>%Y</code> 年、<code>%m</code> 月、<code>%d</code> 日、<code>%H</code> 时、<code>%i</code> 分、<code>%s</code> 秒</td></tr><tr><td><code>DATE_SUB(NOW(), INTERVAL 7 DAY)</code></td><td>减 7 天</td><td><code>7</code>：数量；<code>DAY</code>：单位（HOUR/MONTH/YEAR）</td></tr><tr><td><code>DATE_ADD(NOW(), INTERVAL 1 HOUR)</code></td><td>加 1 小时</td><td></td></tr><tr><td><code>DATEDIFF(a, b)</code></td><td>相差天数</td><td></td></tr><tr><td><code>TIMESTAMPDIFF(HOUR, a, b)</code></td><td>相差小时数</td><td>单位可选 MINUTE/SECOND</td></tr><tr><td><code>STR_TO_DATE('2026-01-01', '%Y-%m-%d')</code></td><td>字符串转时间</td><td></td></tr><tr><td><strong>六、多表连接</strong></td><td></td><td></td></tr><tr><td><code>A JOIN B ON A.id = B.id</code></td><td>内连接</td><td>只保留匹配上的</td></tr><tr><td><code>A LEFT JOIN B ON ...</code></td><td>左连接</td><td>左表全保留，右表缺失补 NULL</td></tr><tr><td><code>A RIGHT JOIN B ON ...</code></td><td>右连接</td><td>右表全保留</td></tr><tr><td><code>A CROSS JOIN B</code></td><td>笛卡尔积</td><td>慎用</td></tr><tr><td><strong>七、子查询与合并</strong></td><td></td><td></td></tr><tr><td><code>WHERE 列 = (SELECT MAX(列) FROM 表)</code></td><td>标量子查询</td><td>子查询返回一个值</td></tr><tr><td><code>WHERE 列 IN (SELECT 列 FROM 表)</code></td><td>IN 子查询</td><td>返回一列</td></tr><tr><td><code>WHERE EXISTS (SELECT 1 FROM 表 WHERE ...)</code></td><td>存在性</td><td>通常比 IN 快</td></tr><tr><td><code>FROM (SELECT ...) t</code></td><td>派生表</td><td>子查询当临时表</td></tr><tr><td><code>SELECT ... UNION SELECT ...</code></td><td>合并去重</td><td>列数、类型要一致</td></tr><tr><td><code>SELECT ... UNION ALL SELECT ...</code></td><td>合并不去重</td><td>更快</td></tr><tr><td><strong>八、修改数据</strong></td><td></td><td></td></tr><tr><td><code>INSERT INTO 表 (列1, 列2) VALUES (?, ?)</code></td><td>插入</td><td><code>?</code> 是占位符</td></tr><tr><td><code>INSERT INTO 表 (列) VALUES (1), (2)</code></td><td>批量插入</td><td></td></tr><tr><td><code>UPDATE 表 SET 列 = ? WHERE id = ?</code></td><td>更新</td><td>不加 <code>WHERE</code> 改全表</td></tr><tr><td><code>DELETE FROM 表 WHERE id = ?</code></td><td>删除</td><td>不加 <code>WHERE</code> 删全表</td></tr><tr><td><code>TRUNCATE TABLE 表</code></td><td>清空</td><td>不可回滚，重置自增</td></tr><tr><td><code>START TRANSACTION</code> / <code>COMMIT</code> / <code>ROLLBACK</code></td><td>事务</td><td>改前开、确认提交、出错回滚</td></tr><tr><td><strong>九、索引与优化</strong></td><td></td><td></td></tr><tr><td><code>EXPLAIN SELECT ...</code></td><td>看执行计划</td><td>关注 <code>type</code>、<code>key</code>、<code>rows</code>、<code>Extra</code></td></tr><tr><td><code>CREATE INDEX 名 ON 表 (列);</code></td><td>建索引</td><td>名字建议 <code>idx_表_列</code></td></tr><tr><td><code>ALTER TABLE 表 ADD INDEX 名 (列);</code></td><td>加索引</td><td></td></tr><tr><td><code>DROP INDEX 名 ON 表;</code></td><td>删索引</td><td></td></tr><tr><td><code>SHOW INDEX FROM 表;</code></td><td>看索引</td><td></td></tr></tbody></table>
+<hr>
+<h2 id="附执行顺序排序细节与-20-个实战查询">附：执行顺序、排序细节与 20 个实战查询</h2>
+<h3 id="一sql-的执行顺序">一、SQL 的执行顺序</h3>
+<pre class="language-sql"><code><span class="kw">SELECT</span>   列            <span class="cm">-- 5</span>
+<span class="kw">FROM</span>     表            <span class="cm">-- 1</span>
+<span class="kw">WHERE</span>    条件          <span class="cm">-- 2</span>
+<span class="kw">GROUP</span> <span class="kw">BY</span> 列            <span class="cm">-- 3</span>
+<span class="kw">HAVING</span>   条件          <span class="cm">-- 4</span>
+<span class="kw">ORDER</span> <span class="kw">BY</span> 列            <span class="cm">-- 6</span>
+<span class="kw">LIMIT</span>    条数          <span class="cm">-- 7</span></code></pre>
+<p>由此得到三条规则：</p>
+<table><thead><tr><th>规则</th><th>说明</th></tr></thead><tbody><tr><td><code>WHERE</code> 不能用 <code>SELECT</code> 的别名</td><td>那时还没计算</td></tr><tr><td><code>ORDER BY</code> 可以用别名</td><td>已经算完了</td></tr><tr><td><code>HAVING</code> 可以过滤聚合结果</td><td><code>WHERE</code> 不行</td></tr></tbody></table>
+<h3 id="二排序细节">二、排序细节</h3>
+<pre class="language-sql"><code><span class="cm">-- 升序时 NULL 排最前，降序时 NULL 排最后</span>
+<span class="kw">ORDER</span> <span class="kw">BY</span> 列 <span class="kw">ASC</span>;              <span class="cm">-- NULL 在前</span>
+<span class="kw">ORDER</span> <span class="kw">BY</span> 列 <span class="kw">DESC</span>;             <span class="cm">-- NULL 在后</span>
+<span class="kw">ORDER</span> <span class="kw">BY</span> 列 <span class="kw">IS</span> <span class="kw">NULL</span>, 列;      <span class="cm">-- 让 NULL 排最后的标准写法</span>
+
+<span class="cm">-- 多列排序</span>
+<span class="kw">ORDER</span> <span class="kw">BY</span> 湿度 <span class="kw">DESC</span>, 时间 <span class="kw">DESC</span>;
+
+<span class="cm">-- 按表达式排序</span>
+<span class="kw">ORDER</span> <span class="kw">BY</span> <span class="kw">ABS</span>(Temp - 25);</code></pre>
+<h3 id="三分页性能">三、分页性能</h3>
+<pre class="language-sql"><code><span class="cm">-- 慢：OFFSET 很大时要扫过前面所有行</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">ORDER</span> <span class="kw">BY</span> id <span class="kw">LIMIT</span> 10 <span class="kw">OFFSET</span> 100000;
+
+<span class="cm">-- 快：用「上一页最后一个 id」做游标</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">WHERE</span> id &gt; 100000 <span class="kw">ORDER</span> <span class="kw">BY</span> id <span class="kw">LIMIT</span> 10;</code></pre>
+<h3 id="四case-when-进阶">四、CASE WHEN 进阶</h3>
+<pre class="language-sql"><code><span class="cm">-- 分组统计</span>
+<span class="kw">SELECT</span>
+    <span class="kw">SUM</span>(<span class="kw">CASE</span> <span class="kw">WHEN</span> Temp &gt;= 30 <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>) <span class="kw">AS</span> 高温数,
+    <span class="kw">SUM</span>(<span class="kw">CASE</span> <span class="kw">WHEN</span> Temp &lt; 30 <span class="kw">THEN</span> 1 <span class="kw">ELSE</span> 0 <span class="kw">END</span>)  <span class="kw">AS</span> 正常数
+<span class="kw">FROM</span> ems;
+
+<span class="cm">-- 给结果打标签</span>
+<span class="kw">SELECT</span> id, Temp,
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> Temp &gt;= 30 <span class="kw">THEN</span> <span class="st">'高温'</span>
+        <span class="kw">WHEN</span> Temp &gt;= 10 <span class="kw">THEN</span> <span class="st">'正常'</span>
+        <span class="kw">ELSE</span> <span class="st">'低温'</span>
+    <span class="kw">END</span> <span class="kw">AS</span> 等级
+<span class="kw">FROM</span> ems;
+
+<span class="cm">-- 按范围分组（比 IN 灵活）</span>
+<span class="kw">SELECT</span>
+    <span class="kw">CASE</span>
+        <span class="kw">WHEN</span> Temp &lt; 10 <span class="kw">THEN</span> <span class="st">'0-10'</span>
+        <span class="kw">WHEN</span> Temp &lt; 20 <span class="kw">THEN</span> <span class="st">'10-20'</span>
+        <span class="kw">WHEN</span> Temp &lt; 30 <span class="kw">THEN</span> <span class="st">'20-30'</span>
+        <span class="kw">ELSE</span> <span class="st">'30+'</span>
+    <span class="kw">END</span> <span class="kw">AS</span> 区间,
+    <span class="kw">COUNT</span>(*) <span class="kw">AS</span> 条数
+<span class="kw">FROM</span> ems
+<span class="kw">GROUP</span> <span class="kw">BY</span> 区间;</code></pre>
+<h3 id="五20-个实战查询">五、20 个实战查询</h3>
+<pre class="language-sql"><code><span class="cm">-- 1. 最新 10 条</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">ORDER</span> <span class="kw">BY</span> id <span class="kw">DESC</span> <span class="kw">LIMIT</span> 10;
+
+<span class="cm">-- 2. 今天的数据</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">WHERE</span> `Time` &gt;= <span class="kw">CURDATE</span>();
+
+<span class="cm">-- 3. 最近 7 天平均温度</span>
+<span class="kw">SELECT</span> <span class="kw">ROUND</span>(<span class="kw">AVG</span>(Temp), 2) <span class="kw">FROM</span> ems
+<span class="kw">WHERE</span> `Time` &gt;= <span class="kw">DATE_SUB</span>(<span class="kw">NOW</span>(), INTERVAL 7 <span class="kw">DAY</span>);
+
+<span class="cm">-- 4. 每天的最高最低</span>
+<span class="kw">SELECT</span> <span class="kw">DATE</span>(`Time`) d, <span class="kw">MAX</span>(Temp), <span class="kw">MIN</span>(Temp)
+<span class="kw">FROM</span> ems <span class="kw">GROUP</span> <span class="kw">BY</span> d <span class="kw">ORDER</span> <span class="kw">BY</span> d <span class="kw">DESC</span>;
+
+<span class="cm">-- 5. 每小时平均湿度</span>
+<span class="kw">SELECT</span> <span class="kw">DATE_FORMAT</span>(`Time`, <span class="st">'%Y-%m-%d %H:00'</span>) h, <span class="kw">ROUND</span>(<span class="kw">AVG</span>(Humidity), 1)
+<span class="kw">FROM</span> ems <span class="kw">GROUP</span> <span class="kw">BY</span> h <span class="kw">ORDER</span> <span class="kw">BY</span> h <span class="kw">DESC</span>;
+
+<span class="cm">-- 6. 温度超过 30 的记录数</span>
+<span class="kw">SELECT</span> <span class="kw">COUNT</span>(*) <span class="kw">FROM</span> ems <span class="kw">WHERE</span> Temp &gt; 30;
+
+<span class="cm">-- 7. 按设备统计条数（假设有 device 列）</span>
+<span class="kw">SELECT</span> device, <span class="kw">COUNT</span>(*) <span class="kw">FROM</span> ems <span class="kw">GROUP</span> <span class="kw">BY</span> device <span class="kw">ORDER</span> <span class="kw">BY</span> <span class="kw">COUNT</span>(*) <span class="kw">DESC</span>;
+
+<span class="cm">-- 8. 每个设备的最新一条</span>
+<span class="kw">SELECT</span> e.* <span class="kw">FROM</span> ems e
+<span class="kw">JOIN</span> (<span class="kw">SELECT</span> device, <span class="kw">MAX</span>(id) mid <span class="kw">FROM</span> ems <span class="kw">GROUP</span> <span class="kw">BY</span> device) m
+  <span class="kw">ON</span> e.device = m.device <span class="kw">AND</span> e.id = m.mid;
+
+<span class="cm">-- 9. 出现次数最多的 5 天</span>
+<span class="kw">SELECT</span> <span class="kw">DATE</span>(`Time`) d, <span class="kw">COUNT</span>(*) c <span class="kw">FROM</span> ems
+<span class="kw">GROUP</span> <span class="kw">BY</span> d <span class="kw">ORDER</span> <span class="kw">BY</span> c <span class="kw">DESC</span> <span class="kw">LIMIT</span> 5;
+
+<span class="cm">-- 10. 第一条和最后一条记录</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">WHERE</span> id = (<span class="kw">SELECT</span> <span class="kw">MIN</span>(id) <span class="kw">FROM</span> ems)
+   <span class="kw">OR</span> id = (<span class="kw">SELECT</span> <span class="kw">MAX</span>(id) <span class="kw">FROM</span> ems);
+
+<span class="cm">-- 11. 温度高于平均值的数据</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">WHERE</span> Temp &gt; (<span class="kw">SELECT</span> <span class="kw">AVG</span>(Temp) <span class="kw">FROM</span> ems);
+
+<span class="cm">-- 12. 连续两次温度都超过 30 的日期</span>
+<span class="kw">SELECT</span> <span class="kw">DISTINCT</span> <span class="kw">DATE</span>(`Time`) <span class="kw">FROM</span> ems
+<span class="kw">WHERE</span> Temp &gt; 30
+<span class="kw">GROUP</span> <span class="kw">BY</span> <span class="kw">DATE</span>(`Time`) <span class="kw">HAVING</span> <span class="kw">COUNT</span>(*) &gt;= 2;
+
+<span class="cm">-- 13. 湿度范围</span>
+<span class="kw">SELECT</span> <span class="kw">MIN</span>(Humidity) <span class="kw">AS</span> 最低, <span class="kw">MAX</span>(Humidity) <span class="kw">AS</span> 最高,
+       <span class="kw">ROUND</span>(<span class="kw">AVG</span>(Humidity), 1) <span class="kw">AS</span> 平均
+<span class="kw">FROM</span> ems;
+
+<span class="cm">-- 14. 按小时统计异常次数</span>
+<span class="kw">SELECT</span> <span class="kw">HOUR</span>(`Time`) h, <span class="kw">COUNT</span>(*) 次数
+<span class="kw">FROM</span> ems <span class="kw">WHERE</span> Temp &gt; 30
+<span class="kw">GROUP</span> <span class="kw">BY</span> h <span class="kw">ORDER</span> <span class="kw">BY</span> h;
+
+<span class="cm">-- 15. 每天的数据量</span>
+<span class="kw">SELECT</span> <span class="kw">DATE</span>(`Time`) d, <span class="kw">COUNT</span>(*) <span class="kw">FROM</span> ems <span class="kw">GROUP</span> <span class="kw">BY</span> d;
+
+<span class="cm">-- 16. 温度差值最大的两天</span>
+<span class="kw">SELECT</span> d, <span class="kw">MAX</span>(Temp) - <span class="kw">MIN</span>(Temp) <span class="kw">AS</span> 日温差
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> <span class="kw">DATE</span>(`Time`) d, Temp <span class="kw">FROM</span> ems) t
+<span class="kw">GROUP</span> <span class="kw">BY</span> d <span class="kw">ORDER</span> <span class="kw">BY</span> 日温差 <span class="kw">DESC</span> <span class="kw">LIMIT</span> 2;
+
+<span class="cm">-- 17. 没有数据的日期（用左连接补全）</span>
+<span class="kw">SELECT</span> d.day, <span class="kw">COUNT</span>(e.id) <span class="kw">AS</span> 条数
+<span class="kw">FROM</span> (<span class="kw">SELECT</span> <span class="kw">CURDATE</span>() - INTERVAL n <span class="kw">DAY</span> <span class="kw">AS</span> day
+      <span class="kw">FROM</span> (<span class="kw">SELECT</span> 0 n <span class="kw">UNION</span> <span class="kw">SELECT</span> 1 <span class="kw">UNION</span> <span class="kw">SELECT</span> 2 <span class="kw">UNION</span> <span class="kw">SELECT</span> 3
+            <span class="kw">UNION</span> <span class="kw">SELECT</span> 4 <span class="kw">UNION</span> <span class="kw">SELECT</span> 5 <span class="kw">UNION</span> <span class="kw">SELECT</span> 6) nums) d
+<span class="kw">LEFT</span> <span class="kw">JOIN</span> ems e <span class="kw">ON</span> <span class="kw">DATE</span>(e.`Time`) = d.day
+<span class="kw">GROUP</span> <span class="kw">BY</span> d.day <span class="kw">ORDER</span> <span class="kw">BY</span> d.day;
+
+<span class="cm">-- 18. 导出最近一天的数据</span>
+<span class="kw">SELECT</span> id, ALI, Temp, Humidity, `Time` <span class="kw">FROM</span> ems
+<span class="kw">WHERE</span> <span class="kw">DATE</span>(`Time`) = <span class="kw">CURDATE</span>();
+
+<span class="cm">-- 19. 删除 30 天前的数据（先 SELECT 确认条数）</span>
+<span class="kw">SELECT</span> <span class="kw">COUNT</span>(*) <span class="kw">FROM</span> ems <span class="kw">WHERE</span> `Time` &lt; <span class="kw">DATE_SUB</span>(<span class="kw">NOW</span>(), INTERVAL 30 <span class="kw">DAY</span>);
+<span class="kw">DELETE</span> <span class="kw">FROM</span> ems <span class="kw">WHERE</span> `Time` &lt; <span class="kw">DATE_SUB</span>(<span class="kw">NOW</span>(), INTERVAL 30 <span class="kw">DAY</span>);
+
+<span class="cm">-- 20. 分页查询（第 3 页，每页 20 条）</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">ORDER</span> <span class="kw">BY</span> id <span class="kw">DESC</span> <span class="kw">LIMIT</span> 20 <span class="kw">OFFSET</span> 40;</code></pre>
+<h3 id="六explain-怎么看">六、EXPLAIN 怎么看</h3>
+<pre class="language-sql"><code><span class="kw">EXPLAIN</span> <span class="kw">SELECT</span> * <span class="kw">FROM</span> ems <span class="kw">WHERE</span> Temp &gt; 30;</code></pre>
+<table><thead><tr><th>列</th><th>关注什么</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>ALL</code> = 全表扫描，最差；<code>range</code>、<code>ref</code>、<code>const</code> 依次更好</td></tr><tr><td><code>key</code></td><td>实际用的索引，<code>NULL</code> 表示没走索引</td></tr><tr><td><code>rows</code></td><td>预估扫描行数，越小越好</td></tr><tr><td><code>Extra</code></td><td><code>Using index</code> 是好事；<code>Using filesort</code>、<code>Using temporary</code> 是坏事</td></tr></tbody></table>
+<h3 id="七索引建议">七、索引建议</h3>
+<pre class="language-sql"><code><span class="cm">-- 时间范围查询常用</span>
+<span class="kw">CREATE</span> <span class="kw">INDEX</span> idx_ems_time <span class="kw">ON</span> ems (`Time`);
+
+<span class="cm">-- 设备 + 时间组合查询</span>
+<span class="kw">CREATE</span> <span class="kw">INDEX</span> idx_ems_device_time <span class="kw">ON</span> ems (device, `Time`);</code></pre>
+<p>规则：<code>WHERE</code>、<code>ORDER BY</code>、<code>JOIN</code> 用到的列才建索引；<code>LIKE '%x'</code>、对列用函数、类型不匹配都会让索引失效。</p>
 </article>
 <script>
 (function () {

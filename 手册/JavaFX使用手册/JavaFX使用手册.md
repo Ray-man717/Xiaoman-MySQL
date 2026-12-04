@@ -1994,3 +1994,130 @@ java --module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,java
 | `--module-path ... --add-modules javafx.controls` | 运行参数 | 必须加，否则报 missing |
 | `jpackage --type app-image ...` | 打包 exe | 目标机不用装 Java |
 
+---
+
+## 附：动画、CSS 与 12 个常见坑
+
+### 一、内置动画类型
+
+```java
+FadeTransition fade = new FadeTransition(Duration.millis(500), node);
+fade.setToValue(0.3);
+fade.play();
+
+TranslateTransition move = new TranslateTransition(Duration.millis(500), node);
+move.setByX(120);
+move.play();
+
+ScaleTransition zoom = new ScaleTransition(Duration.millis(300), node);
+zoom.setToX(1.2);
+zoom.setToY(1.2);
+zoom.setAutoReverse(true);
+zoom.setCycleCount(2);
+zoom.play();
+
+RotateTransition rotate = new RotateTransition(Duration.millis(800), node);
+rotate.setByAngle(360);
+rotate.play();
+```
+
+### 二、Timeline 做循环动画
+
+```java
+Timeline timeline = new Timeline(
+        new KeyFrame(Duration.ZERO, new KeyValue(node.opacityProperty(), 1.0)),
+        new KeyFrame(Duration.seconds(1), new KeyValue(node.opacityProperty(), 0.2)),
+        new KeyFrame(Duration.seconds(2), new KeyValue(node.opacityProperty(), 1.0))
+);
+timeline.setCycleCount(Timeline.INDEFINITE);
+timeline.play();
+```
+
+### 三、CSS 常用属性
+
+```css
+.button {
+    -fx-background-color: #2f6fdd;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-background-radius: 6;
+    -fx-padding: 6 16;
+}
+
+.label {
+    -fx-text-fill: #333;
+}
+
+.table-view .column-header {
+    -fx-background-color: #f5f7fa;
+}
+```
+
+引入：
+
+```java
+scene.getStylesheets().add(getClass().getResource("/css/app.css").toExternalForm());
+```
+
+### 四、12 个常见坑
+
+| # | 问题 | 原因 | 解决 |
+| --- | --- | --- | --- |
+| 1 | `JavaFX runtime components are missing` | 没配模块 | `--module-path` + `--add-modules` |
+| 2 | 找不到 `javafx.*` | 没加库 | IDEA 里加 Libraries |
+| 3 | FXML 加载报 null | 路径错 | `/` 开头，确认在 classpath |
+| 4 | `fx:id` 注入 null | 字段名不一致 | 名字对齐 |
+| 5 | 点击没反应 | 方法没 `@FXML` | 加注解 |
+| 6 | 界面卡死 | 在应用线程查库 | `Task` / `Platform.runLater` |
+| 7 | 关闭后进程不退 | 有非守护线程 | `Platform.exit()` |
+| 8 | 打包双击没反应 | 缺模块 | 用 `jpackage` |
+| 9 | 中文方块 | 字体问题 | CSS 指定微软雅黑 |
+| 10 | 表格列空白 | 实体缺属性方法 | 用 `PropertyValueFactory` 或 lambda |
+| 11 | 图表不更新 | 没清旧数据 | `series.getData().clear()` |
+| 12 | 动画卡顿 | 频繁重绘 | 减少节点、用 Timeline 控制帧 |
+
+### 五、Stage 常用设置
+
+```java
+stage.setTitle("标题");
+stage.getIcons().add(new Image(getClass().getResourceAsStream("/icon.png")));
+stage.setWidth(900);
+stage.setHeight(560);
+stage.setMinWidth(600);
+stage.setResizable(true);
+stage.centerOnScreen();
+stage.setOnCloseRequest(e -> {
+    // 确认关闭
+});
+```
+
+### 六、窗口尺寸保存
+
+```java
+Properties prop = load();
+double w = Double.parseDouble(prop.getProperty("win.w", "900"));
+double h = Double.parseDouble(prop.getProperty("win.h", "560"));
+stage.setWidth(w);
+stage.setHeight(h);
+
+stage.setOnCloseRequest(e -> {
+    prop.setProperty("win.w", String.valueOf(stage.getWidth()));
+    prop.setProperty("win.h", String.valueOf(stage.getHeight()));
+    store(prop);
+});
+```
+
+### 七、表格数据刷新
+
+```java
+// 方式一：ObservableList 直接改
+items.setAll(newList);
+
+// 方式二：清空再加
+items.clear();
+items.addAll(newList);
+
+// 方式三：Property 变了自动刷新
+record.setTemp(27.0);      // 单元格自动更新
+```
+

@@ -1325,6 +1325,88 @@ java --module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,java
 <hr>
 <h2 id="附代码与注释对照表">附：代码与注释对照表</h2>
 <table><thead><tr><th>代码</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><strong>一、程序结构</strong></td><td></td><td></td></tr><tr><td><code>class App extends Application</code></td><td>入口类</td><td>重写 <code>start(Stage)</code></td></tr><tr><td><code>launch(args)</code></td><td>启动</td><td><code>args</code>：命令行参数</td></tr><tr><td><code>void start(Stage stage)</code></td><td>创建界面</td><td>由 JavaFX 自动调用</td></tr><tr><td><code>new Scene(root, 800, 600)</code></td><td>创建场景</td><td><code>root</code>：根节点；宽高像素</td></tr><tr><td><code>stage.setScene(scene)</code></td><td>设置场景</td><td></td></tr><tr><td><code>stage.show()</code></td><td>显示窗口</td><td></td></tr><tr><td><code>stage.setTitle("标题")</code></td><td>窗口标题</td><td></td></tr><tr><td><code>Platform.exit()</code></td><td>退出程序</td><td></td></tr><tr><td><strong>二、布局</strong></td><td></td><td></td></tr><tr><td><code>new VBox(8, a, b)</code></td><td>竖排</td><td><code>8</code>：间距；后面是子节点</td></tr><tr><td><code>new HBox(8)</code></td><td>横排</td><td></td></tr><tr><td><code>new BorderPane()</code></td><td>上下左右中</td><td><code>setTop/setCenter/setBottom/setLeft/setRight</code></td></tr><tr><td><code>new GridPane()</code></td><td>网格</td><td><code>add(node, 列, 行)</code>；<code>setHgap</code>、<code>setVgap</code></td></tr><tr><td><code>new FlowPane()</code></td><td>自动换行</td><td></td></tr><tr><td><code>new StackPane()</code></td><td>层叠居中</td><td></td></tr><tr><td><code>new AnchorPane()</code></td><td>锚点定位</td><td><code>setTopAnchor</code> 等</td></tr><tr><td><code>new ScrollPane(node)</code></td><td>滚动容器</td><td></td></tr><tr><td><code>new TabPane()</code></td><td>分页</td><td><code>addTab("标题", node)</code></td></tr><tr><td><code>new SplitPane(a, b)</code></td><td>分栏</td><td><code>setDividerPositions(0.3)</code></td></tr><tr><td><code>HBox.setHgrow(node, Priority.ALWAYS)</code></td><td>横向拉伸</td><td>占剩余空间</td></tr><tr><td><code>VBox.setVgrow(node, Priority.ALWAYS)</code></td><td>纵向拉伸</td><td></td></tr><tr><td><strong>三、控件</strong></td><td></td><td></td></tr><tr><td><code>new Label("文字")</code></td><td>标签</td><td></td></tr><tr><td><code>new Button("文字")</code></td><td>按钮</td><td><code>setOnAction</code></td></tr><tr><td><code>new TextField()</code></td><td>单行输入</td><td><code>setPromptText("请输入")</code> 占位提示</td></tr><tr><td><code>new PasswordField()</code></td><td>密码框</td><td></td></tr><tr><td><code>new TextArea()</code></td><td>多行文本</td><td><code>setEditable(false)</code> 只读</td></tr><tr><td><code>new CheckBox("文字")</code></td><td>勾选</td><td><code>isSelected()</code></td></tr><tr><td><code>new RadioButton("文字")</code> + <code>ToggleGroup</code></td><td>单选</td><td>同组互斥</td></tr><tr><td><code>new ComboBox&lt;String&gt;()</code></td><td>下拉</td><td><code>getItems().addAll(...)</code>；<code>getSelectionModel()</code></td></tr><tr><td><code>new ListView&lt;String&gt;()</code></td><td>列表</td><td><code>getItems()</code></td></tr><tr><td><code>new TableView&lt;&gt;()</code></td><td>表格</td><td>见第六节</td></tr><tr><td><code>new TreeView&lt;&gt;()</code></td><td>树</td><td></td></tr><tr><td><code>new ProgressBar(0.35)</code></td><td>进度条</td><td>0~1 小数；<code>-1</code> 表示不确定</td></tr><tr><td><code>new Slider(0, 100, 40)</code></td><td>滑块</td><td>最小、最大、初值</td></tr><tr><td><code>new Spinner(...)</code></td><td>数字调节</td><td><code>SpinnerNumberModel</code></td></tr><tr><td><code>new MenuBar()</code></td><td>菜单栏</td><td></td></tr><tr><td><strong>四、事件与绑定</strong></td><td></td><td></td></tr><tr><td><code>btn.setOnAction(e -&gt; { })</code></td><td>按钮点击</td><td><code>e</code>：<code>ActionEvent</code></td></tr><tr><td><code>field.textProperty().addListener((obs, o, n) -&gt; { })</code></td><td>文字变化</td><td>旧值、新值</td></tr><tr><td><code>check.selectedProperty().addListener(...)</code></td><td>勾选变化</td><td></td></tr><tr><td><code>label.textProperty().bind(field.textProperty())</code></td><td>单向绑定</td><td>一边变另一边跟着变</td></tr><tr><td><code>a.textProperty().bindBidirectional(b.textProperty())</code></td><td>双向绑定</td><td></td></tr><tr><td><code>Bindings.concat("温度：", temp, " ℃")</code></td><td>拼接绑定</td><td></td></tr><tr><td><code>temp.asString("%.1f")</code></td><td>数值格式化</td><td></td></tr><tr><td><code>Platform.runLater(() -&gt; { })</code></td><td>回界面线程</td><td>后台线程更新界面必须用</td></tr><tr><td><strong>五、FXML</strong></td><td></td><td></td></tr><tr><td><code>new FXMLLoader(getClass().getResource("/view/x.fxml"))</code></td><td>加载 FXML</td><td>路径从 classpath 根开始</td></tr><tr><td><code>loader.load()</code></td><td>得到根节点</td><td>返回 <code>Parent</code></td></tr><tr><td><code>fx:controller="包.Controller"</code></td><td>指定控制器</td><td>FXML 里写</td></tr><tr><td><code>@FXML private Button btn;</code></td><td>注入控件</td><td>名字与 <code>fx:id</code> 一致</td></tr><tr><td><code>@FXML private void onRefresh() { }</code></td><td>注入事件</td><td>FXML 里 <code>onAction="#onRefresh"</code></td></tr><tr><td><code>@FXML private void initialize() { }</code></td><td>初始化</td><td>控件注入后自动调用</td></tr><tr><td><strong>六、TableView</strong></td><td></td><td></td></tr><tr><td><code>ObservableList&lt;E&gt; items = FXCollections.observableArrayList()</code></td><td>数据源</td><td>变化自动刷新</td></tr><tr><td><code>new TableView&lt;&gt;(items)</code></td><td>表格</td><td></td></tr><tr><td><code>new TableColumn&lt;&gt;("列名")</code></td><td>列</td><td></td></tr><tr><td><code>col.setCellValueFactory(new PropertyValueFactory&lt;&gt;("id"))</code></td><td>绑定字段</td><td>实体要有 <code>idProperty()</code></td></tr><tr><td><code>col.setCellValueFactory(c -&gt; c.getValue().idProperty().asObject())</code></td><td>lambda 绑定</td><td>属性不是 Observable 时</td></tr><tr><td><code>col.setCellFactory(...)</code></td><td>自定义单元格</td><td>改颜色、加图标</td></tr><tr><td><code>table.getItems().add(record)</code></td><td>加一行</td><td></td></tr><tr><td><code>table.getSelectionModel().getSelectedItem()</code></td><td>选中行</td><td>没选返回 null</td></tr><tr><td><strong>七、并发</strong></td><td></td><td></td></tr><tr><td><code>new Thread(() -&gt; { }).start()</code></td><td>后台线程</td><td>不能直接改界面</td></tr><tr><td><code>Task&lt;T&gt;</code> + <code>call()</code></td><td>后台任务</td><td><code>setOnSucceeded</code> 取结果</td></tr><tr><td><code>task.setOnFailed(e -&gt; ...)</code></td><td>失败回调</td><td><code>getException()</code></td></tr><tr><td><code>Service&lt;T&gt;</code> + <code>restart()</code></td><td>可复用任务</td><td></td></tr><tr><td><code>bar.progressProperty().bind(task.progressProperty())</code></td><td>进度绑定</td><td></td></tr><tr><td><code>new Timeline(new KeyFrame(Duration.seconds(5), e -&gt; ...))</code></td><td>定时</td><td><code>setCycleCount(INDEFINITE)</code></td></tr><tr><td><strong>八、动画与图表</strong></td><td></td><td></td></tr><tr><td><code>FadeTransition(Duration.millis(600), node)</code></td><td>淡入淡出</td><td><code>play()</code></td></tr><tr><td><code>TranslateTransition(...)</code></td><td>平移</td><td><code>setByX</code></td></tr><tr><td><code>ScaleTransition(...)</code></td><td>缩放</td><td><code>setToX</code></td></tr><tr><td><code>new LineChart&lt;&gt;(xAxis, yAxis)</code></td><td>折线图</td><td><code>XYChart.Series</code></td></tr><tr><td><code>series.getData().add(new XYChart.Data&lt;&gt;("08:00", 24.1))</code></td><td>加数据点</td><td></td></tr><tr><td><code>chart.getData().add(series)</code></td><td>加系列</td><td></td></tr><tr><td><strong>九、对话框</strong></td><td></td><td></td></tr><tr><td><code>new Alert(AlertType.INFORMATION, "文字")</code></td><td>提示</td><td><code>showAndWait()</code></td></tr><tr><td><code>AlertType.CONFIRMATION</code></td><td>确认框</td><td>返回 <code>Optional&lt;ButtonType&gt;</code></td></tr><tr><td><code>new TextInputDialog("默认值")</code></td><td>输入框</td><td><code>showAndWait()</code> 取 <code>String</code></td></tr><tr><td><code>new FileChooser().showSaveDialog(stage)</code></td><td>保存对话框</td><td>返回 <code>File</code></td></tr><tr><td><code>Dialog&lt;ButtonType&gt;</code></td><td>自定义对话框</td><td><code>setContent(node)</code></td></tr><tr><td><strong>十、CSS 与打包</strong></td><td></td><td></td></tr><tr><td><code>scene.getStylesheets().add("/css/app.css")</code></td><td>加载样式</td><td>路径要 <code>toExternalForm()</code></td></tr><tr><td><code>button.getStyleClass().add("primary")</code></td><td>加样式类</td><td>CSS 里 <code>.primary { }</code></td></tr><tr><td><code>button.setStyle("-fx-text-fill: red;")</code></td><td>内联样式</td><td>调试用</td></tr><tr><td><code>--module-path ... --add-modules javafx.controls</code></td><td>运行参数</td><td>必须加，否则报 missing</td></tr><tr><td><code>jpackage --type app-image ...</code></td><td>打包 exe</td><td>目标机不用装 Java</td></tr></tbody></table>
+<hr>
+<h2 id="附动画css-与-12-个常见坑">附：动画、CSS 与 12 个常见坑</h2>
+<h3 id="一内置动画类型">一、内置动画类型</h3>
+<pre class="language-java"><code>FadeTransition fade = new FadeTransition(Duration.millis(500), node);
+fade.setToValue(0.3);
+fade.play();
+
+TranslateTransition move = new TranslateTransition(Duration.millis(500), node);
+move.setByX(120);
+move.play();
+
+ScaleTransition zoom = new ScaleTransition(Duration.millis(300), node);
+zoom.setToX(1.2);
+zoom.setToY(1.2);
+zoom.setAutoReverse(true);
+zoom.setCycleCount(2);
+zoom.play();
+
+RotateTransition rotate = new RotateTransition(Duration.millis(800), node);
+rotate.setByAngle(360);
+rotate.play();</code></pre>
+<h3 id="二timeline-做循环动画">二、Timeline 做循环动画</h3>
+<pre class="language-java"><code>Timeline timeline = new Timeline(
+        new KeyFrame(Duration.ZERO, new KeyValue(node.opacityProperty(), 1.0)),
+        new KeyFrame(Duration.seconds(1), new KeyValue(node.opacityProperty(), 0.2)),
+        new KeyFrame(Duration.seconds(2), new KeyValue(node.opacityProperty(), 1.0))
+);
+timeline.setCycleCount(Timeline.INDEFINITE);
+timeline.play();</code></pre>
+<h3 id="三css-常用属性">三、CSS 常用属性</h3>
+<pre class="language-css"><code>.button {
+    -fx-background-color: #2f6fdd;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-background-radius: 6;
+    -fx-padding: 6 16;
+}
+
+.label {
+    -fx-text-fill: #333;
+}
+
+.table-view .column-header {
+    -fx-background-color: #f5f7fa;
+}</code></pre>
+<p>引入：</p>
+<pre class="language-java"><code>scene.getStylesheets().add(getClass().getResource("/css/app.css").toExternalForm());</code></pre>
+<h3 id="四12-个常见坑">四、12 个常见坑</h3>
+<table><thead><tr><th>#</th><th>问题</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td>1</td><td><code>JavaFX runtime components are missing</code></td><td>没配模块</td><td><code>--module-path</code> + <code>--add-modules</code></td></tr><tr><td>2</td><td>找不到 <code>javafx.*</code></td><td>没加库</td><td>IDEA 里加 Libraries</td></tr><tr><td>3</td><td>FXML 加载报 null</td><td>路径错</td><td><code>/</code> 开头，确认在 classpath</td></tr><tr><td>4</td><td><code>fx:id</code> 注入 null</td><td>字段名不一致</td><td>名字对齐</td></tr><tr><td>5</td><td>点击没反应</td><td>方法没 <code>@FXML</code></td><td>加注解</td></tr><tr><td>6</td><td>界面卡死</td><td>在应用线程查库</td><td><code>Task</code> / <code>Platform.runLater</code></td></tr><tr><td>7</td><td>关闭后进程不退</td><td>有非守护线程</td><td><code>Platform.exit()</code></td></tr><tr><td>8</td><td>打包双击没反应</td><td>缺模块</td><td>用 <code>jpackage</code></td></tr><tr><td>9</td><td>中文方块</td><td>字体问题</td><td>CSS 指定微软雅黑</td></tr><tr><td>10</td><td>表格列空白</td><td>实体缺属性方法</td><td>用 <code>PropertyValueFactory</code> 或 lambda</td></tr><tr><td>11</td><td>图表不更新</td><td>没清旧数据</td><td><code>series.getData().clear()</code></td></tr><tr><td>12</td><td>动画卡顿</td><td>频繁重绘</td><td>减少节点、用 Timeline 控制帧</td></tr></tbody></table>
+<h3 id="五stage-常用设置">五、Stage 常用设置</h3>
+<pre class="language-java"><code>stage.setTitle("标题");
+stage.getIcons().add(new Image(getClass().getResourceAsStream("/icon.png")));
+stage.setWidth(900);
+stage.setHeight(560);
+stage.setMinWidth(600);
+stage.setResizable(true);
+stage.centerOnScreen();
+stage.setOnCloseRequest(e -&gt; {
+    // 确认关闭
+});</code></pre>
+<h3 id="六窗口尺寸保存">六、窗口尺寸保存</h3>
+<pre class="language-java"><code>Properties prop = load();
+double w = Double.parseDouble(prop.getProperty("win.w", "900"));
+double h = Double.parseDouble(prop.getProperty("win.h", "560"));
+stage.setWidth(w);
+stage.setHeight(h);
+
+stage.setOnCloseRequest(e -&gt; {
+    prop.setProperty("win.w", String.valueOf(stage.getWidth()));
+    prop.setProperty("win.h", String.valueOf(stage.getHeight()));
+    store(prop);
+});</code></pre>
+<h3 id="七表格数据刷新">七、表格数据刷新</h3>
+<pre class="language-java"><code>// 方式一：ObservableList 直接改
+items.setAll(newList);
+
+// 方式二：清空再加
+items.clear();
+items.addAll(newList);
+
+// 方式三：Property 变了自动刷新
+record.setTemp(27.0);      // 单元格自动更新</code></pre>
 </article>
 <script>
 (function () {

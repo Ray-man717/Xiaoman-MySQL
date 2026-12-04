@@ -1493,3 +1493,115 @@ public class EmsController {
 | `curl.exe -o NUL -s -w "%{http_code}" url` | 只看状态码 | |
 | `Invoke-RestMethod -Uri url` | PowerShell 请求 | |
 
+---
+
+## 附：URL 编码、方法与常见坑
+
+### 一、URL 编码
+
+```java
+String keyword = "温度 报警";
+String encoded = URLEncoder.encode(keyword, StandardCharsets.UTF_8);
+// %E6%B8%A9%E5%BA%A6+%E6%8A%A5%E8%AD%A6
+
+String decoded = URLDecoder.decode(encoded, StandardCharsets.UTF_8);
+```
+
+| 字符 | 编码后 |
+| --- | --- |
+| 空格 | `+` 或 `%20` |
+| 中文 | `%XX%XX%XX` |
+| `/` | `%2F`（路径里的斜杠要保留） |
+
+拼 URL 时，**只编码参数值，不要编码整个 URL**：
+
+```java
+String url = base + "/api/ems?device=" + URLEncoder.encode(device, UTF_8);
+```
+
+### 二、方法选择
+
+| 方法 | 幂等 | 有请求体 | 用途 |
+| --- | --- | --- | --- |
+| GET | 是 | 否 | 查询 |
+| POST | 否 | 是 | 新增、提交 |
+| PUT | 是 | 是 | 整体替换 |
+| PATCH | 否 | 是 | 局部更新 |
+| DELETE | 是 | 否 | 删除 |
+
+POST 不幂等，所以**失败重试可能重复提交**，要服务端按业务键去重，或客户端带 requestId。
+
+### 三、常见坑
+
+| 坑 | 现象 | 解决 |
+| --- | --- | --- |
+| 用 GET 传中文参数 | 400 或乱码 | 参数 `URLEncoder` 编码 |
+| Content-Type 与 body 不匹配 | 415 | JSON 用 `application/json` |
+| 4xx 用 `getInputStream` | 抛异常 | 用 `getErrorStream` |
+| 没设超时 | 线程挂死 | 连接超时 + 读超时都设 |
+| 重定向不跟随 | 拿到 301/302 当失败 | 默认跟随，或手动看 `Location` |
+| 重复提交 | 数据重复 | 幂等键、服务端去重 |
+| 响应太大 | OOM | 流式下载到文件 |
+| 跨域失败（浏览器） | CORS 报错 | 服务端加 `Access-Control-Allow-Origin` |
+| Cookie 丢失 | 登录态不对 | 客户端保持 Cookie 或带 Token |
+
+### 四、状态码实战处理
+
+```java
+int code = resp.statusCode();
+
+if (code >= 200 && code < 300) {
+    // 成功
+} else if (code == 401) {
+    // 重新登录：Token 过期
+} else if (code == 403) {
+    // 没权限
+} else if (code == 404) {
+    // 接口路径错
+} else if (code == 429) {
+    // 限流：等 Retry-After 秒后重试
+} else if (code >= 500) {
+    // 服务端错误：可重试（注意幂等）
+}
+```
+
+### 五、用命令调试
+
+```bash
+# 看请求和响应头
+curl.exe -v "http://127.0.0.1:8080/api/ping"
+
+# 发 JSON
+curl.exe -X POST "http://127.0.0.1:8080/api/ems" ^
+  -H "Content-Type: application/json" ^
+  -d "{\"temp\":26.4}"
+
+# 带 Token
+curl.exe -H "Authorization: Bearer token" "http://127.0.0.1:8080/api/ems"
+
+# 只看状态码
+curl.exe -o NUL -s -w "%{http_code}" "http://127.0.0.1:8080/api/ping"
+```
+
+### 六、常见响应头
+
+| 头 | 含义 |
+| --- | --- |
+| `Content-Type` | 响应格式 |
+| `Content-Length` | 长度 |
+| `Set-Cookie` | 设置 Cookie |
+| `Location` | 重定向目标 |
+| `Retry-After` | 多久后重试 |
+| `Cache-Control` | 缓存策略 |
+| `Access-Control-Allow-Origin` | 跨域允许来源 |
+
+### 七、超时与重试原则
+
+| 场景 | 建议 |
+| --- | --- |
+| 连接超时 | 3 秒 |
+| 请求超时 | 5–10 秒 |
+| 重试次数 | 2–3 次 |
+| 退避 | 0.5s、1s、2s（指数退避） |
+| 重试条件 | 网络异常、5xx；4xx 不重试 |
+

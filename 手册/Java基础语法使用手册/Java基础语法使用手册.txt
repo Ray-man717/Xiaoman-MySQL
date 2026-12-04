@@ -1315,4 +1315,146 @@ List.of(...) 创建不可变列表，不能 add。
   Status.ONLINE  |  用枚举  |  用 == 比较
   @Override  |  重写  |  
   @Deprecated  |  已过时  |  
-  @SuppressWarnings("unchecked")  |  抑制警告  |
+  @SuppressWarnings("unchecked")  |  抑制警告  |  
+
+------------------------------------------------------------------------
+
+附：包、修饰符、枚举与 20 个语法陷阱
+------------------------------------------------------------
+
+一、包与访问修饰符的实际用法
+········································
+
+    package com.github.rayman717.util;
+
+  修饰符  |  同类  |  同包  |  子类  |  任意
+  private  |  ✓  |  ✗  |  ✗  |  ✗
+  默认  |  ✓  |  ✓  |  ✗  |  ✗
+  protected  |  ✓  |  ✓  |  ✓  |  ✗
+  public  |  ✓  |  ✓  |  ✓  |  ✓
+
+实践规则：
+
+  场景  |  用什么
+  字段  |  private
+  对外方法  |  public
+  只给子类用  |  protected
+  包内工具  |  默认（不写）
+
+二、枚举进阶
+········································
+
+    public enum DeviceStatus {
+        ONLINE("在线", 1),
+        OFFLINE("离线", 0),
+        UNKNOWN("未知", -1);
+    
+        private final String label;
+        private final int code;
+    
+        DeviceStatus(String label, int code) {
+            this.label = label;
+            this.code = code;
+        }
+    
+        public String getLabel() {
+            return label;
+        }
+    
+        public int getCode() {
+            return code;
+        }
+    
+        /** 根据 code 反查 */
+        public static DeviceStatus fromCode(int code) {
+            for (DeviceStatus s : values()) {
+                if (s.code == code) {
+                    return s;
+                }
+            }
+            return UNKNOWN;
+        }
+    }
+
+    DeviceStatus s = DeviceStatus.fromCode(1);
+    s.name();          // "ONLINE"
+    s.getLabel();      // "在线"
+    s.ordinal();       // 0，定义顺序
+
+三、注解
+········································
+
+    @Override                    // 重写父类方法
+    @Deprecated                  // 标记过时
+    @SuppressWarnings("unchecked")   // 抑制警告
+    @FunctionalInterface         // 函数式接口
+    
+    // 自定义
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    public @interface Loggable {
+        String value() default "";
+    }
+
+四、泛型基础
+········································
+
+    // 泛型类
+    public class Box<T> {
+        private T value;
+    
+        public void set(T value) {
+            this.value = value;
+        }
+    
+        public T get() {
+            return value;
+        }
+    }
+    
+    // 泛型方法
+    public static <T> T first(List<T> list) {
+        return list.get(0);
+    }
+    
+    // 泛型约束
+    public static <T extends Comparable<T>> T max(T a, T b) {
+        return a.compareTo(b) >= 0 ? a : b;
+    }
+
+五、20 个语法陷阱
+········································
+
+  #  |  陷阱  |  正确做法
+  1  |  7 / 2 得 3  |  7.0 / 2
+  2  |  == 比较字符串  |  equals
+  3  |  s.equals("x") 时 s 为 null  |  "x".equals(s)
+  4  |  数组直接打印是地址  |  Arrays.toString
+  5  |  Integer 缓存 -128~127  |  比较用 equals
+  6  |  for 循环里改集合  |  用 Iterator.remove
+  7  |  捕获 Exception 后不处理  |  至少打日志
+  8  |  整数相加溢出  |  用 long 或 Math.addExact
+  9  |  switch 忘 break  |  用箭头写法
+  10  |  浮点比较  |  用差值 < 1e-6
+  11  |  String 拼接大量数据  |  StringBuilder
+  12  |  构造器里调可重写方法  |  避免
+  13  |  静态方法里用 this  |  改成实例方法
+  14  |  局部变量未初始化就用  |  先赋值
+  15  |  把 null 传进方法没判断  |  判空或 Objects.requireNonNull
+  16  |  substring 越界  |  先判长度
+  17  |  parseInt 不 try/catch  |  用工具方法兜底
+  18  |  死循环 for(;;) 没有 break  |  加条件
+  19  |  用 == 比较包装类  |  equals
+  20  |  改了 final 字段  |  去掉 final 或改构造
+
+六、项目代码对照
+········································
+
+  代码  |  用到的语法  |  位置
+  DbConfig 字段与构造  |  类、封装、构造器  |  第 7 章
+  SqlUtil.getConnection  |  方法、异常、JDBC  |  第 6、12 章
+  ConfigManager 静态字段  |  static、Properties  |  第 10 章
+  SwingJFrame extends JFrame  |  继承  |  第 8 章
+  MyDialog extends JDialog  |  继承、super()  |  第 8 章
+  List<EmsRecord>  |  集合与泛型  |  第 14 章
+  catch (SQLException e)  |  异常处理  |  第 12 章

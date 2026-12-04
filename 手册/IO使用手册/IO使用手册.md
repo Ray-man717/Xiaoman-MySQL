@@ -905,3 +905,160 @@ System.out.println(Path.of("ems_export.csv").toAbsolutePath());
 | `new ObjectOutputStream(out).writeObject(obj)` | 序列化 | 类要 `implements Serializable` |
 | `new ObjectInputStream(in).readObject()` | 反序列化 | 强转类型 |
 
+---
+
+## 附：流的选择、缓冲与常见 IO 任务
+
+### 一、字节流 vs 字符流怎么选
+
+| 内容 | 用 | 例子 |
+| --- | --- | --- |
+| 纯文本（txt/csv/json） | 字符流 | `Files.newBufferedReader` |
+| 图片、音频、压缩包 | 字节流 | `Files.newInputStream` |
+| 二进制协议 | 字节流 | `DataInputStream` |
+| 不确定 | 字节流 | 最安全 |
+
+字符流内部也是字节流 + 编码转换，所以「读文本用字符流」本质是省掉你手动解码。
+
+### 二、缓冲流为什么快
+
+```java
+// 每次 read() 都访问磁盘，很慢
+InputStream in = new FileInputStream("big.bin");
+
+// 加一层缓冲，一次读一块到内存
+InputStream in2 = new BufferedInputStream(new FileInputStream("big.bin"));
+```
+
+默认缓冲区 8KB，够用。字符流同理：`BufferedReader` / `BufferedWriter`。
+
+### 三、四种读法的性能对比
+
+| 读法 | 适用 | 备注 |
+| --- | --- | --- |
+| `Files.readString` | 小文件 | JDK 11+ |
+| `Files.readAllLines` | 中小文件 | 一次性进内存 |
+| `BufferedReader.readLine` | 大文件逐行 | 推荐 |
+| `Files.lines` | 大文件流式 | 记得关闭 |
+
+### 四、常见 IO 任务
+
+**复制文件**
+
+```java
+Files.copy(Path.of("a.txt"), Path.of("b.txt"),
+        StandardCopyOption.REPLACE_EXISTING);
+```
+
+**复制目录**
+
+```java
+static void copyDir(Path src, Path dst) throws IOException {
+    Files.walk(src).forEach(path -> {
+        try {
+            Path target = dst.resolve(src.relativize(path));
+            if (Files.isDirectory(path)) {
+                Files.createDirectories(target);
+            } else {
+                Files.copy(path, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    });
+}
+```
+
+**删除目录（含内容）**
+
+```java
+static void deleteDir(Path dir) throws IOException {
+    if (!Files.exists(dir)) {
+        return;
+    }
+    Files.walk(dir)
+         .sorted(Comparator.reverseOrder())
+         .forEach(p -> {
+             try {
+                 Files.delete(p);
+             } catch (IOException e) {
+                 throw new UncheckedIOException(e);
+             }
+         });
+}
+```
+
+**按行处理大文件**
+
+```java
+try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+    String line;
+    while ((line = reader.readLine()) != null) {
+        if (line.contains("ERROR")) {
+            System.out.println(line);
+        }
+    }
+}
+```
+
+**追加日志**
+
+```java
+static void appendLog(Path log, String message) throws IOException {
+    String line = String.format("[%s] %s%n",
+            LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+            message);
+    Files.writeString(log, line, StandardCharsets.UTF_8,
+            StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+}
+```
+
+**统计文件行数**
+
+```java
+long count;
+try (Stream<String> lines = Files.lines(path, StandardCharsets.UTF_8)) {
+    count = lines.count();
+}
+```
+
+**读取配置并传默认值**
+
+```java
+Properties prop = new Properties();
+try (Reader r = Files.newBufferedReader(Path.of("config.properties"), StandardCharsets.UTF_8)) {
+    prop.load(r);
+}
+String ip = prop.getProperty("db.ip", "127.0.0.1");
+int port = Integer.parseInt(prop.getProperty("db.port", "3306"));
+```
+
+### 五、临时文件与文件名
+
+```java
+Path tmp = Files.createTempFile("ems-", ".tmp");
+Files.writeString(tmp, "临时内容", StandardCharsets.UTF_8);
+
+// 用文件名生成时间戳
+String name = "export-" + LocalDateTime.now()
+        .format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + ".csv";
+```
+
+### 六、编码排查流程
+
+1. 确认文件本身是什么编码（VS Code 右下角能看）；
+2. 读写时显式指定编码（`StandardCharsets.UTF_8`）；
+3. 用 Excel 打开 CSV 乱码 → 写 UTF-8 BOM；
+4. 数据库读写乱码 → 连接串加 `characterEncoding=utf8`；
+5. 还是乱码 → 打印原始字节，用 `new String(bytes, 编码)` 逐个试。
+
+### 七、IO 性能清单
+
+| 做法 | 效果 |
+| --- | --- |
+| 用缓冲流 | 少 90% 的系统调用 |
+| 一次性 `readAllBytes` 只用于小文件 | 大文件会 OOM |
+| 循环里 `Files.writeString` | 每次开关文件，慢；用 `BufferedWriter` |
+| 字符串拼接日志用 `StringBuilder` | 同上 |
+| 关闭流用 try-with-resources | 避免句柄泄漏 |
+

@@ -2526,4 +2526,81 @@ view（只碰界面）：
   setIconImage(new ImageIcon("app.png").getImage())  |  窗口图标  |  
   new ImageIcon(getClass().getResource("/icons/app.png"))  |  资源图标  |  打包后可用
   java -cp "out;驱动.jar" 主类  |  运行  |  Windows 分号
-  jar --create --file app.jar --main-class 主类 -C out .  |  打 jar  |
+  jar --create --file app.jar --main-class 主类 -C out .  |  打 jar  |  
+
+------------------------------------------------------------------------
+
+附：打包运行与 20 个常见问题
+------------------------------------------------------------
+
+一、编译与运行
+········································
+
+    # 编译（-sourcepath 自动找依赖）
+    javac -encoding UTF-8 -d out -cp "mysql-connector-java-5.1.49.jar" -sourcepath src src/app/Main.java
+    
+    # 运行（Windows 用分号）
+    java -cp "out;mysql-connector-java-5.1.49.jar" app.Main
+
+二、打成可执行 jar
+········································
+
+    jar --create --file Ems.jar --main-class app.Main -C out .
+    java -jar Ems.jar
+
+双击 jar 没反应时，用 .bat 启动并加 pause 看报错。
+
+三、20 个常见问题
+········································
+
+  #  |  现象  |  原因  |  解决
+  1  |  窗口不出现  |  忘了 setVisible(true)  |  最后调用
+  2  |  组件看不到  |  布局没给位置  |  检查 BorderLayout 区域
+  3  |  组件挤在一起  |  没用布局管理器  |  用 BorderLayout + JPanel
+  4  |  点了没反应  |  事件没注册  |  addActionListener
+  5  |  界面卡死  |  EDT 里查库/睡眠  |  SwingWorker
+  6  |  中文方块  |  字体不含中文  |  指定微软雅黑
+  7  |  表格不显示  |  没包 JScrollPane  |  包一层
+  8  |  表格不刷新  |  改了数据没通知  |  fireTableDataChanged
+  9  |  排序后取错行  |  没转换  |  convertRowIndexToModel
+  10  |  关窗不退出  |  有非守护线程  |  System.exit(0)
+  11  |  HeadlessException  |  无图形环境  |  只能在桌面跑
+  12  |  No suitable driver  |  缺 JDBC 驱动  |  classpath 加 jar
+  13  |  图片找不到  |  相对路径  |  用 getResource
+  14  |  双击 jar 闪退  |  异常没看到  |  用 bat + pause
+  15  |  字体太小  |  高分屏  |  -Dsun.java2d.uiScale=2
+  16  |  对话框关不掉  |  模态没 dispose  |  按钮里 dispose
+  17  |  按钮文字被截断  |  宽度不够  |  setPreferredSize 或布局
+  18  |  窗口大小不合适  |  硬编码  |  pack() 或最小尺寸
+  19  |  事件里的 e.getSource() 转错  |  类型不对  |  先判断类型
+  20  |  中文输入法问题  |  系统输入法  |  换输入法或升级 JDK
+
+四、组件选择速查
+········································
+
+  需求  |  组件
+  提示文字  |  JLabel
+  输入文本  |  JTextField / JTextArea
+  密码  |  JPasswordField
+  选择  |  JCheckBox / JRadioButton / JComboBox
+  列表  |  JList
+  表格  |  JTable
+  进度  |  JProgressBar
+  分页  |  JTabbedPane
+  分栏  |  JSplitPane
+  菜单  |  JMenuBar
+  弹窗  |  JOptionPane
+  选文件  |  JFileChooser
+
+五、界面调试技巧
+········································
+
+    // 给组件加红框，看它占多大
+    panel.setBorder(BorderFactory.createLineBorder(Color.RED));
+    
+    // 打印当前布局
+    System.out.println(panel.getLayout());
+    
+    // 强制刷新
+    panel.revalidate();
+    panel.repaint();

@@ -750,3 +750,183 @@ const el2 = document.querySelector("#app")!;
 | `npx ts-node a.ts` | 直接运行 |
 | `npm i -D typescript` | 安装 |
 | `npm i -D @types/node` | 装 Node 类型 |
+
+---
+
+## 附：函数进阶、枚举、声明文件与类型技巧
+
+### 一、函数进阶
+
+```ts
+// 重载签名
+function format(value: string): string;
+function format(value: number): string;
+function format(value: string | number): string {
+    return typeof value === "number" ? value.toFixed(2) : value;
+}
+
+// 泛型函数 + 约束
+function pluck<T, K extends keyof T>(items: T[], key: K): T[K][] {
+    return items.map(item => item[key]);
+}
+
+const names = pluck([{ id: 1, name: "A" }], "name");   // string[]
+```
+
+`keyof T` 就是「T 的所有键组成的联合类型」，`T[K]` 是「K 对应的值类型」。
+
+### 二、枚举 vs 联合类型
+
+```ts
+// 枚举：会生成运行时代码
+enum Status {
+    Online = "ONLINE",
+    Offline = "OFFLINE"
+}
+const s: Status = Status.Online;
+
+// 联合类型：纯类型，没有运行时开销（推荐）
+type Status2 = "ONLINE" | "OFFLINE" | "UNKNOWN";
+
+// 常量对象 + as const（也很常用）
+const Status3 = {
+    Online: "ONLINE",
+    Offline: "OFFLINE"
+} as const;
+type Status3Value = typeof Status3[keyof typeof Status3];
+```
+
+选择建议：只需要一组值 → 联合类型；需要在运行时遍历 → 枚举；要和后端字符串对应 → 常量对象 `as const`。
+
+### 三、声明文件 .d.ts
+
+给没有类型的库补类型：
+
+```ts
+// types/my-lib.d.ts
+declare module "my-lib" {
+    export interface Options {
+        url: string;
+        timeout?: number;
+    }
+
+    export function request(options: Options): Promise<unknown>;
+
+    const _default: { request: typeof request };
+    export default _default;
+}
+```
+
+全局变量声明：
+
+```ts
+// global.d.ts
+declare const APP_VERSION: string;
+
+declare interface Window {
+    myGlobal: (msg: string) => void;
+}
+```
+
+### 四、常用类型技巧
+
+```ts
+// 键的工具类型
+type Keys = keyof User;                       // "id" | "name" | "password"
+type Value = User["name"];                    // string
+
+// 条件类型
+type IsString<T> = T extends string ? true : false;
+
+// 映射类型
+type Optional<T> = { [K in keyof T]?: T[K] };  // 等价 Partial
+
+// 数组元素类型
+type Item = User[] extends (infer U)[] ? U : never;
+
+// 对象转联合
+type UserUnion = User[keyof User];            // number | string
+```
+
+### 五、类型守卫进阶
+
+```ts
+// 判断数组
+function isArray(value: unknown): value is unknown[] {
+    return Array.isArray(value);
+}
+
+// 联合类型收窄
+type Shape =
+    | { kind: "circle"; r: number }
+    | { kind: "rect"; w: number; h: number };
+
+function area(s: Shape): number {
+    switch (s.kind) {
+        case "circle":
+            return Math.PI * s.r * s.r;
+        case "rect":
+            return s.w * s.h;
+    }
+}
+```
+
+用 `kind` 字段区分类型叫「可辨识联合」，是处理多种数据结构最常用的写法。
+
+### 六、常见编译错误处理
+
+| 报错 | 含义 | 解决 |
+| --- | --- | --- |
+| `Object is possibly 'null'` | 可能为空 | `if (x)` / `x?.` / `x!` |
+| `Property does not exist` | 类型上没这个属性 | 检查接口，或加索引签名 |
+| `Argument of type ... is not assignable` | 参数类型不匹配 | 检查实参类型 |
+| `Implicitly has an 'any' type` | 没标注 | 加类型 |
+| `Cannot find module` | 没类型声明 | 装 `@types/x` 或写 `.d.ts` |
+| `Type 'X' is not assignable to type 'Y'` | 赋值类型不符 | 调整类型或断言 |
+
+处理「可能为 null」的优先级：
+
+```ts
+// 1. 判空最安全
+if (el) { el.textContent = "x"; }
+
+// 2. 可选链
+el?.classList.add("x");
+
+// 3. 非空断言（确定时才用）
+el!.textContent = "x";
+```
+
+### 七、tsconfig 常用项
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "lib": ["ES2020", "DOM"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
+  }
+}
+```
+
+`lib` 里没有 `DOM` 时，`document`、`window` 都会报「找不到」。
+
+### 八、和 JS 混用
+
+```ts
+// 允许任意（逐步迁移老项目时用）
+const data: any = oldFunction();
+
+// 更安全：unknown + 校验
+const raw: unknown = JSON.parse(text);
+
+// 给全局对象加类型
+(window as any).myLib = {};
+```
+

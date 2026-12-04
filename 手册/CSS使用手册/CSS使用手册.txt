@@ -837,3 +837,179 @@ animation: 名称 时长 缓动 延迟 次数 方向 填充模式;
   阴影  |  box-shadow: 0 2px 8px rgba(0,0,0,.1)
   隐藏  |  display: none
   过渡  |  transition: all .3s ease
+
+------------------------------------------------------------------------
+
+附：颜色、排版与常见布局难题
+------------------------------------------------------------
+
+一、颜色与透明度
+········································
+
+    .text { color: #333; }                    /* 深灰文字，最常用 */
+    .muted { color: #888; }                   /* 次要文字 */
+    .primary { color: #2f6fdd; }              /* 主色 */
+    .danger { color: #d93025; }               /* 危险/错误 */
+    .success { color: #188038; }              /* 成功 */
+    
+    .overlay {
+        background: rgba(0, 0, 0, 0.5);       /* 半透明遮罩 */
+    }
+    
+    .card {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);   /* 阴影也用 rgba */
+    }
+
+用 CSS 变量统一颜色（改一处全站生效）：
+
+    :root {
+        --primary: #2f6fdd;
+        --text: #333;
+        --muted: #888;
+        --border: #e5e7eb;
+    }
+    
+    .btn {
+        background: var(--primary);
+        color: #fff;
+    }
+    
+    .hint {
+        color: var(--muted);
+    }
+
+二、文字排版细节
+········································
+
+    body {
+        font-size: 15px;
+        line-height: 1.8;          /* 行高 = 字号 × 1.8，中文行距建议 1.6~1.8 */
+        color: #333;
+        letter-spacing: 0.2px;
+    }
+    
+    h1 { font-size: 24px; font-weight: 600; }
+    h2 { font-size: 20px; font-weight: 600; }
+    p  { margin: 12px 0; }
+    
+    /* 单行文字超出显示省略号 */
+    .ellipsis {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    /* 多行截断（显示 2 行） */
+    .ellipsis-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+三、垂直居中的 6 种写法
+········································
+
+    /* ① flex（推荐） */
+    .parent { display: flex; justify-content: center; align-items: center; }
+    
+    /* ② grid */
+    .parent { display: grid; place-items: center; }
+    
+    /* ③ absolute + transform */
+    .parent { position: relative; }
+    .child {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    
+    /* ④ absolute + margin: auto（需要给宽高） */
+    .child {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        width: 200px;
+        height: 100px;
+    }
+    
+    /* ⑤ 单行文字：line-height 等于高度 */
+    .box { height: 40px; line-height: 40px; }
+    
+    /* ⑥ table-cell（老写法） */
+    .parent { display: table-cell; vertical-align: middle; }
+
+四、浮动与清除
+········································
+
+    .float-left { float: left; }
+    .float-right { float: right; }
+    
+    /* 父元素高度塌陷的解决：加一个清除 */
+    .clearfix::after {
+        content: "";
+        display: block;
+        clear: both;
+    }
+
+现在布局基本用 Flex/Grid，float 主要用于图文环绕。
+
+五、层叠上下文与 z-index 不生效
+········································
+
+    /* 常见：z-index 写了没用，因为父元素没有定位 */
+    .parent { position: relative; }   /* 补上这句 */
+    .modal { position: absolute; z-index: 1000; }
+
+规则：z-index 只在同属一个「层叠上下文」里比较，父元素有 transform、opacity < 1、position 等都会创建新上下文。
+
+六、常用动画片段
+········································
+
+    /* 卡片浮起 */
+    .card {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    }
+    
+    /* 按钮按下 */
+    .btn:active {
+        transform: scale(0.97);
+    }
+    
+    /* 加载转圈 */
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    .spinner {
+        width: 24px;
+        height: 24px;
+        border: 3px solid #ddd;
+        border-top-color: #2f6fdd;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+    
+    /* 淡入 */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+        animation: fadeIn 0.3s ease;
+    }
+
+七、常见问题排查
+········································
+
+  现象  |  原因  |  解决
+  改了 CSS 没变化  |  缓存 / 选择器优先级  |  强制刷新 Ctrl+F5，F12 查看
+  元素宽度超出  |  box-sizing 默认包含 padding  |  box-sizing: border-box
+  两个块之间有空隙  |  margin 折叠  |  用 flex gap
+  position: fixed 不生效  |  祖先有 transform  |  检查父元素
+  移动端字体太小  |  没写 viewport  |  加 meta viewport
+  图片和文字底部对齐怪  |  图片是行内元素  |  vertical-align: middle 或 display: block

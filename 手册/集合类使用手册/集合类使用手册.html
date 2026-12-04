@@ -878,6 +878,66 @@ for (String s : list) {
 <hr>
 <h2 id="附代码与注释对照表">附：代码与注释对照表</h2>
 <table><thead><tr><th>代码</th><th>作用（注释）</th><th>参数/说明</th></tr></thead><tbody><tr><td><strong>一、List</strong></td><td></td><td></td></tr><tr><td><code>new ArrayList&lt;&gt;()</code></td><td>创建列表</td><td>默认容量 10，扩容 ×1.5</td></tr><tr><td><code>list.add(x)</code></td><td>追加</td><td>返回 boolean</td></tr><tr><td><code>list.get(i)</code></td><td>取</td><td>下标从 0</td></tr><tr><td><code>list.remove(i)</code></td><td>按删下标</td><td>返回被删元素</td></tr><tr><td><code>list.remove(x)</code></td><td>按值删</td><td>删第一个匹配</td></tr><tr><td><code>list.size()</code></td><td>长度</td><td></td></tr><tr><td><code>list.contains(x)</code></td><td>是否包含</td><td>用 equals 比较</td></tr><tr><td><code>Collections.sort(list)</code></td><td>排序</td><td>元素要可比较</td></tr><tr><td><code>new LinkedList&lt;&gt;()</code></td><td>链表</td><td>头尾增删快</td></tr><tr><td><strong>二、Set</strong></td><td></td><td></td></tr><tr><td><code>new HashSet&lt;&gt;()</code></td><td>哈希集合</td><td>无序、不重复</td></tr><tr><td><code>set.add(x)</code></td><td>加</td><td>已存在返回 false</td></tr><tr><td><code>set.contains(x)</code></td><td>是否包含</td><td></td></tr><tr><td><code>new LinkedHashSet&lt;&gt;()</code></td><td>保持插入顺序</td><td></td></tr><tr><td><code>new TreeSet&lt;&gt;()</code></td><td>排序集合</td><td>key 要可比较</td></tr><tr><td><code>set.size()</code></td><td>大小</td><td></td></tr><tr><td><strong>三、Map 基本</strong></td><td></td><td></td></tr><tr><td><code>new HashMap&lt;&gt;()</code></td><td>哈希表</td><td>最常用</td></tr><tr><td><code>map.put(k, v)</code></td><td>放</td><td>返回旧值</td></tr><tr><td><code>map.get(k)</code></td><td>取</td><td>没有返回 null</td></tr><tr><td><code>map.getOrDefault(k, d)</code></td><td>取或默认</td><td></td></tr><tr><td><code>map.putIfAbsent(k, v)</code></td><td>不存在才放</td><td></td></tr><tr><td><code>map.containsKey(k)</code></td><td>是否含键</td><td></td></tr><tr><td><code>map.remove(k)</code></td><td>删</td><td>返回旧值</td></tr><tr><td><code>map.size()</code></td><td>大小</td><td></td></tr><tr><td><code>new HashMap&lt;&gt;(1024)</code></td><td>指定初始容量</td><td>避免扩容</td></tr><tr><td><strong>四、Map 高级</strong></td><td></td><td></td></tr><tr><td><code>map.computeIfAbsent(k, f)</code></td><td>不存在才计算并放</td><td>分组常用</td></tr><tr><td><code>map.compute(k, f)</code></td><td>总是计算并放</td><td></td></tr><tr><td><code>map.merge(k, v, f)</code></td><td>合并</td><td>计数用 <code>Integer::sum</code></td></tr><tr><td><code>map.replace(k, v)</code></td><td>存在才替换</td><td></td></tr><tr><td><code>map.forEach((k, v) -&gt; ...)</code></td><td>遍历</td><td></td></tr><tr><td><code>map.entrySet()</code></td><td>键值对集合</td><td>遍历首选</td></tr><tr><td><code>map.keySet()</code></td><td>键集合</td><td></td></tr><tr><td><code>map.values()</code></td><td>值集合</td><td></td></tr><tr><td><strong>五、遍历删除与排序</strong></td><td></td><td></td></tr><tr><td><code>Iterator it = map.entrySet().iterator()</code></td><td>迭代器</td><td>遍历删除用</td></tr><tr><td><code>it.remove()</code></td><td>迭代器删除</td><td>安全</td></tr><tr><td><code>map.entrySet().removeIf(e -&gt; ...)</code></td><td>条件删除</td><td>JDK 8+</td></tr><tr><td><code>new ArrayList&lt;&gt;(map.entrySet())</code></td><td>转列表</td><td>排序前</td></tr><tr><td><code>list.sort((a, b) -&gt; ...)</code></td><td>自定义排序</td><td></td></tr><tr><td><strong>六、其它实现</strong></td><td></td><td></td></tr><tr><td><code>new Hashtable&lt;&gt;()</code></td><td>老式线程安全 Map</td><td>不允许 null，推荐 CHM</td></tr><tr><td><code>new LinkedHashMap&lt;&gt;(16, 0.75f, true)</code></td><td>访问顺序</td><td>LRU 用</td></tr><tr><td><code>removeEldestEntry(...)</code></td><td>淘汰策略</td><td>超过大小返回 true</td></tr><tr><td><code>new TreeMap&lt;&gt;(Comparator.reverseOrder())</code></td><td>倒序 Map</td><td>key 要可比较</td></tr><tr><td><code>new ConcurrentHashMap&lt;&gt;()</code></td><td>并发 Map</td><td>不允许 null</td></tr><tr><td><code>ConcurrentHashMap.newKeySet()</code></td><td>并发 Set</td><td></td></tr><tr><td><code>Collections.unmodifiableMap(map)</code></td><td>只读包装</td><td>改会抛异常</td></tr><tr><td><code>Map.of("a", 1)</code></td><td>不可变 Map</td><td>JDK 9+</td></tr><tr><td><strong>七、老式集合</strong></td><td></td><td></td></tr><tr><td><code>new Vector&lt;&gt;()</code></td><td>老式 List</td><td>所有方法同步，推荐 ArrayList</td></tr><tr><td><code>v.addElement("a")</code></td><td>老式添加</td><td>等价 <code>add</code></td></tr><tr><td><code>v.elementAt(0)</code></td><td>老式取</td><td>等价 <code>get</code></td></tr><tr><td><code>new Stack&lt;&gt;()</code></td><td>老式栈</td><td>推荐 <code>ArrayDeque</code></td></tr><tr><td><code>stack.push(x)</code> / <code>pop()</code></td><td>压栈/弹栈</td><td>Deque 同名方法</td></tr><tr><td><code>stack.search(x)</code></td><td>距栈顶位置</td><td>找不到 -1</td></tr><tr><td><code>new Hashtable&lt;&gt;()</code></td><td>老式 Map</td><td>不允许 null，推荐 CHM</td></tr><tr><td><code>table.keys()</code> / <code>elements()</code></td><td>返回 Enumeration</td><td>用 <code>keySet</code>/<code>values</code></td></tr><tr><td><code>new Properties()</code></td><td>配置文件</td><td>继承 Hashtable</td></tr><tr><td><code>prop.getProperty("k", "默认")</code></td><td>读配置</td><td>第二个参数是默认值</td></tr><tr><td><code>prop.setProperty("k", "v")</code></td><td>写配置</td><td>不能传 null</td></tr><tr><td><code>prop.load(reader)</code> / <code>store(writer, "注释")</code></td><td>读/写文件</td><td></td></tr><tr><td><code>new BitSet()</code></td><td>位集合</td><td><code>set</code>/<code>get</code>/<code>cardinality</code></td></tr><tr><td><code>Enumeration e = v.elements()</code></td><td>老式遍历</td><td>用 <code>Iterator</code> 替代</td></tr><tr><td><code>e.hasMoreElements()</code> / <code>nextElement()</code></td><td>老式取元素</td><td><code>hasNext</code>/<code>next</code></td></tr><tr><td><strong>八、并发集合</strong></td><td></td><td></td></tr><tr><td><code>new ConcurrentHashMap&lt;&gt;()</code></td><td>并发 Map</td><td>不允许 null 键值</td></tr><tr><td><code>map.putIfAbsent(k, v)</code></td><td>原子放</td><td>不存在才放</td></tr><tr><td><code>map.computeIfAbsent(k, f)</code></td><td>原子计算</td><td>缓存常用</td></tr><tr><td><code>map.merge(k, 1, Integer::sum)</code></td><td>原子计数</td><td>最简洁的计数</td></tr><tr><td><code>map.mappingCount()</code></td><td>元素数量（long）</td><td>估算值</td></tr><tr><td><code>new CopyOnWriteArrayList&lt;&gt;()</code></td><td>读多写少 List</td><td>写时复制</td></tr><tr><td><code>new ArrayBlockingQueue&lt;&gt;(100)</code></td><td>有界阻塞队列</td><td><code>put</code>/<code>take</code></td></tr><tr><td><code>queue.put(x)</code> / <code>queue.take()</code></td><td>阻塞放/取</td><td>满了/空了会等</td></tr><tr><td><code>new ConcurrentLinkedQueue&lt;&gt;()</code></td><td>无锁队列</td><td><code>size</code> 是 O(n)</td></tr><tr><td><code>new ConcurrentSkipListMap&lt;&gt;()</code></td><td>有序并发 Map</td><td>可范围查询</td></tr><tr><td><code>LongAdder.increment()</code></td><td>并发计数</td><td><code>sum()</code> 取总数</td></tr></tbody></table>
+<hr>
+<h2 id="附选择决策树与-map-家族对比">附：选择决策树与 Map 家族对比</h2>
+<h3 id="一选集合的三步">一、选集合的三步</h3>
+<pre class="language-text"><code>1. 要存「单个元素」还是「键值对」？
+   ├── 单个元素 → 2
+   └── 键值对   → HashMap（要顺序用 LinkedHashMap，要排序用 TreeMap）
+
+2. 要「按顺序、有下标」吗？
+   ├── 是 → ArrayList（频繁头尾增删用 LinkedList）
+   └── 否 → 要「不重复」吗？
+           ├── 是 → HashSet（要顺序 LinkedHashSet，要排序 TreeSet）
+           └── 否 → 队列？ → ArrayDeque / BlockingQueue
+
+3. 多线程共享吗？
+   ├── 是 → ConcurrentHashMap / CopyOnWriteArrayList / BlockingQueue
+   └── 否 → 用上面选出的普通实现</code></pre>
+<h3 id="二map-家族详细对比">二、Map 家族详细对比</h3>
+<table><thead><tr><th></th><th>HashMap</th><th>LinkedHashMap</th><th>TreeMap</th><th>Hashtable</th><th>ConcurrentHashMap</th></tr></thead><tbody><tr><td>顺序</td><td>无序</td><td>插入/访问顺序</td><td>key 排序</td><td>无序</td><td>无序</td></tr><tr><td>线程安全</td><td>否</td><td>否</td><td>否</td><td>是</td><td>是</td></tr><tr><td>null 键</td><td>1 个</td><td>1 个</td><td>不允许</td><td>不允许</td><td>不允许</td></tr><tr><td>null 值</td><td>允许</td><td>允许</td><td>允许</td><td>不允许</td><td>不允许</td></tr><tr><td>查性能</td><td>O(1)</td><td>O(1)</td><td>O(log n)</td><td>O(1) 但慢</td><td>O(1)</td></tr><tr><td>底层</td><td>数组+链表+红黑树</td><td>继承 HashMap + 双向链表</td><td>红黑树</td><td>数组+链表</td><td>数组+链表+红黑树</td></tr><tr><td>典型用途</td><td>通用</td><td>LRU、保序</td><td>排序、范围</td><td>老代码</td><td>并发</td></tr></tbody></table>
+<h3 id="三linkedhashmap-的两种顺序">三、LinkedHashMap 的两种顺序</h3>
+<pre class="language-java"><code>// 插入顺序（默认）
+Map&lt;String, Integer&gt; m1 = new LinkedHashMap&lt;&gt;();
+
+// 访问顺序：get/put 的元素挪到最后
+Map&lt;String, Integer&gt; m2 = new LinkedHashMap&lt;&gt;(16, 0.75f, true);</code></pre>
+<p>访问顺序 + 重写 <code>removeEldestEntry</code> 就是 LRU 缓存：</p>
+<pre class="language-java"><code>public class Lru&lt;K, V&gt; extends LinkedHashMap&lt;K, V&gt; {
+    private final int max;
+
+    public Lru(int max) {
+        super(16, 0.75f, true);
+        this.max = max;
+    }
+
+    @Override
+    protected boolean removeEldestEntry(Map.Entry&lt;K, V&gt; eldest) {
+        return size() &gt; max;
+    }
+}</code></pre>
+<h3 id="四treemap-的范围查询">四、TreeMap 的范围查询</h3>
+<pre class="language-java"><code>TreeMap&lt;Integer, String&gt; map = new TreeMap&lt;&gt;();
+map.put(1, "一");
+map.put(3, "三");
+map.put(5, "五");
+
+map.firstKey();              // 1
+map.lastKey();               // 5
+map.headMap(3);              // {1=一}
+map.tailMap(3);              // {3=三,5=五}
+map.subMap(1, 5);            // {1=一,3=三}
+map.floorKey(4);             // 3（≤4 的最大键）
+map.ceilingKey(4);           // 5（≥4 的最小键）</code></pre>
+<h3 id="五set-的底层">五、Set 的底层</h3>
+<table><thead><tr><th>Set</th><th>底层</th><th>顺序</th><th>性能</th></tr></thead><tbody><tr><td>HashSet</td><td>HashMap</td><td>无</td><td>快</td></tr><tr><td>LinkedHashSet</td><td>LinkedHashMap</td><td>插入顺序</td><td>稍慢</td></tr><tr><td>TreeSet</td><td>TreeMap</td><td>排序</td><td>O(log n)</td></tr><tr><td>ConcurrentHashMap.newKeySet()</td><td>CHM</td><td>无</td><td>并发</td></tr></tbody></table>
+<h3 id="六初始容量怎么估">六、初始容量怎么估</h3>
+<pre class="language-java"><code>// 预计放 1000 个，避免扩容
+Map&lt;String, Integer&gt; map = new HashMap&lt;&gt;(2048);   // 1000 / 0.75 ≈ 1333，取 2 的幂
+List&lt;String&gt; list = new ArrayList&lt;&gt;(1000);</code></pre>
+<p>不设容量也能用，只是会多次扩容（每次复制数据）。</p>
+<h3 id="七遍历方式对比">七、遍历方式对比</h3>
+<table><thead><tr><th>方式</th><th>能删除</th><th>性能</th><th>推荐</th></tr></thead><tbody><tr><td><code>for (K k : map.keySet())</code></td><td>否</td><td>要二次 get</td><td>一般</td></tr><tr><td><code>for (Map.Entry e : entrySet())</code></td><td>否</td><td>好</td><td>推荐</td></tr><tr><td><code>map.forEach((k,v) -&gt; ...)</code></td><td>否</td><td>好</td><td>简洁</td></tr><tr><td><code>Iterator</code></td><td>是</td><td>好</td><td>需要删除时</td></tr></tbody></table>
 </article>
 <script>
 (function () {
