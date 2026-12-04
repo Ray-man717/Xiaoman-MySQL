@@ -1,0 +1,411 @@
+﻿Java 进阶特性使用手册（卷四：反射）
+============================================================
+
+  反射让程序在运行时检查类、创建对象、调用方法、读写字段——
+  框架、注解处理器、动态代理、序列化库都靠它。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. 反射是什么
+  2. 获取 Class 对象
+  3. 创建对象
+  4. 调用方法
+  5. 读写字段
+  6. 数组与泛型
+  7. 动态代理
+  8. 代价、限制与安全
+  9. 常见坑
+  10. 实战：注解 + 反射
+  11. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. 反射是什么
+------------------------------------------------------------
+
+正常写代码：
+
+    User user = new User();
+    user.setName("小明");
+
+反射写代码：
+
+    Class<?> clazz = Class.forName("demo.User");
+    Object user = clazz.getDeclaredConstructor().newInstance();
+    Method setName = clazz.getMethod("setName", String.class);
+    setName.invoke(user, "小明");
+
+区别：正常代码在编译时就知道类型，反射在运行时才确定。
+
+用途：
+
+  场景  |  例子
+  框架  |  Spring 扫描 @Service 并创建实例
+  注解  |  读取注解并执行对应逻辑
+  序列化  |  Jackson 把 JSON 字段填进对象
+  测试  |  JUnit 调用 @Test 方法
+  动态代理  |  MyBatis Mapper 接口生成实现
+
+------------------------------------------------------------------------
+
+2. 获取 Class 对象
+------------------------------------------------------------
+
+三种方式：
+
+    // ① 类名.class（编译期就知道）
+    Class<?> c1 = User.class;
+    
+    // ② 对象.getClass()
+    User u = new User();
+    Class<?> c2 = u.getClass();
+    
+    // ③ Class.forName("全类名")（最常用，可配置）
+    Class<?> c3 = Class.forName("demo.User");
+
+常用查询：
+
+    c1.getName();            // "demo.User"
+    c1.getSimpleName();      // "User"
+    c1.getPackageName();     // "demo"
+    c1.getSuperclass();      // java.lang.Object
+    c1.getInterfaces();      // 实现的接口
+    c1.getDeclaredFields();  // 所有字段
+    c1.getDeclaredMethods(); // 所有方法
+    c1.getDeclaredConstructors();  // 所有构造方法
+    c1.isInterface();
+    c1.isEnum();
+
+getXXX 和 getDeclaredXXX 的区别：
+
+  方法  |  范围
+  getMethods()  |  本类 + 父类 + 接口的 public 方法
+  getDeclaredMethods()  |  本类所有方法（含 private，不含继承）
+  getFields()  |  public 字段（含继承）
+  getDeclaredFields()  |  本类所有字段（含 private）
+
+------------------------------------------------------------------------
+
+3. 创建对象
+------------------------------------------------------------
+
+3.1 无参构造
+········································
+
+    Class<?> clazz = Class.forName("demo.User");
+    Object user = clazz.getDeclaredConstructor().newInstance();
+
+clazz.newInstance() 是旧方法，已废弃，用 getDeclaredConstructor().newInstance()。
+
+3.2 有参构造
+········································
+
+    Constructor<?> ctor = clazz.getDeclaredConstructor(String.class, int.class);
+    Object user = ctor.newInstance("小明", 13);
+
+3.3 私有构造
+········································
+
+    Constructor<?> ctor = clazz.getDeclaredConstructor(String.class);
+    ctor.setAccessible(true);          // 允许访问 private
+    Object user = ctor.newInstance("匿名");
+
+setAccessible(true) 绕过访问控制，框架常用，但要清楚自己在做什么。
+
+------------------------------------------------------------------------
+
+4. 调用方法
+------------------------------------------------------------
+
+    Class<?> clazz = User.class;
+    Object user = clazz.getDeclaredConstructor().newInstance();
+    
+    // 有参方法
+    Method setName = clazz.getMethod("setName", String.class);
+    setName.invoke(user, "小明");
+    
+    // 无参方法
+    Method getName = clazz.getMethod("getName");
+    Object name = getName.invoke(user);      // "小明"
+    
+    // 私有方法
+    Method secret = clazz.getDeclaredMethod("secret");
+    secret.setAccessible(true);
+    Object result = secret.invoke(user);
+
+要点：
+
+  点  |  说明
+  参数类型要精确  |  int.class 和 Integer.class 是两个方法签名
+  invoke 第一个参数是对象  |  静态方法传 null
+  返回值是 Object  |  需要强转
+  私有方法  |  先 setAccessible(true)
+
+4.1 调用静态方法
+········································
+
+    Method parse = Integer.class.getMethod("parseInt", String.class);
+    Object value = parse.invoke(null, "123");    // 123
+
+4.2 方法名重载
+········································
+
+    clazz.getMethod("set", String.class);    // set(String)
+    clazz.getMethod("set", int.class);       // set(int)
+
+找不到会抛 NoSuchMethodException。
+
+------------------------------------------------------------------------
+
+5. 读写字段
+------------------------------------------------------------
+
+    Class<?> clazz = User.class;
+    Object user = clazz.getDeclaredConstructor().newInstance();
+    
+    // public 字段
+    Field nameField = clazz.getField("name");
+    nameField.set(user, "小明");
+    Object name = nameField.get(user);
+    
+    // private 字段
+    Field ageField = clazz.getDeclaredField("age");
+    ageField.setAccessible(true);
+    ageField.setInt(user, 13);
+    int age = ageField.getInt(user);
+
+get / set 会自动装箱，getInt / setInt 等是原始类型版本。
+
+5.1 遍历所有字段
+········································
+
+    for (Field field : clazz.getDeclaredFields()) {
+        field.setAccessible(true);
+        System.out.println(field.getName() + " = " + field.get(user));
+    }
+
+这就是「把对象打印成键值对」的原理。
+
+5.2 修改 final 字段
+········································
+
+    Field f = clazz.getDeclaredField("CONSTANT");
+    f.setAccessible(true);
+    // JDK 17 下修改 static final 可能失败，不要依赖这种技巧
+
+------------------------------------------------------------------------
+
+6. 数组与泛型
+------------------------------------------------------------
+
+6.1 反射创建数组
+········································
+
+    int[] arr = (int[]) Array.newInstance(int.class, 5);
+    Array.set(arr, 0, 100);
+    int v = Array.getInt(arr, 0);
+    int len = Array.getLength(arr);
+
+6.2 读取泛型信息
+········································
+
+    public class Repo {
+        private List<String> names;
+        private Map<String, Integer> counts;
+    }
+    
+    Field f = Repo.class.getDeclaredField("names");
+    Type type = f.getGenericType();
+    if (type instanceof ParameterizedType p) {
+        System.out.println(p.getRawType());              // interface java.util.List
+        System.out.println(p.getActualTypeArguments()[0]); // class java.lang.String
+    }
+
+注意：泛型擦除后，只有字段/方法签名上的泛型能读到，局部变量和运行时对象读不到。
+
+------------------------------------------------------------------------
+
+7. 动态代理
+------------------------------------------------------------
+
+给接口自动生成实现，方法调用统一走 InvocationHandler。
+
+    import java.lang.reflect.*;
+    
+    interface UserService {
+        String find(int id);
+        void save(String name);
+    }
+    
+    public class ProxyDemo {
+        public static void main(String[] args) {
+            UserService real = new UserServiceImpl();
+    
+            UserService proxy = (UserService) Proxy.newProxyInstance(
+                    UserService.class.getClassLoader(),
+                    new Class[]{UserService.class},
+                    (p, method, methodArgs) -> {
+                        System.out.println("调用前：" + method.getName());
+                        Object result = method.invoke(real, methodArgs);
+                        System.out.println("调用后：" + method.getName());
+                        return result;
+                    });
+    
+            proxy.find(1);
+        }
+    }
+
+这就是「AOP」「日志」「事务」的底层机制之一。
+
+  参数  |  说明
+  ClassLoader  |  用接口的类加载器
+  Class[]  |  要实现的接口数组
+  InvocationHandler  |  方法被调用时执行的逻辑
+
+------------------------------------------------------------------------
+
+8. 代价、限制与安全
+------------------------------------------------------------
+
+8.1 性能
+········································
+
+反射比直接调用慢，原因是：方法查找、参数检查、访问控制检查。
+
+    // 慢：每次都查方法
+    for (int i = 0; i < 10000; i++) {
+        clazz.getMethod("setName", String.class).invoke(obj, "x");
+    }
+    
+    // 快：缓存 Method 对象
+    Method m = clazz.getMethod("setName", String.class);
+    for (int i = 0; i < 10000; i++) {
+        m.invoke(obj, "x");
+    }
+
+  优化  |  说明
+  缓存 Class、Method、Field  |  只查一次
+  setAccessible(true) 后调用更快  |  跳过访问检查
+  高频场景用 MethodHandle  |  JDK 7+，更快
+  能不用反射就不用  |  静态代码最稳
+
+8.2 安全与限制
+········································
+
+  风险  |  说明
+  破坏封装  |  setAccessible(true) 能读私有字段
+  绕过安全  |  能调用私有方法
+  模块限制  |  JDK 9+ 访问其他模块内部包需要 --add-opens
+  反射注入  |  不可信输入拼类名可能加载恶意类
+
+JDK 17 下的常见限制：
+
+    # 访问 JDK 内部 API 时可能报 InaccessibleObjectException
+    java --add-opens java.base/java.lang=ALL-UNNAMED app.Main
+
+------------------------------------------------------------------------
+
+9. 常见坑
+------------------------------------------------------------
+
+  坑  |  异常  |  解决
+  类名写错  |  ClassNotFoundException  |  检查包名、classpath
+  方法签名不对  |  NoSuchMethodException  |  参数类型要精确
+  私有成员没开权限  |  IllegalAccessException  |  setAccessible(true)
+  目标方法内部抛异常  |  InvocationTargetException  |  取 getCause()
+  抽象类/接口直接 new  |  InstantiationException  |  找实现类
+  构造参数不匹配  |  IllegalArgumentException  |  对齐参数
+  读不到泛型  |  得到 Class 而不是 ParameterizedType  |  用 getGenericType
+  反射访问 JDK 内部类  |  InaccessibleObjectException  |  --add-opens
+  强转类型错  |  ClassCastException  |  确认类型
+
+InvocationTargetException 要这样看真实原因：
+
+    try {
+        method.invoke(obj);
+    } catch (InvocationTargetException e) {
+        Throwable cause = e.getCause();
+        cause.printStackTrace();
+    }
+
+------------------------------------------------------------------------
+
+10. 实战：注解 + 反射
+------------------------------------------------------------
+
+一个「自动注入默认值」的小工具：
+
+    import java.lang.annotation.*;
+    import java.lang.reflect.Field;
+    
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    @interface DefaultValue {
+        String value();
+    }
+    
+    class Config {
+        @DefaultValue("8080")
+        private int port;
+    
+        @DefaultValue("127.0.0.1")
+        private String ip;
+    
+        public int getPort() { return port; }
+        public String getIp() { return ip; }
+    }
+    
+    class Injector {
+        static void fill(Object obj) throws Exception {
+            for (Field field : obj.getClass().getDeclaredFields()) {
+                DefaultValue def = field.getAnnotation(DefaultValue.class);
+                if (def == null) {
+                    continue;
+                }
+                field.setAccessible(true);
+                if (field.getType() == int.class) {
+                    field.setInt(obj, Integer.parseInt(def.value()));
+                } else if (field.getType() == String.class) {
+                    field.set(obj, def.value());
+                }
+            }
+        }
+    
+        public static void main(String[] args) throws Exception {
+            Config c = new Config();
+            fill(c);
+            System.out.println(c.getIp() + ":" + c.getPort());   // 127.0.0.1:8080
+        }
+    }
+
+短短几十行，就是「配置注解自动注入」的核心思想。
+
+------------------------------------------------------------------------
+
+11. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  Class  |  Class.forName / .class / getClass()
+  创建  |  getDeclaredConstructor().newInstance()
+  方法  |  getMethod + invoke，私有先 setAccessible
+  字段  |  getField/getDeclaredField + get/set
+  代理  |  Proxy.newProxyInstance + InvocationHandler
+  性能  |  缓存 Method，能不用就不用
+  安全  |  setAccessible 破坏封装，慎用
+
+练习
+········································
+
+  1. 用反射创建 User 对象并调用 setter/getter；
+  2. 写一个方法，把任意对象的字段打印成 key=value；
+  3. 用 @DefaultValue + 反射实现配置注入；
+  4. 用动态代理给一个接口的所有方法加「耗时打印」。
+
+------------------------------------------------------------------------

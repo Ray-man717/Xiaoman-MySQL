@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 进阶特性使用手册（卷一：Lambda 与函数式接口）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-进阶特性使用手册卷一lambda-与函数式接口">Java 进阶特性使用手册（卷一：Lambda 与函数式接口）</h1>
+<blockquote><p>这一本讲四个「让代码变短、变灵活」的特性：Lambda、Stream、注解、反射。卷一先讲 Lambda——它是后面 Stream 的基础。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-lambda-是什么">Lambda 是什么</a></li><li><a href="#2-函数式接口">函数式接口</a></li><li><a href="#3-常用内置函数式接口">常用内置函数式接口</a></li><li><a href="#4-方法引用">方法引用</a></li><li><a href="#5-变量捕获">变量捕获</a></li><li><a href="#6-lambda-与匿名类的区别">Lambda 与匿名类的区别</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-lambda-是什么">1. Lambda 是什么</h2>
+<p>Lambda 是「匿名函数的简写」，用来把一段代码当成参数传出去。</p>
+<pre class="language-java"><code>// 以前：匿名内部类
+button.addActionListener(new ActionListener() {
+    @Override
+    public void actionPerformed(ActionEvent e) {
+        System.out.println("点击了");
+    }
+});
+
+// 现在：Lambda
+button.addActionListener(e -&gt; System.out.println("点击了"));</code></pre>
+<p>三段式结构：</p>
+<pre class="language-java"><code>(参数) -&gt; { 方法体 }</code></pre>
+<table><thead><tr><th>写法</th><th>例子</th></tr></thead><tbody><tr><td>无参数</td><td><code>() -&gt; System.out.println("hi")</code></td></tr><tr><td>一个参数</td><td><code>x -&gt; x * 2</code></td></tr><tr><td>多个参数</td><td><code>(a, b) -&gt; a + b</code></td></tr><tr><td>带类型</td><td><code>(int a, int b) -&gt; a + b</code></td></tr><tr><td>多行方法体</td><td><code>(a, b) -&gt; { int s = a + b; return s; }</code></td></tr></tbody></table>
+<p>规则：</p>
+<ul><li>参数类型可以省略（编译器推断）；</li><li>一个参数时括号可以省略；</li><li>方法体只有一行时可以省略 <code>{}</code> 和 <code>return</code>；</li><li>多行方法体必须写 <code>{}</code> 和 <code>return</code>。</li></ul>
+<hr>
+<h2 id="2-函数式接口">2. 函数式接口</h2>
+<p><strong>只有一个抽象方法的接口</strong>叫函数式接口，Lambda 就是它的实现。</p>
+<pre class="language-java"><code>@FunctionalInterface
+interface Calculator {
+    int calc(int a, int b);
+}</code></pre>
+<p><code>@FunctionalInterface</code> 是可选的，作用是让编译器检查「是不是只有一个抽象方法」。</p>
+<p>使用：</p>
+<pre class="language-java"><code>Calculator add = (a, b) -&gt; a + b;
+Calculator mul = (a, b) -&gt; a * b;
+
+System.out.println(add.calc(3, 5));   // 8
+System.out.println(mul.calc(3, 5));   // 15</code></pre>
+<p>为什么要求「只有一个抽象方法」：Lambda 没有名字，编译器只能靠「接口里唯一的那个抽象方法」来确定参数和返回值。</p>
+<p>注意：<code>default</code> 方法、<code>static</code> 方法不算抽象方法，不影响函数式接口。</p>
+<pre class="language-java"><code>@FunctionalInterface
+interface Greeter {
+    void greet(String name);          // 唯一抽象方法
+
+    default void greetTwice(String n) {   // default 不算
+        greet(n);
+        greet(n);
+    }
+
+    static Greeter upper() {
+        return name -&gt; greet(name.toUpperCase());
+    }
+}</code></pre>
+<hr>
+<h2 id="3-常用内置函数式接口">3. 常用内置函数式接口</h2>
+<p>JDK 在 <code>java.util.function</code> 里准备了一批，直接拿来用，不用自己定义。</p>
+<table><thead><tr><th>接口</th><th>参数</th><th>返回</th><th>用途</th></tr></thead><tbody><tr><td><code>Function&lt;T, R&gt;</code></td><td>T</td><td>R</td><td>转换</td></tr><tr><td><code>BiFunction&lt;T, U, R&gt;</code></td><td>T, U</td><td>R</td><td>两个参数转换</td></tr><tr><td><code>Consumer&lt;T&gt;</code></td><td>T</td><td>void</td><td>消费（打印、保存）</td></tr><tr><td><code>BiConsumer&lt;T, U&gt;</code></td><td>T, U</td><td>void</td><td>两个参数消费</td></tr><tr><td><code>Supplier&lt;T&gt;</code></td><td>无</td><td>T</td><td>提供（工厂、懒加载）</td></tr><tr><td><code>Predicate&lt;T&gt;</code></td><td>T</td><td>boolean</td><td>判断</td></tr><tr><td><code>BiPredicate&lt;T, U&gt;</code></td><td>T, U</td><td>boolean</td><td>两参数判断</td></tr><tr><td><code>UnaryOperator&lt;T&gt;</code></td><td>T</td><td>T</td><td>同类型转换</td></tr><tr><td><code>BinaryOperator&lt;T&gt;</code></td><td>T, T</td><td>T</td><td>同类型合并</td></tr><tr><td><code>Runnable</code></td><td>无</td><td>void</td><td>无参无返回</td></tr><tr><td><code>Comparator&lt;T&gt;</code></td><td>T, T</td><td>int</td><td>比较</td></tr></tbody></table>
+<p>用起来：</p>
+<pre class="language-java"><code>Function&lt;String, Integer&gt; len = s -&gt; s.length();
+len.apply("hello");                    // 5
+
+Consumer&lt;String&gt; printer = s -&gt; System.out.println(s);
+printer.accept("hello");
+
+Supplier&lt;LocalDate&gt; today = () -&gt; LocalDate.now();
+today.get();
+
+Predicate&lt;Integer&gt; isAdult = age -&gt; age &gt;= 18;
+isAdult.test(20);                      // true
+
+UnaryOperator&lt;String&gt; upper = s -&gt; s.toUpperCase();
+upper.apply("abc");                    // "ABC"
+
+BinaryOperator&lt;Integer&gt; sum = (a, b) -&gt; a + b;
+sum.apply(1, 2);                       // 3</code></pre>
+<p>自定义函数式接口（需要传两个以上参数或特殊语义时）：</p>
+<pre class="language-java"><code>@FunctionalInterface
+interface TriFunction&lt;A, B, C, R&gt; {
+    R apply(A a, B b, C c);
+}
+
+TriFunction&lt;Integer, Integer, Integer, Integer&gt; add3 = (a, b, c) -&gt; a + b + c;
+add3.apply(1, 2, 3);                   // 6</code></pre>
+<hr>
+<h2 id="4-方法引用">4. 方法引用</h2>
+<p>如果 Lambda 只是「调用一个已有方法」，可以写成方法引用：<code>::</code>。</p>
+<pre class="language-java"><code>// Lambda
+list.forEach(s -&gt; System.out.println(s));
+
+// 方法引用
+list.forEach(System.out::println);</code></pre>
+<p>四种形式：</p>
+<table><thead><tr><th>形式</th><th>例子</th><th>等价 Lambda</th></tr></thead><tbody><tr><td>静态方法</td><td><code>Integer::parseInt</code></td><td><code>s -&gt; Integer.parseInt(s)</code></td></tr><tr><td>实例方法（特定对象）</td><td><code>System.out::println</code></td><td><code>s -&gt; System.out.println(s)</code></td></tr><tr><td>实例方法（任意对象）</td><td><code>String::toUpperCase</code></td><td><code>s -&gt; s.toUpperCase()</code></td></tr><tr><td>构造方法</td><td><code>ArrayList::new</code></td><td><code>() -&gt; new ArrayList&lt;&gt;()</code></td></tr></tbody></table>
+<p>对比示例：</p>
+<pre class="language-java"><code>// 静态
+Function&lt;String, Integer&gt; f1 = Integer::parseInt;
+
+// 特定对象
+Consumer&lt;String&gt; f2 = System.out::println;
+
+// 任意对象的实例方法（第一个参数是调用者）
+Function&lt;String, String&gt; f3 = String::toUpperCase;
+
+// 构造方法
+Supplier&lt;ArrayList&lt;String&gt;&gt; f4 = ArrayList::new;
+Function&lt;String, Integer&gt; f5 = Integer::valueOf;</code></pre>
+<p>有参数的方法也可以：</p>
+<pre class="language-java"><code>BiFunction&lt;String, String, Boolean&gt; startsWith = String::startsWith;
+startsWith.apply("hello", "he");       // true</code></pre>
+<hr>
+<h2 id="5-变量捕获">5. 变量捕获</h2>
+<p>Lambda 可以使用外部的局部变量，但这个变量必须是 <strong>effectively final</strong>（初始化后没再改过）。</p>
+<pre class="language-java"><code>int base = 10;                     // 没再修改，OK
+Function&lt;Integer, Integer&gt; add = x -&gt; x + base;</code></pre>
+<pre class="language-java"><code>int base = 10;
+base = 20;                         // 编译报错：不是 effectively final
+Function&lt;Integer, Integer&gt; add = x -&gt; x + base;</code></pre>
+<p>为什么：Lambda 可能在不同线程执行，如果外部变量能被改，就有线程安全问题。</p>
+<p>需要「修改外部变量」时的三种做法：</p>
+<pre class="language-java"><code>// ① 用数组（技巧）
+int[] counter = {0};
+list.forEach(x -&gt; counter[0]++);
+
+// ② 用 AtomicInteger
+AtomicInteger count = new AtomicInteger();
+list.forEach(x -&gt; count.incrementAndGet());
+
+// ③ 用 forEach 之外的聚合（推荐）
+long count2 = list.stream().count();</code></pre>
+<p>成员变量不受限制：</p>
+<pre class="language-java"><code>public class Demo {
+    private int total = 0;
+
+    void addAll(List&lt;Integer&gt; list) {
+        list.forEach(x -&gt; total += x);   // 成员变量可以改
+    }
+}</code></pre>
+<hr>
+<h2 id="6-lambda-与匿名类的区别">6. Lambda 与匿名类的区别</h2>
+<table><thead><tr><th></th><th>匿名类</th><th>Lambda</th></tr></thead><tbody><tr><td>写法</td><td>啰嗦</td><td>简洁</td></tr><tr><td>适用</td><td>任意接口/抽象类</td><td>只能用于函数式接口</td></tr><tr><td><code>this</code></td><td>指匿名类自己</td><td>指外层对象</td></tr><tr><td>编译产物</td><td>单独的 class 文件</td><td>用 <code>invokedynamic</code>，运行时生成</td></tr><tr><td>闭包变量</td><td>同样要 effectively final</td><td>同</td></tr></tbody></table>
+<p><code>this</code> 的差异最容易踩：</p>
+<pre class="language-java"><code>public class Demo {
+    private String name = "外层";
+
+    void test() {
+        Runnable r1 = new Runnable() {
+            private String name = "匿名类";
+            @Override
+            public void run() {
+                System.out.println(this.name);   // "匿名类"
+            }
+        };
+
+        Runnable r2 = () -&gt; System.out.println(this.name);   // "外层"
+    }
+}</code></pre>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>Lambda</td><td><code>(参数) -&gt; 表达式</code>，实现函数式接口</td></tr><tr><td>函数式接口</td><td>只有一个抽象方法，<code>@FunctionalInterface</code></td></tr><tr><td>内置接口</td><td><code>Function</code>、<code>Consumer</code>、<code>Supplier</code>、<code>Predicate</code></td></tr><tr><td>方法引用</td><td><code>::</code>，Lambda 的简写</td></tr><tr><td>变量捕获</td><td>外部局部变量必须 effectively final</td></tr><tr><td>区别</td><td>Lambda 的 <code>this</code> 指外层</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 Lambda 实现一个 <code>Comparator</code>，按字符串长度排序；</li><li>把一段匿名内部类改写成 Lambda + 方法引用；</li><li>自定义一个 <code>TriFunction</code> 函数式接口并使用；</li><li>在 Lambda 里修改外部计数器，分别用数组和 <code>AtomicInteger</code> 实现。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

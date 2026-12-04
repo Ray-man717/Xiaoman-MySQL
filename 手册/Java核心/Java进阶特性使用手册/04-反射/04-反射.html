@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 进阶特性使用手册（卷四：反射）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-进阶特性使用手册卷四反射">Java 进阶特性使用手册（卷四：反射）</h1>
+<blockquote><p>反射让程序在<strong>运行时</strong>检查类、创建对象、调用方法、读写字段——框架、注解处理器、动态代理、序列化库都靠它。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-反射是什么">反射是什么</a></li><li><a href="#2-获取-class-对象">获取 Class 对象</a></li><li><a href="#3-创建对象">创建对象</a></li><li><a href="#4-调用方法">调用方法</a></li><li><a href="#5-读写字段">读写字段</a></li><li><a href="#6-数组与泛型">数组与泛型</a></li><li><a href="#7-动态代理">动态代理</a></li><li><a href="#8-代价限制与安全">代价、限制与安全</a></li><li><a href="#9-常见坑">常见坑</a></li><li><a href="#10-实战注解--反射">实战：注解 + 反射</a></li><li><a href="#11-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-反射是什么">1. 反射是什么</h2>
+<p>正常写代码：</p>
+<pre class="language-java"><code>User user = new User();
+user.setName("小明");</code></pre>
+<p>反射写代码：</p>
+<pre class="language-java"><code>Class&lt;?&gt; clazz = Class.forName("demo.User");
+Object user = clazz.getDeclaredConstructor().newInstance();
+Method setName = clazz.getMethod("setName", String.class);
+setName.invoke(user, "小明");</code></pre>
+<p>区别：<strong>正常代码在编译时就知道类型，反射在运行时才确定。</strong></p>
+<p>用途：</p>
+<table><thead><tr><th>场景</th><th>例子</th></tr></thead><tbody><tr><td>框架</td><td>Spring 扫描 <code>@Service</code> 并创建实例</td></tr><tr><td>注解</td><td>读取注解并执行对应逻辑</td></tr><tr><td>序列化</td><td>Jackson 把 JSON 字段填进对象</td></tr><tr><td>测试</td><td>JUnit 调用 <code>@Test</code> 方法</td></tr><tr><td>动态代理</td><td>MyBatis Mapper 接口生成实现</td></tr></tbody></table>
+<hr>
+<h2 id="2-获取-class-对象">2. 获取 Class 对象</h2>
+<p>三种方式：</p>
+<pre class="language-java"><code>// ① 类名.class（编译期就知道）
+Class&lt;?&gt; c1 = User.class;
+
+// ② 对象.getClass()
+User u = new User();
+Class&lt;?&gt; c2 = u.getClass();
+
+// ③ Class.forName("全类名")（最常用，可配置）
+Class&lt;?&gt; c3 = Class.forName("demo.User");</code></pre>
+<p>常用查询：</p>
+<pre class="language-java"><code>c1.getName();            // "demo.User"
+c1.getSimpleName();      // "User"
+c1.getPackageName();     // "demo"
+c1.getSuperclass();      // java.lang.Object
+c1.getInterfaces();      // 实现的接口
+c1.getDeclaredFields();  // 所有字段
+c1.getDeclaredMethods(); // 所有方法
+c1.getDeclaredConstructors();  // 所有构造方法
+c1.isInterface();
+c1.isEnum();</code></pre>
+<p><code>getXXX</code> 和 <code>getDeclaredXXX</code> 的区别：</p>
+<table><thead><tr><th>方法</th><th>范围</th></tr></thead><tbody><tr><td><code>getMethods()</code></td><td>本类 + 父类 + 接口的 <strong>public</strong> 方法</td></tr><tr><td><code>getDeclaredMethods()</code></td><td>本类所有方法（含 private，不含继承）</td></tr><tr><td><code>getFields()</code></td><td>public 字段（含继承）</td></tr><tr><td><code>getDeclaredFields()</code></td><td>本类所有字段（含 private）</td></tr></tbody></table>
+<hr>
+<h2 id="3-创建对象">3. 创建对象</h2>
+<h3 id="31-无参构造">3.1 无参构造</h3>
+<pre class="language-java"><code>Class&lt;?&gt; clazz = Class.forName("demo.User");
+Object user = clazz.getDeclaredConstructor().newInstance();</code></pre>
+<p><code>clazz.newInstance()</code> 是旧方法，已废弃，用 <code>getDeclaredConstructor().newInstance()</code>。</p>
+<h3 id="32-有参构造">3.2 有参构造</h3>
+<pre class="language-java"><code>Constructor&lt;?&gt; ctor = clazz.getDeclaredConstructor(String.class, int.class);
+Object user = ctor.newInstance("小明", 13);</code></pre>
+<h3 id="33-私有构造">3.3 私有构造</h3>
+<pre class="language-java"><code>Constructor&lt;?&gt; ctor = clazz.getDeclaredConstructor(String.class);
+ctor.setAccessible(true);          // 允许访问 private
+Object user = ctor.newInstance("匿名");</code></pre>
+<p><code>setAccessible(true)</code> 绕过访问控制，框架常用，但要清楚自己在做什么。</p>
+<hr>
+<h2 id="4-调用方法">4. 调用方法</h2>
+<pre class="language-java"><code>Class&lt;?&gt; clazz = User.class;
+Object user = clazz.getDeclaredConstructor().newInstance();
+
+// 有参方法
+Method setName = clazz.getMethod("setName", String.class);
+setName.invoke(user, "小明");
+
+// 无参方法
+Method getName = clazz.getMethod("getName");
+Object name = getName.invoke(user);      // "小明"
+
+// 私有方法
+Method secret = clazz.getDeclaredMethod("secret");
+secret.setAccessible(true);
+Object result = secret.invoke(user);</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>参数类型要精确</td><td><code>int.class</code> 和 <code>Integer.class</code> 是两个方法签名</td></tr><tr><td><code>invoke</code> 第一个参数是对象</td><td>静态方法传 <code>null</code></td></tr><tr><td>返回值是 <code>Object</code></td><td>需要强转</td></tr><tr><td>私有方法</td><td>先 <code>setAccessible(true)</code></td></tr></tbody></table>
+<h3 id="41-调用静态方法">4.1 调用静态方法</h3>
+<pre class="language-java"><code>Method parse = Integer.class.getMethod("parseInt", String.class);
+Object value = parse.invoke(null, "123");    // 123</code></pre>
+<h3 id="42-方法名重载">4.2 方法名重载</h3>
+<pre class="language-java"><code>clazz.getMethod("set", String.class);    // set(String)
+clazz.getMethod("set", int.class);       // set(int)</code></pre>
+<p>找不到会抛 <code>NoSuchMethodException</code>。</p>
+<hr>
+<h2 id="5-读写字段">5. 读写字段</h2>
+<pre class="language-java"><code>Class&lt;?&gt; clazz = User.class;
+Object user = clazz.getDeclaredConstructor().newInstance();
+
+// public 字段
+Field nameField = clazz.getField("name");
+nameField.set(user, "小明");
+Object name = nameField.get(user);
+
+// private 字段
+Field ageField = clazz.getDeclaredField("age");
+ageField.setAccessible(true);
+ageField.setInt(user, 13);
+int age = ageField.getInt(user);</code></pre>
+<p><code>get</code> / <code>set</code> 会自动装箱，<code>getInt</code> / <code>setInt</code> 等是原始类型版本。</p>
+<h3 id="51-遍历所有字段">5.1 遍历所有字段</h3>
+<pre class="language-java"><code>for (Field field : clazz.getDeclaredFields()) {
+    field.setAccessible(true);
+    System.out.println(field.getName() + " = " + field.get(user));
+}</code></pre>
+<p>这就是「把对象打印成键值对」的原理。</p>
+<h3 id="52-修改-final-字段">5.2 修改 final 字段</h3>
+<pre class="language-java"><code>Field f = clazz.getDeclaredField("CONSTANT");
+f.setAccessible(true);
+// JDK 17 下修改 static final 可能失败，不要依赖这种技巧</code></pre>
+<hr>
+<h2 id="6-数组与泛型">6. 数组与泛型</h2>
+<h3 id="61-反射创建数组">6.1 反射创建数组</h3>
+<pre class="language-java"><code>int[] arr = (int[]) Array.newInstance(int.class, 5);
+Array.set(arr, 0, 100);
+int v = Array.getInt(arr, 0);
+int len = Array.getLength(arr);</code></pre>
+<h3 id="62-读取泛型信息">6.2 读取泛型信息</h3>
+<pre class="language-java"><code>public class Repo {
+    private List&lt;String&gt; names;
+    private Map&lt;String, Integer&gt; counts;
+}
+
+Field f = Repo.class.getDeclaredField("names");
+Type type = f.getGenericType();
+if (type instanceof ParameterizedType p) {
+    System.out.println(p.getRawType());              // interface java.util.List
+    System.out.println(p.getActualTypeArguments()[0]); // class java.lang.String
+}</code></pre>
+<p>注意：泛型擦除后，<strong>只有字段/方法签名上的泛型</strong>能读到，局部变量和运行时对象读不到。</p>
+<hr>
+<h2 id="7-动态代理">7. 动态代理</h2>
+<p>给接口自动生成实现，方法调用统一走 <code>InvocationHandler</code>。</p>
+<pre class="language-java"><code>import java.lang.reflect.*;
+
+interface UserService {
+    String find(int id);
+    void save(String name);
+}
+
+public class ProxyDemo {
+    public static void main(String[] args) {
+        UserService real = new UserServiceImpl();
+
+        UserService proxy = (UserService) Proxy.newProxyInstance(
+                UserService.class.getClassLoader(),
+                new Class[]{UserService.class},
+                (p, method, methodArgs) -&gt; {
+                    System.out.println("调用前：" + method.getName());
+                    Object result = method.invoke(real, methodArgs);
+                    System.out.println("调用后：" + method.getName());
+                    return result;
+                });
+
+        proxy.find(1);
+    }
+}</code></pre>
+<p>这就是「AOP」「日志」「事务」的底层机制之一。</p>
+<table><thead><tr><th>参数</th><th>说明</th></tr></thead><tbody><tr><td><code>ClassLoader</code></td><td>用接口的类加载器</td></tr><tr><td><code>Class[]</code></td><td>要实现的接口数组</td></tr><tr><td><code>InvocationHandler</code></td><td>方法被调用时执行的逻辑</td></tr></tbody></table>
+<hr>
+<h2 id="8-代价限制与安全">8. 代价、限制与安全</h2>
+<h3 id="81-性能">8.1 性能</h3>
+<p>反射比直接调用慢，原因是：方法查找、参数检查、访问控制检查。</p>
+<pre class="language-java"><code>// 慢：每次都查方法
+for (int i = 0; i &lt; 10000; i++) {
+    clazz.getMethod("setName", String.class).invoke(obj, "x");
+}
+
+// 快：缓存 Method 对象
+Method m = clazz.getMethod("setName", String.class);
+for (int i = 0; i &lt; 10000; i++) {
+    m.invoke(obj, "x");
+}</code></pre>
+<table><thead><tr><th>优化</th><th>说明</th></tr></thead><tbody><tr><td>缓存 <code>Class</code>、<code>Method</code>、<code>Field</code></td><td>只查一次</td></tr><tr><td><code>setAccessible(true)</code> 后调用更快</td><td>跳过访问检查</td></tr><tr><td>高频场景用 <code>MethodHandle</code></td><td>JDK 7+，更快</td></tr><tr><td>能不用反射就不用</td><td>静态代码最稳</td></tr></tbody></table>
+<h3 id="82-安全与限制">8.2 安全与限制</h3>
+<table><thead><tr><th>风险</th><th>说明</th></tr></thead><tbody><tr><td>破坏封装</td><td><code>setAccessible(true)</code> 能读私有字段</td></tr><tr><td>绕过安全</td><td>能调用私有方法</td></tr><tr><td>模块限制</td><td>JDK 9+ 访问其他模块内部包需要 <code>--add-opens</code></td></tr><tr><td>反射注入</td><td>不可信输入拼类名可能加载恶意类</td></tr></tbody></table>
+<p>JDK 17 下的常见限制：</p>
+<pre class="language-bash"><code># 访问 JDK 内部 API 时可能报 InaccessibleObjectException
+java --add-opens java.base/java.lang=ALL-UNNAMED app.Main</code></pre>
+<hr>
+<h2 id="9-常见坑">9. 常见坑</h2>
+<table><thead><tr><th>坑</th><th>异常</th><th>解决</th></tr></thead><tbody><tr><td>类名写错</td><td><code>ClassNotFoundException</code></td><td>检查包名、classpath</td></tr><tr><td>方法签名不对</td><td><code>NoSuchMethodException</code></td><td>参数类型要精确</td></tr><tr><td>私有成员没开权限</td><td><code>IllegalAccessException</code></td><td><code>setAccessible(true)</code></td></tr><tr><td>目标方法内部抛异常</td><td><code>InvocationTargetException</code></td><td>取 <code>getCause()</code></td></tr><tr><td>抽象类/接口直接 new</td><td><code>InstantiationException</code></td><td>找实现类</td></tr><tr><td>构造参数不匹配</td><td><code>IllegalArgumentException</code></td><td>对齐参数</td></tr><tr><td>读不到泛型</td><td>得到 <code>Class</code> 而不是 <code>ParameterizedType</code></td><td>用 <code>getGenericType</code></td></tr><tr><td>反射访问 JDK 内部类</td><td><code>InaccessibleObjectException</code></td><td><code>--add-opens</code></td></tr><tr><td>强转类型错</td><td><code>ClassCastException</code></td><td>确认类型</td></tr></tbody></table>
+<p><code>InvocationTargetException</code> 要这样看真实原因：</p>
+<pre class="language-java"><code>try {
+    method.invoke(obj);
+} catch (InvocationTargetException e) {
+    Throwable cause = e.getCause();
+    cause.printStackTrace();
+}</code></pre>
+<hr>
+<h2 id="10-实战注解--反射">10. 实战：注解 + 反射</h2>
+<p>一个「自动注入默认值」的小工具：</p>
+<pre class="language-java"><code>import java.lang.annotation.*;
+import java.lang.reflect.Field;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.FIELD)
+@interface DefaultValue {
+    String value();
+}
+
+class Config {
+    @DefaultValue("8080")
+    private int port;
+
+    @DefaultValue("127.0.0.1")
+    private String ip;
+
+    public int getPort() { return port; }
+    public String getIp() { return ip; }
+}
+
+class Injector {
+    static void fill(Object obj) throws Exception {
+        for (Field field : obj.getClass().getDeclaredFields()) {
+            DefaultValue def = field.getAnnotation(DefaultValue.class);
+            if (def == null) {
+                continue;
+            }
+            field.setAccessible(true);
+            if (field.getType() == int.class) {
+                field.setInt(obj, Integer.parseInt(def.value()));
+            } else if (field.getType() == String.class) {
+                field.set(obj, def.value());
+            }
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Config c = new Config();
+        fill(c);
+        System.out.println(c.getIp() + ":" + c.getPort());   // 127.0.0.1:8080
+    }
+}</code></pre>
+<p>短短几十行，就是「配置注解自动注入」的核心思想。</p>
+<hr>
+<h2 id="11-本卷小结与练习">11. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>Class</td><td><code>Class.forName</code> / <code>.class</code> / <code>getClass()</code></td></tr><tr><td>创建</td><td><code>getDeclaredConstructor().newInstance()</code></td></tr><tr><td>方法</td><td><code>getMethod</code> + <code>invoke</code>，私有先 <code>setAccessible</code></td></tr><tr><td>字段</td><td><code>getField</code>/<code>getDeclaredField</code> + <code>get</code>/<code>set</code></td></tr><tr><td>代理</td><td><code>Proxy.newProxyInstance</code> + <code>InvocationHandler</code></td></tr><tr><td>性能</td><td>缓存 <code>Method</code>，能不用就不用</td></tr><tr><td>安全</td><td><code>setAccessible</code> 破坏封装，慎用</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用反射创建 <code>User</code> 对象并调用 setter/getter；</li><li>写一个方法，把任意对象的字段打印成 <code>key=value</code>；</li><li>用 <code>@DefaultValue</code> + 反射实现配置注入；</li><li>用动态代理给一个接口的所有方法加「耗时打印」。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

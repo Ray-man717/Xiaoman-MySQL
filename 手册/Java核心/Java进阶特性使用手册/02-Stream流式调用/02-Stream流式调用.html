@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 进阶特性使用手册（卷二：Stream 流式调用）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-进阶特性使用手册卷二stream-流式调用">Java 进阶特性使用手册（卷二：Stream 流式调用）</h1>
+<blockquote><p>Stream 让你用「声明式」的方式处理集合：过滤、转换、排序、分组、汇总，不用写一堆 for 循环和临时变量。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-stream-是什么">Stream 是什么</a></li><li><a href="#2-创建流">创建流</a></li><li><a href="#3-中间操作">中间操作</a></li><li><a href="#4-终止操作">终止操作</a></li><li><a href="#5-collectors-收集器">Collectors 收集器</a></li><li><a href="#6-惰性求值与流不可复用">惰性求值与流不可复用</a></li><li><a href="#7-并行流">并行流</a></li><li><a href="#8-常见坑与性能">常见坑与性能</a></li><li><a href="#9-实战数据处理">实战：数据处理</a></li><li><a href="#10-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-stream-是什么">1. Stream 是什么</h2>
+<p>Stream 是「数据流水线」：从数据源出发，经过若干中间操作，最后用终止操作得到结果。</p>
+<pre class="language-java"><code>List&lt;String&gt; names = List.of("小明", "小红", "小刚");
+
+List&lt;String&gt; result = names.stream()
+        .filter(name -&gt; name.startsWith("小"))   // 中间操作
+        .map(String::toUpperCase)                // 中间操作
+        .collect(Collectors.toList());           // 终止操作</code></pre>
+<p>和集合的区别：</p>
+<table><thead><tr><th></th><th>集合</th><th>Stream</th></tr></thead><tbody><tr><td>关注点</td><td>存数据</td><td>处理数据</td></tr><tr><td>执行</td><td>立刻</td><td>惰性（有终止操作才执行）</td></tr><tr><td>能否重复用</td><td>可以</td><td>不能，用完就废</td></tr><tr><td>是否修改原数据</td><td>看操作</td><td>不改原集合</td></tr></tbody></table>
+<p>一句话：<strong>集合负责「有」，Stream 负责「算」。</strong></p>
+<hr>
+<h2 id="2-创建流">2. 创建流</h2>
+<pre class="language-java"><code>// ① 集合
+List&lt;String&gt; list = List.of("a", "b");
+Stream&lt;String&gt; s1 = list.stream();
+
+// ② 数组
+int[] arr = {1, 2, 3};
+IntStream s2 = Arrays.stream(arr);
+
+// ③ 直接给值
+Stream&lt;String&gt; s3 = Stream.of("a", "b", "c");
+
+// ④ 生成
+Stream&lt;Integer&gt; s4 = Stream.iterate(0, n -&gt; n + 2).limit(5);   // 0 2 4 6 8
+Stream&lt;Double&gt; s5 = Stream.generate(Math::random).limit(3);
+
+// ⑤ 范围
+IntStream.range(1, 5);          // 1 2 3 4（不含 5）
+IntStream.rangeClosed(1, 5);    // 1 2 3 4 5
+
+// ⑥ 空流
+Stream&lt;String&gt; empty = Stream.empty();</code></pre>
+<hr>
+<h2 id="3-中间操作">3. 中间操作</h2>
+<p>中间操作返回新的 Stream，可以链式调用。</p>
+<table><thead><tr><th>方法</th><th>作用</th><th>例子</th></tr></thead><tbody><tr><td><code>filter</code></td><td>过滤</td><td><code>filter(x -&gt; x &gt; 0)</code></td></tr><tr><td><code>map</code></td><td>一对一转换</td><td><code>map(String::toUpperCase)</code></td></tr><tr><td><code>flatMap</code></td><td>一对多展开</td><td><code>flatMap(list -&gt; list.stream())</code></td></tr><tr><td><code>distinct</code></td><td>去重</td><td><code>distinct()</code></td></tr><tr><td><code>sorted</code></td><td>排序</td><td><code>sorted()</code> / <code>sorted(Comparator)</code></td></tr><tr><td><code>limit</code></td><td>取前 n 个</td><td><code>limit(5)</code></td></tr><tr><td><code>skip</code></td><td>跳过前 n 个</td><td><code>skip(2)</code></td></tr><tr><td><code>peek</code></td><td>偷看（调试用）</td><td><code>peek(System.out::println)</code></td></tr></tbody></table>
+<h3 id="31-filter">3.1 filter</h3>
+<pre class="language-java"><code>List&lt;Integer&gt; nums = List.of(1, 2, 3, 4, 5);
+List&lt;Integer&gt; even = nums.stream()
+        .filter(n -&gt; n % 2 == 0)
+        .collect(Collectors.toList());   // [2, 4]</code></pre>
+<h3 id="32-map">3.2 map</h3>
+<pre class="language-java"><code>List&lt;String&gt; names = List.of("a", "b");
+List&lt;Integer&gt; lengths = names.stream()
+        .map(String::length)
+        .collect(Collectors.toList());   // [1, 1]</code></pre>
+<h3 id="33-flatmap">3.3 flatMap</h3>
+<p>「一对多」：把每个元素展开成一个流，再合并。</p>
+<pre class="language-java"><code>List&lt;List&lt;Integer&gt;&gt; nested = List.of(List.of(1, 2), List.of(3, 4));
+List&lt;Integer&gt; flat = nested.stream()
+        .flatMap(List::stream)
+        .collect(Collectors.toList());   // [1, 2, 3, 4]
+
+// 字符串拆成单词
+List&lt;String&gt; words = List.of("hello world", "java stream").stream()
+        .flatMap(line -&gt; Arrays.stream(line.split(" ")))
+        .collect(Collectors.toList());   // [hello, world, java, stream]</code></pre>
+<p><code>map</code> 是「一个变成一个」，<code>flatMap</code> 是「一个变成多个再摊平」。</p>
+<h3 id="34-sorted">3.4 sorted</h3>
+<pre class="language-java"><code>List&lt;Integer&gt; nums = List.of(3, 1, 2);
+
+nums.stream().sorted().collect(Collectors.toList());                       // [1,2,3]
+nums.stream().sorted(Comparator.reverseOrder()).collect(Collectors.toList()); // [3,2,1]
+
+// 按对象字段排序
+users.stream()
+     .sorted(Comparator.comparing(User::getAge))
+     .collect(Collectors.toList());</code></pre>
+<h3 id="35-limit--skip">3.5 limit / skip</h3>
+<pre class="language-java"><code>nums.stream().limit(2);      // 前 2 个
+nums.stream().skip(1);       // 跳过第 1 个
+nums.stream().skip(2).limit(2);   // 分页</code></pre>
+<h3 id="36-peek调试">3.6 peek（调试）</h3>
+<pre class="language-java"><code>list.stream()
+    .peek(x -&gt; System.out.println("原始：" + x))
+    .filter(x -&gt; x &gt; 0)
+    .peek(x -&gt; System.out.println("过滤后：" + x))
+    .collect(Collectors.toList());</code></pre>
+<p><code>peek</code> 主要用于调试，别拿它做业务逻辑（可能被优化掉）。</p>
+<hr>
+<h2 id="4-终止操作">4. 终止操作</h2>
+<p>终止操作触发执行，返回结果（不再是 Stream）。</p>
+<table><thead><tr><th>方法</th><th>返回</th><th>作用</th></tr></thead><tbody><tr><td><code>forEach</code></td><td>void</td><td>遍历</td></tr><tr><td><code>collect</code></td><td>集合/其他</td><td>收集</td></tr><tr><td><code>count</code></td><td>long</td><td>计数</td></tr><tr><td><code>reduce</code></td><td>值</td><td>归约</td></tr><tr><td><code>min</code> / <code>max</code></td><td>Optional</td><td>最小/最大</td></tr><tr><td><code>anyMatch</code></td><td>boolean</td><td>是否有匹配</td></tr><tr><td><code>allMatch</code></td><td>boolean</td><td>是否全部匹配</td></tr><tr><td><code>noneMatch</code></td><td>boolean</td><td>是否没有匹配</td></tr><tr><td><code>findFirst</code></td><td>Optional</td><td>第一个</td></tr><tr><td><code>findAny</code></td><td>Optional</td><td>任意一个（并行时）</td></tr><tr><td><code>toArray</code></td><td>数组</td><td>转数组</td></tr></tbody></table>
+<pre class="language-java"><code>List&lt;Integer&gt; nums = List.of(1, 2, 3, 4, 5);
+
+nums.stream().count();                        // 5
+nums.stream().anyMatch(n -&gt; n &gt; 4);           // true
+nums.stream().allMatch(n -&gt; n &gt; 0);           // true
+nums.stream().noneMatch(n -&gt; n &gt; 10);         // true
+nums.stream().findFirst();                    // Optional[1]
+nums.stream().max(Integer::compare);          // Optional[5]
+
+// reduce：求和
+int sum = nums.stream().reduce(0, Integer::sum);          // 15
+int sum2 = nums.stream().reduce(0, (a, b) -&gt; a + b);
+
+// 字符串拼接（reduce 版）
+String joined = nums.stream()
+        .map(String::valueOf)
+        .reduce("", (a, b) -&gt; a.isEmpty() ? b : a + "," + b);</code></pre>
+<p><code>Optional</code> 处理「可能为空」：</p>
+<pre class="language-java"><code>Optional&lt;Integer&gt; max = nums.stream().max(Integer::compare);
+max.ifPresent(v -&gt; System.out.println("最大值：" + v));
+int value = max.orElse(0);</code></pre>
+<hr>
+<h2 id="5-collectors-收集器">5. Collectors 收集器</h2>
+<p><code>collect</code> 最常用的伙伴，<code>java.util.stream.Collectors</code> 提供了一批现成的。</p>
+<h3 id="51-收集成集合">5.1 收集成集合</h3>
+<pre class="language-java"><code>List&lt;String&gt; list = stream.collect(Collectors.toList());
+Set&lt;String&gt; set = stream.collect(Collectors.toSet());
+
+// 指定实现类
+List&lt;String&gt; arrayList = stream.collect(Collectors.toCollection(ArrayList::new));
+
+// 不可变列表（JDK 10+）
+List&lt;String&gt; immutable = stream.collect(Collectors.toUnmodifiableList());
+
+// JDK 16+ 可以直接
+List&lt;String&gt; direct = stream.toList();</code></pre>
+<h3 id="52-收集成-map">5.2 收集成 Map</h3>
+<pre class="language-java"><code>Map&lt;Integer, String&gt; idToName = users.stream()
+        .collect(Collectors.toMap(
+                User::getId,       // key
+                User::getName,     // value
+                (a, b) -&gt; a        // 键冲突时保留哪个
+        ));</code></pre>
+<p>不写冲突处理函数时，遇到重复 key 会抛 <code>IllegalStateException</code>。</p>
+<h3 id="53-分组">5.3 分组</h3>
+<pre class="language-java"><code>// 按城市分组
+Map&lt;String, List&lt;User&gt;&gt; byCity = users.stream()
+        .collect(Collectors.groupingBy(User::getCity));
+
+// 分组后计数
+Map&lt;String, Long&gt; countByCity = users.stream()
+        .collect(Collectors.groupingBy(User::getCity, Collectors.counting()));
+
+// 分组后求平均
+Map&lt;String, Double&gt; avgAge = users.stream()
+        .collect(Collectors.groupingBy(
+                User::getCity,
+                Collectors.averagingDouble(User::getAge)));
+
+// 分组后收集指定字段
+Map&lt;String, List&lt;String&gt;&gt; namesByCity = users.stream()
+        .collect(Collectors.groupingBy(
+                User::getCity,
+                Collectors.mapping(User::getName, Collectors.toList())));</code></pre>
+<h3 id="54-分区分成两组">5.4 分区（分成两组）</h3>
+<pre class="language-java"><code>Map&lt;Boolean, List&lt;User&gt;&gt; adult = users.stream()
+        .collect(Collectors.partitioningBy(u -&gt; u.getAge() &gt;= 18));
+// adult.get(true) 是成年的，get(false) 是未成年的</code></pre>
+<h3 id="55-拼接">5.5 拼接</h3>
+<pre class="language-java"><code>String joined = names.stream().collect(Collectors.joining(", "));
+String withPrefix = names.stream().collect(Collectors.joining(", ", "[", "]"));
+// [a, b, c]</code></pre>
+<h3 id="56-数学汇总">5.6 数学汇总</h3>
+<pre class="language-java"><code>IntSummaryStatistics stat = nums.stream()
+        .collect(Collectors.summarizingInt(Integer::intValue));
+
+stat.getCount();     // 个数
+stat.getSum();       // 总和
+stat.getMax();       // 最大
+stat.getMin();       // 最小
+stat.getAverage();   // 平均</code></pre>
+<h3 id="57-常用收集器一览">5.7 常用收集器一览</h3>
+<table><thead><tr><th>收集器</th><th>结果</th></tr></thead><tbody><tr><td><code>toList()</code></td><td><code>List</code></td></tr><tr><td><code>toSet()</code></td><td><code>Set</code></td></tr><tr><td><code>toMap(k, v)</code></td><td><code>Map</code></td></tr><tr><td><code>groupingBy(f)</code></td><td><code>Map&lt;K, List&lt;T&gt;&gt;</code></td></tr><tr><td><code>partitioningBy(p)</code></td><td><code>Map&lt;Boolean, List&lt;T&gt;&gt;</code></td></tr><tr><td><code>joining(", ")</code></td><td><code>String</code></td></tr><tr><td><code>counting()</code></td><td><code>Long</code></td></tr><tr><td><code>summingInt</code> / <code>summingDouble</code></td><td>数值</td></tr><tr><td><code>averagingInt</code> / <code>averagingDouble</code></td><td>平均</td></tr><tr><td><code>mapping(f, downstream)</code></td><td>先转换再收集</td></tr></tbody></table>
+<hr>
+<h2 id="6-惰性求值与流不可复用">6. 惰性求值与流不可复用</h2>
+<h3 id="61-惰性">6.1 惰性</h3>
+<p>没有终止操作，中间操作一行都不执行：</p>
+<pre class="language-java"><code>Stream&lt;Integer&gt; s = list.stream()
+        .filter(x -&gt; {
+            System.out.println("过滤 " + x);
+            return x &gt; 0;
+        });
+// 到这里没有任何输出
+
+s.collect(Collectors.toList());   // 这时才执行</code></pre>
+<h3 id="62-流只能用一次">6.2 流只能用一次</h3>
+<pre class="language-java"><code>Stream&lt;String&gt; s = list.stream();
+s.forEach(System.out::println);
+s.count();          // IllegalStateException: stream has already been operated upon or closed</code></pre>
+<p>要再用，就重新 <code>list.stream()</code>。</p>
+<hr>
+<h2 id="7-并行流">7. 并行流</h2>
+<p><code>parallelStream()</code> 把任务拆到多个线程执行。</p>
+<pre class="language-java"><code>long count = list.parallelStream()
+        .filter(x -&gt; x &gt; 0)
+        .count();</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>底层</td><td><code>ForkJoinPool.commonPool()</code></td></tr><tr><td>适用</td><td>数据量大、计算密集、无共享状态</td></tr><tr><td>不适用</td><td>数据量小、有 IO、需要顺序</td></tr><tr><td>顺序</td><td><code>forEach</code> 不保证顺序，<code>forEachOrdered</code> 保证</td></tr><tr><td>线程安全</td><td>不要在并行流里改共享变量</td></tr></tbody></table>
+<pre class="language-java"><code>// 错误：并行流里改普通集合
+List&lt;Integer&gt; result = new ArrayList&lt;&gt;();
+list.parallelStream().forEach(result::add);   // 线程不安全！
+
+// 正确：collect
+List&lt;Integer&gt; result2 = list.parallelStream()
+        .filter(x -&gt; x &gt; 0)
+        .collect(Collectors.toList());</code></pre>
+<p>数据量小时，并行反而更慢（线程调度开销 &gt; 收益）。</p>
+<hr>
+<h2 id="8-常见坑与性能">8. 常见坑与性能</h2>
+<table><thead><tr><th>坑</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>复用流</td><td><code>IllegalStateException</code></td><td>每次重新 <code>stream()</code></td></tr><tr><td>在流里改外部集合</td><td>并发修改异常</td><td>用 <code>collect</code></td></tr><tr><td><code>forEach</code> 里做 IO</td><td>慢</td><td>用普通 for 或分批</td></tr><tr><td>并行流改共享变量</td><td>数据错乱</td><td>用 <code>collect</code> / 线程安全容器</td></tr><tr><td><code>peek</code> 当业务逻辑</td><td>有时不执行</td><td>用 <code>map</code> 或 <code>forEach</code></td></tr><tr><td>装箱开销</td><td><code>Stream&lt;Integer&gt;</code> 比 <code>IntStream</code> 慢</td><td>用 <code>IntStream</code>/<code>LongStream</code></td></tr><tr><td>大量 <code>boxed</code></td><td>性能下降</td><td>尽量用原始类型流</td></tr><tr><td>排序大集合</td><td>内存高</td><td>考虑数据库排序</td></tr></tbody></table>
+<p>性能建议：</p>
+<pre class="language-java"><code>// 用原始类型流避免装箱
+IntStream.range(1, 1_000_000).sum();
+
+// 数据量小就别并行
+if (list.size() &gt; 10_000) {
+    list.parallelStream()...
+}</code></pre>
+<hr>
+<h2 id="9-实战数据处理">9. 实战：数据处理</h2>
+<h3 id="91-统计与分组">9.1 统计与分组</h3>
+<pre class="language-java"><code>record Record(String device, double temp, String date) {}
+
+List&lt;Record&gt; records = List.of(
+        new Record("a", 26.4, "2026-01-01"),
+        new Record("b", 27.1, "2026-01-01"),
+        new Record("a", 30.2, "2026-01-02")
+);
+
+// 每个设备的平均温度
+Map&lt;String, Double&gt; avgByDevice = records.stream()
+        .collect(Collectors.groupingBy(
+                Record::device,
+                Collectors.averagingDouble(Record::temp)));
+
+// 高温记录（&gt;30）按天分组
+Map&lt;String, List&lt;Record&gt;&gt; hotByDate = records.stream()
+        .filter(r -&gt; r.temp() &gt; 30)
+        .collect(Collectors.groupingBy(Record::date));
+
+// 最高温度那条
+Optional&lt;Record&gt; hottest = records.stream()
+        .max(Comparator.comparingDouble(Record::temp));</code></pre>
+<h3 id="92-列表转-map">9.2 列表转 Map</h3>
+<pre class="language-java"><code>Map&lt;String, Double&gt; deviceToTemp = records.stream()
+        .collect(Collectors.toMap(
+                Record::device,
+                Record::temp,
+                Math::max));      // 同设备取较大值</code></pre>
+<h3 id="93-去重与排序">9.3 去重与排序</h3>
+<pre class="language-java"><code>List&lt;String&gt; devices = records.stream()
+        .map(Record::device)
+        .distinct()
+        .sorted()
+        .collect(Collectors.toList());</code></pre>
+<h3 id="94-分页">9.4 分页</h3>
+<pre class="language-java"><code>int page = 2, size = 10;
+List&lt;Record&gt; pageData = records.stream()
+        .sorted(Comparator.comparing(Record::date))
+        .skip((long) (page - 1) * size)
+        .limit(size)
+        .collect(Collectors.toList());</code></pre>
+<h3 id="95-校验与判断">9.5 校验与判断</h3>
+<pre class="language-java"><code>boolean hasHot = records.stream().anyMatch(r -&gt; r.temp() &gt; 30);
+boolean allValid = records.stream().allMatch(r -&gt; r.temp() &gt;= -50 &amp;&amp; r.temp() &lt;= 100);
+boolean noneEmpty = records.stream().noneMatch(r -&gt; r.device().isEmpty());</code></pre>
+<hr>
+<h2 id="10-本卷小结与练习">10. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>Stream</td><td>数据流水线，不改原集合</td></tr><tr><td>创建</td><td><code>list.stream()</code>、<code>Stream.of</code>、<code>Arrays.stream</code></td></tr><tr><td>中间操作</td><td><code>filter</code>/<code>map</code>/<code>flatMap</code>/<code>sorted</code>/<code>limit</code></td></tr><tr><td>终止操作</td><td><code>collect</code>/<code>count</code>/<code>reduce</code>/<code>anyMatch</code>/<code>findFirst</code></td></tr><tr><td>收集器</td><td><code>toList</code>/<code>toMap</code>/<code>groupingBy</code>/<code>joining</code></td></tr><tr><td>惰性</td><td>没有终止操作就不执行</td></tr><tr><td>不可复用</td><td>一个流只能用一次</td></tr><tr><td>并行</td><td>数据大再考虑，别改共享变量</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 Stream 找出列表中所有偶数并求和；</li><li>把用户列表按城市分组，统计每组的平均年龄；</li><li>把字符串列表转成「长度 → 该长度的字符串列表」的 Map；</li><li>用 <code>reduce</code> 实现字符串拼接，不用 <code>Collectors.joining</code>。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

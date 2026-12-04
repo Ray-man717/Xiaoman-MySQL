@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 进阶特性使用手册（卷三：注解）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-进阶特性使用手册卷三注解">Java 进阶特性使用手册（卷三：注解）</h1>
+<blockquote><p>注解（Annotation）是「贴在代码上的标签」，本身不做事，由编译器、框架或你自己的反射代码去读取并决定行为。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-注解是什么">注解是什么</a></li><li><a href="#2-内置注解">内置注解</a></li><li><a href="#3-元注解">元注解</a></li><li><a href="#4-自定义注解">自定义注解</a></li><li><a href="#5-反射读取注解">反射读取注解</a></li><li><a href="#6-注解处理器">注解处理器</a></li><li><a href="#7-框架里怎么用注解">框架里怎么用注解</a></li><li><a href="#8-常见坑">常见坑</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-注解是什么">1. 注解是什么</h2>
+<pre class="language-java"><code>@Override
+public String toString() {
+    return "demo";
+}</code></pre>
+<p><code>@Override</code> 只是告诉编译器「这是重写」，编译器据此检查；它本身不会改变程序行为。</p>
+<p>三个关键认知：</p>
+<table><thead><tr><th>认知</th><th>说明</th></tr></thead><tbody><tr><td>注解是「元数据」</td><td>它描述代码，不执行代码</td></tr><tr><td>谁读注解</td><td>编译器、注解处理器、或运行时的反射代码</td></tr><tr><td>读不到就无效</td><td>保留策略是 <code>SOURCE</code> 的注解，运行时看不见</td></tr></tbody></table>
+<hr>
+<h2 id="2-内置注解">2. 内置注解</h2>
+<table><thead><tr><th>注解</th><th>作用</th><th>保留</th></tr></thead><tbody><tr><td><code>@Override</code></td><td>检查是否真的重写了父类方法</td><td>SOURCE</td></tr><tr><td><code>@Deprecated</code></td><td>标记过时，调用会有警告</td><td>RUNTIME</td></tr><tr><td><code>@SuppressWarnings</code></td><td>抑制编译器警告</td><td>SOURCE</td></tr><tr><td><code>@FunctionalInterface</code></td><td>检查是否只有一个抽象方法</td><td>RUNTIME</td></tr><tr><td><code>@SafeVarargs</code></td><td>抑制可变参数的泛型警告</td><td>RUNTIME</td></tr></tbody></table>
+<pre class="language-java"><code>@SuppressWarnings("unchecked")
+List&lt;String&gt; list = (List&lt;String&gt;) obj;
+
+@Deprecated
+public void oldMethod() {
+    // 建议用 newMethod()
+}</code></pre>
+<p><code>@Override</code> 的价值：方法名写错、参数写错时，编译器立刻报错，避免「以为重写了其实没有」。</p>
+<hr>
+<h2 id="3-元注解">3. 元注解</h2>
+<p>元注解是「注解的注解」，用来定义你自己注解的行为。</p>
+<h3 id="31-retention保留到什么时候">3.1 @Retention：保留到什么时候</h3>
+<table><thead><tr><th>值</th><th>可见范围</th></tr></thead><tbody><tr><td><code>SOURCE</code></td><td>只在源码，编译后丢弃（如 <code>@Override</code>）</td></tr><tr><td><code>CLASS</code></td><td>编译进 class 文件，但运行时读不到（默认）</td></tr><tr><td><code>RUNTIME</code></td><td>运行时可通过反射读取（自定义注解常用）</td></tr></tbody></table>
+<p><strong>只有 <code>RUNTIME</code> 才能被反射读到。</strong></p>
+<h3 id="32-target能贴在哪">3.2 @Target：能贴在哪</h3>
+<table><thead><tr><th>值</th><th>可以贴</th></tr></thead><tbody><tr><td><code>TYPE</code></td><td>类、接口、枚举</td></tr><tr><td><code>FIELD</code></td><td>字段</td></tr><tr><td><code>METHOD</code></td><td>方法</td></tr><tr><td><code>PARAMETER</code></td><td>参数</td></tr><tr><td><code>CONSTRUCTOR</code></td><td>构造方法</td></tr><tr><td><code>LOCAL_VARIABLE</code></td><td>局部变量</td></tr><tr><td><code>ANNOTATION_TYPE</code></td><td>注解</td></tr><tr><td><code>PACKAGE</code></td><td>包</td></tr></tbody></table>
+<p>可以写多个：</p>
+<pre class="language-java"><code>@Target({ElementType.TYPE, ElementType.METHOD})</code></pre>
+<h3 id="33-其它元注解">3.3 其它元注解</h3>
+<table><thead><tr><th>元注解</th><th>作用</th></tr></thead><tbody><tr><td><code>@Documented</code></td><td>生成 JavaDoc 时包含该注解</td></tr><tr><td><code>@Inherited</code></td><td>子类自动继承父类的注解（只对类有效）</td></tr><tr><td><code>@Repeatable</code></td><td>同一个位置可以重复贴多个</td></tr></tbody></table>
+<hr>
+<h2 id="4-自定义注解">4. 自定义注解</h2>
+<pre class="language-java"><code>import java.lang.annotation.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+@Documented
+public @interface Loggable {
+    String value() default "";       // 有默认值
+    int level() default 1;
+    String[] tags() default {};      // 数组
+    Class&lt;?&gt; type() default Void.class;
+}</code></pre>
+<p>使用：</p>
+<pre class="language-java"><code>public class Service {
+
+    @Loggable("查询设备")
+    public String findDevice(int id) {
+        return "device-" + id;
+    }
+
+    @Loggable(value = "保存", level = 2, tags = {"db", "write"})
+    public void save(String name) {
+    }
+}</code></pre>
+<p>注解属性的类型只能是：</p>
+<table><thead><tr><th>允许</th><th>不允许</th></tr></thead><tbody><tr><td>基本类型、String、Class、枚举、注解</td><td>普通对象、集合、null</td></tr><tr><td>以上类型的数组</td><td></td></tr></tbody></table>
+<p>「只有一个属性且命名为 <code>value</code>」时可以省略属性名：</p>
+<pre class="language-java"><code>@Loggable("查询设备")        // 等价于 @Loggable(value = "查询设备")</code></pre>
+<hr>
+<h2 id="5-反射读取注解">5. 反射读取注解</h2>
+<p>注解本身不做事，要配合反射（卷四）才会「生效」。</p>
+<pre class="language-java"><code>import java.lang.reflect.Method;
+
+public class AnnotationDemo {
+    public static void main(String[] args) throws Exception {
+        Service service = new Service();
+
+        for (Method method : Service.class.getDeclaredMethods()) {
+            Loggable log = method.getAnnotation(Loggable.class);
+            if (log != null) {
+                System.out.printf("方法 %s：描述=%s，级别=%d%n",
+                        method.getName(), log.value(), log.level());
+            }
+        }
+    }
+}</code></pre>
+<p>常用读取方法：</p>
+<table><thead><tr><th>方法</th><th>读什么</th></tr></thead><tbody><tr><td><code>clazz.getAnnotation(X.class)</code></td><td>类上的注解</td></tr><tr><td><code>method.getAnnotation(X.class)</code></td><td>方法上的注解</td></tr><tr><td><code>field.getAnnotation(X.class)</code></td><td>字段上的注解</td></tr><tr><td><code>parameter.getAnnotation(X.class)</code></td><td>参数上的注解</td></tr><tr><td><code>getAnnotations()</code></td><td>所有注解数组</td></tr><tr><td><code>isAnnotationPresent(X.class)</code></td><td>是否存在</td></tr></tbody></table>
+<p>注意：<strong>读不到时返回 <code>null</code></strong>，要先判断。</p>
+<p>一个「自动打印日志」的小例子（模拟框架）：</p>
+<pre class="language-java"><code>@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+@interface Loggable {
+    String value();
+}
+
+class Demo {
+    @Loggable("查询")
+    public String find(int id) {
+        return "record-" + id;
+    }
+}
+
+class Runner {
+    static void run(Object target) throws Exception {
+        for (Method m : target.getClass().getDeclaredMethods()) {
+            Loggable log = m.getAnnotation(Loggable.class);
+            if (log != null) {
+                long start = System.currentTimeMillis();
+                Object result = m.invoke(target, 1);
+                long cost = System.currentTimeMillis() - start;
+                System.out.println(log.value() + " 耗时 " + cost + "ms，结果 " + result);
+            }
+        }
+    }
+}</code></pre>
+<p>这就是很多框架「加个注解就有日志/事务/权限」的原理。</p>
+<hr>
+<h2 id="6-注解处理器">6. 注解处理器</h2>
+<p>注解处理器（Annotation Processor）在<strong>编译期</strong>扫描注解，可以生成代码或报错，常用于：</p>
+<table><thead><tr><th>用途</th><th>例子</th></tr></thead><tbody><tr><td>生成代码</td><td>Lombok 生成 getter/setter</td></tr><tr><td>编译期检查</td><td>检查注解使用是否合法</td></tr><tr><td>生成配置</td><td>生成 <code>META-INF/services</code></td></tr></tbody></table>
+<p>一个最简单的处理器骨架：</p>
+<pre class="language-java"><code>import javax.annotation.processing.*;
+import javax.lang.model.SourceVersion;
+import javax.lang.model.element.TypeElement;
+import java.util.Set;
+
+@SupportedAnnotationTypes("com.example.Loggable")
+@SupportedSourceVersion(SourceVersion.RELEASE_17)
+public class LoggableProcessor extends AbstractProcessor {
+
+    @Override
+    public boolean process(Set&lt;? extends TypeElement&gt; annotations,
+                           RoundEnvironment roundEnv) {
+        // 在这里扫描注解、生成代码或报错
+        return true;
+    }
+}</code></pre>
+<p>注册：在 <code>META-INF/services/javax.annotation.processing.Processor</code> 里写类名。</p>
+<p>写处理器需要额外的编译配置，初学了解概念即可，常用场景直接用现成框架。</p>
+<hr>
+<h2 id="7-框架里怎么用注解">7. 框架里怎么用注解</h2>
+<table><thead><tr><th>框架</th><th>注解</th><th>作用</th></tr></thead><tbody><tr><td>Spring</td><td><code>@Component</code>、<code>@Service</code>、<code>@Autowired</code></td><td>声明 Bean、依赖注入</td></tr><tr><td>Spring MVC</td><td><code>@RestController</code>、<code>@GetMapping</code></td><td>声明接口</td></tr><tr><td>JUnit</td><td><code>@Test</code>、<code>@BeforeEach</code></td><td>标记测试方法</td></tr><tr><td>Jackson</td><td><code>@JsonProperty</code>、<code>@JsonIgnore</code></td><td>JSON 字段映射</td></tr><tr><td>JPA</td><td><code>@Entity</code>、<code>@Id</code>、<code>@Column</code></td><td>对象关系映射</td></tr><tr><td>Lombok</td><td><code>@Data</code>、<code>@Getter</code></td><td>编译期生成代码</td></tr><tr><td>校验</td><td><code>@NotNull</code>、<code>@Size</code></td><td>参数校验</td></tr></tbody></table>
+<p>这些注解能「生效」，背后都是框架在启动时用反射扫描并注册逻辑。</p>
+<p>自己写一个小框架时，可以借鉴这个模式：</p>
+<pre class="language-text"><code>1. 定义注解（RUNTIME）
+2. 启动时扫描包里的类
+3. 找到带注解的类/方法
+4. 反射创建实例、调用方法</code></pre>
+<hr>
+<h2 id="8-常见坑">8. 常见坑</h2>
+<table><thead><tr><th>坑</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>忘了 <code>@Retention(RUNTIME)</code></td><td>反射读不到注解</td><td>加 <code>RUNTIME</code></td></tr><tr><td>忘了 <code>@Target</code></td><td>贴在错误位置编译报错</td><td>指定允许的位置</td></tr><tr><td><code>getAnnotation</code> 没判空</td><td><code>NullPointerException</code></td><td>先判断 null</td></tr><tr><td>注解写在接口上，实现类读不到</td><td>注解不继承</td><td><code>@Inherited</code> 或读接口</td></tr><tr><td>把注解当业务逻辑</td><td>以为会自动执行</td><td>注解要有人读才生效</td></tr><tr><td>注解属性用了不支持的类</td><td>编译报错</td><td>只能用基本类型/String/Class/枚举/注解</td></tr><tr><td><code>@SuppressWarnings</code> 滥用</td><td>掩盖真问题</td><td>尽量精确到具体警告</td></tr><tr><td>自定义注解没有默认值</td><td>使用时必须全部写</td><td>给 <code>default</code></td></tr></tbody></table>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>注解</td><td>贴在代码上的标签，本身不执行</td></tr><tr><td>保留策略</td><td>想反射读到，必须 <code>RUNTIME</code></td></tr><tr><td>目标</td><td><code>@Target</code> 限定能贴在哪</td></tr><tr><td>自定义</td><td>属性只能是基本类型/String/Class/枚举/注解</td></tr><tr><td>生效</td><td>靠编译器、注解处理器或反射读取</td></tr><tr><td>框架</td><td>Spring、JUnit 都是「注解 + 反射」</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>定义 <code>@Loggable</code> 注解，用反射把它打印出来；</li><li>给一个类写 <code>@MyInfo(name = "...", version = 1)</code>，反射读出来；</li><li>写一个「统计带 @Loggable 方法数量」的工具类；</li><li>解释为什么 <code>@Override</code> 用 <code>SOURCE</code> 保留就够了。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
