@@ -21,7 +21,7 @@ public class SqlUtil {
         try {
             Class.forName("com.mysql.jdbc.Driver");
 
-            String url = "jdbc:mysql://" + config.ip + ":3306/" + config.dbName + "?useSSL=false&characterEncoding=utf8";
+            String url = "jdbc:mysql://" + config.ip + ":3306/" + config.dbName + "?useSSL=false&characterEncoding=utf8";   //连接串：不开 SSL，UTF-8 编码，端口固定 3306
 
             conn = DriverManager.getConnection(url, config.user, config.password);
 

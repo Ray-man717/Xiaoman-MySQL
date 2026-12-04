@@ -17,7 +17,9 @@ import java.io.InputStreamReader;
 import java.net.Socket;
 
 
+/** 监护大屏：显示标题，并作为 TCP 客户端接收报警弹窗。 */
 public class DashboardView {
+    /** 连接本机 9090，收到 alarm 就弹出警告框。 */
     public void createClient(){
         new Thread(()->{
             try{
@@ -48,6 +50,7 @@ public class DashboardView {
             }
         }).start();
     }
+    /** 构建大屏场景。 */
     public static Scene getScene() {
         GridPane root = new GridPane();
         root.setStyle("-fx-background-color: #1a1a2e;");
@@ -63,6 +66,7 @@ public class DashboardView {
         }
         return scene;
     }
+    /** 弹出红色警告框（必须在 JavaFX 线程里执行）。 */
     private void warningDialog(String title,String title1, String message){
         Platform.runLater(()->{
             Stage stage = new Stage();

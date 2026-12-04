@@ -31,6 +31,7 @@ public class Main {
         Application.launch(JavaFXMain.class, args);                 //启动 JavaFX 界面
         LogUtil.info("——————程序结束——————","JavaFX");
         System.out.print("exit，stop退出:");
+        //控制台监听退出命令
         while (true) {
             String command = sc.nextLine();
             if (command.equals("stop") ||  command.equals("exit")) {

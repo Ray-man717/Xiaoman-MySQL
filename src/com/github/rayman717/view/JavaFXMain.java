@@ -16,6 +16,7 @@ import javafx.stage.Stage;
 
 /** JavaFX 界面入口：一个标题 + 一个登录按钮的演示窗口。 */
 public class JavaFXMain extends Application {
+    /** 搭建登录窗口：点"进入系统"切到监护大屏。 */
     @Override
     public void start(Stage primaryStage) throws Exception {
         LogUtil.info("JavaFX Main已启动", JavaFXMain.class.getSimpleName());
@@ -25,6 +26,7 @@ public class JavaFXMain extends Application {
         signIn.setStyle("-fx-background-color: #00FFFF; -fx-text-fill: black; -fx-font-size: 20px; -fx-padding: 10 30 10 30;");
         signIn.setCursor(Cursor.HAND);
         GridPane.setHalignment(signIn, HPos.CENTER); // 按钮水平居中
+        //点击后切到大屏并连上 TCP 服务
         signIn.setOnAction(e -> {
             Scene dash = DashboardView.getScene();
             new DashboardView().createClient();
@@ -46,6 +48,7 @@ public class JavaFXMain extends Application {
 
         Scene scene = new Scene(gridPane,600,400);
 
+        //加载样式表，找不到就忽略
         try {
             scene.getStylesheets().add(getClass().getResource("/CSS/style.css").toExternalForm());
         } catch (Exception e) {
