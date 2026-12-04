@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vue 与 React 使用手册（扩展 · 卷一：Vue 3 基础）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="vue-与-react-使用手册扩展--卷一vue-3-基础">Vue 与 React 使用手册（扩展 · 卷一：Vue 3 基础）</h1>
+<blockquote><p>Vue 和 React 是目前最主流的两个前端框架。这一卷讲 Vue 3：模板、响应式、组件、组合式 API，够你写单页应用。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-vue-是什么">Vue 是什么</a></li><li><a href="#2-快速上手">快速上手</a></li><li><a href="#3-模板语法">模板语法</a></li><li><a href="#4-响应式数据">响应式数据</a></li><li><a href="#5-组件">组件</a></li><li><a href="#6-组合式-api">组合式 API</a></li><li><a href="#7-路由与状态管理">路由与状态管理</a></li><li><a href="#8-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-vue-是什么">1. Vue 是什么</h2>
+<p>Vue 是「渐进式框架」：可以只用一部分，也可以搭完整应用。</p>
+<table><thead><tr><th>特点</th><th>说明</th></tr></thead><tbody><tr><td>声明式渲染</td><td>描述界面应该长什么样</td></tr><tr><td>响应式</td><td>数据变，界面自动更新</td></tr><tr><td>组件化</td><td>页面拆成组件</td></tr><tr><td>单文件组件</td><td><code>.vue</code> 文件：template + script + style</td></tr></tbody></table>
+<p>和原生 JS 比：</p>
+<pre class="language-js"><code>// 原生：手动操作 DOM
+document.querySelector("#count").textContent = count;
+
+// Vue：改数据，界面自己变
+count.value++;</code></pre>
+<hr>
+<h2 id="2-快速上手">2. 快速上手</h2>
+<h3 id="21-用-vite-创建项目">2.1 用 Vite 创建项目</h3>
+<pre class="language-bash"><code>npm create vite@latest my-app -- --template vue
+cd my-app
+npm install
+npm run dev</code></pre>
+<p>打开 <code>http://localhost:5173</code>。</p>
+<h3 id="22-目录结构">2.2 目录结构</h3>
+<pre class="language-text"><code>my-app/
+├── index.html
+├── package.json
+├── vite.config.js
+└── src/
+    ├── main.js            入口
+    ├── App.vue            根组件
+    └── components/        组件</code></pre>
+<p><code>main.js</code>：</p>
+<pre class="language-js"><code>import { createApp } from "vue";
+import App from "./App.vue";
+
+createApp(App).mount("#app");</code></pre>
+<h3 id="23-单文件组件结构">2.3 单文件组件结构</h3>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;div class="hello"&gt;{{ msg }}&lt;/div&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from "vue";
+const msg = ref("你好，Vue");
+&lt;/script&gt;
+
+&lt;style scoped&gt;
+.hello {
+  color: #2f6fdd;
+}
+&lt;/style&gt;</code></pre>
+<p><code>&lt;script setup&gt;</code> 是组合式 API 的简写，最常用。</p>
+<hr>
+<h2 id="3-模板语法">3. 模板语法</h2>
+<h3 id="31-插值">3.1 插值</h3>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;p&gt;{{ message }}&lt;/p&gt;
+  &lt;p&gt;{{ count + 1 }}&lt;/p&gt;
+  &lt;p&gt;{{ ok ? "是" : "否" }}&lt;/p&gt;
+&lt;/template&gt;</code></pre>
+<h3 id="32-指令">3.2 指令</h3>
+<table><thead><tr><th>指令</th><th>作用</th><th>例子</th></tr></thead><tbody><tr><td><code>v-if</code></td><td>条件渲染</td><td><code>v-if="show"</code></td></tr><tr><td><code>v-else</code></td><td>否则</td><td></td></tr><tr><td><code>v-show</code></td><td>显示/隐藏（display）</td><td><code>v-show="show"</code></td></tr><tr><td><code>v-for</code></td><td>循环</td><td><code>v-for="item in list"</code></td></tr><tr><td><code>v-bind</code> / <code>:</code></td><td>绑定属性</td><td><code>:src="url"</code></td></tr><tr><td><code>v-on</code> / <code>@</code></td><td>绑定事件</td><td><code>@click="add"</code></td></tr><tr><td><code>v-model</code></td><td>双向绑定</td><td><code>v-model="name"</code></td></tr></tbody></table>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;p v-if="score &gt;= 60"&gt;及格&lt;/p&gt;
+  &lt;p v-else&gt;不及格&lt;/p&gt;
+
+  &lt;ul&gt;
+    &lt;li v-for="(item, index) in list" :key="index"&gt;
+      {{ index }} - {{ item }}
+    &lt;/li&gt;
+  &lt;/ul&gt;
+
+  &lt;img :src="avatar" alt="头像"&gt;
+
+  &lt;button @click="add"&gt;加一&lt;/button&gt;
+
+  &lt;input v-model="keyword" placeholder="搜索"&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref } from "vue";
+
+const score = ref(80);
+const list = ref(["A", "B", "C"]);
+const avatar = ref("/logo.png");
+const keyword = ref("");
+const count = ref(0);
+
+function add() {
+  count.value++;
+}
+&lt;/script&gt;</code></pre>
+<p>要点：</p>
+<ul><li><code>v-if</code> 会销毁/重建元素，<code>v-show</code> 只切 CSS；</li><li><code>v-for</code> 一定要加 <code>:key</code>；</li><li><code>v-model</code> 用于表单。</li></ul>
+<h3 id="34-class-与-style-绑定">3.4 class 与 style 绑定</h3>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;div :class="{ active: isActive, error: hasError }"&gt;动态 class&lt;/div&gt;
+  &lt;div :style="{ color: color, fontSize: size + 'px' }"&gt;动态 style&lt;/div&gt;
+&lt;/template&gt;</code></pre>
+<hr>
+<h2 id="4-响应式数据">4. 响应式数据</h2>
+<p>Vue 3 用 <code>ref</code> 和 <code>reactive</code>：</p>
+<pre class="language-js"><code>import { ref, reactive } from "vue";
+
+// 基本类型用 ref，取值要 .value
+const count = ref(0);
+count.value++;
+
+// 对象用 reactive，直接访问属性
+const user = reactive({ name: "小明", age: 13 });
+user.age++;</code></pre>
+<table><thead><tr><th></th><th><code>ref</code></th><th><code>reactive</code></th></tr></thead><tbody><tr><td>适合</td><td>基本类型、任意</td><td>对象</td></tr><tr><td>访问</td><td><code>.value</code></td><td>直接</td></tr><tr><td>模板里</td><td>自动解包</td><td>直接</td></tr><tr><td>替换整体</td><td><code>x.value = {}</code></td><td>不能直接替换</td></tr></tbody></table>
+<p>计算属性：</p>
+<pre class="language-js"><code>import { ref, computed } from "vue";
+
+const price = ref(100);
+const count = ref(3);
+
+const total = computed(() =&gt; price.value * count.value);</code></pre>
+<p>监听：</p>
+<pre class="language-js"><code>import { ref, watch } from "vue";
+
+const keyword = ref("");
+watch(keyword, (newVal, oldVal) =&gt; {
+  console.log("从", oldVal, "变成", newVal);
+});</code></pre>
+<hr>
+<h2 id="5-组件">5. 组件</h2>
+<h3 id="51-定义与使用">5.1 定义与使用</h3>
+<p><code>components/Hello.vue</code>：</p>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;p&gt;你好，{{ name }}&lt;/p&gt;
+  &lt;button @click="$emit('greet', name)"&gt;打招呼&lt;/button&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+defineProps({
+  name: {
+    type: String,
+    default: "同学"
+  }
+});
+
+defineEmits(["greet"]);
+&lt;/script&gt;</code></pre>
+<p>父组件：</p>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;Hello name="小明" @greet="onGreet" /&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import Hello from "./components/Hello.vue";
+
+function onGreet(name) {
+  alert("收到来自 " + name + " 的招呼");
+}
+&lt;/script&gt;</code></pre>
+<h3 id="52-props-与-emit">5.2 props 与 emit</h3>
+<table><thead><tr><th>方向</th><th>方式</th></tr></thead><tbody><tr><td>父 → 子</td><td><code>props</code></td></tr><tr><td>子 → 父</td><td><code>emit</code> 事件</td></tr><tr><td>双向</td><td><code>v-model</code>（父子都改）</td></tr></tbody></table>
+<h3 id="53-生命周期">5.3 生命周期</h3>
+<table><thead><tr><th>钩子</th><th>时机</th></tr></thead><tbody><tr><td><code>onMounted</code></td><td>挂载完成（发请求）</td></tr><tr><td><code>onUpdated</code></td><td>更新后</td></tr><tr><td><code>onUnmounted</code></td><td>卸载前（清定时器）</td></tr></tbody></table>
+<pre class="language-js"><code>import { onMounted, onUnmounted } from "vue";
+
+onMounted(() =&gt; {
+  console.log("组件挂载了");
+});
+
+onUnmounted(() =&gt; {
+  clearInterval(timer);
+});</code></pre>
+<hr>
+<h2 id="6-组合式-api">6. 组合式 API</h2>
+<p>把「相关的逻辑」放一起，而不是按选项分散。</p>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;input v-model="keyword"&gt;
+  &lt;ul&gt;
+    &lt;li v-for="u in filtered" :key="u.id"&gt;{{ u.name }}&lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;
+
+&lt;script setup&gt;
+import { ref, computed } from "vue";
+
+const keyword = ref("");
+const users = ref([
+  { id: 1, name: "小明" },
+  { id: 2, name: "小红" }
+]);
+
+const filtered = computed(() =&gt;
+  users.value.filter(u =&gt; u.name.includes(keyword.value))
+);</code></pre>
+<h3 id="61-抽成组合函数composable">6.1 抽成组合函数（composable）</h3>
+<pre class="language-js"><code>// composables/useUsers.js
+import { ref, onMounted } from "vue";
+
+export function useUsers() {
+  const users = ref([]);
+  const loading = ref(false);
+
+  async function load() {
+    loading.value = true;
+    try {
+      const res = await fetch("/api/users");
+      users.value = await res.json();
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  onMounted(load);
+
+  return { users, loading, load };
+}</code></pre>
+<pre class="language-vue"><code>&lt;script setup&gt;
+import { useUsers } from "./composables/useUsers";
+const { users, loading } = useUsers();
+&lt;/script&gt;</code></pre>
+<p>复用逻辑，不用 mixin。</p>
+<hr>
+<h2 id="7-路由与状态管理">7. 路由与状态管理</h2>
+<h3 id="71-路由">7.1 路由</h3>
+<pre class="language-bash"><code>npm install vue-router@4</code></pre>
+<pre class="language-js"><code>// router/index.js
+import { createRouter, createWebHistory } from "vue-router";
+import Home from "../views/Home.vue";
+import About from "../views/About.vue";
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: "/", component: Home },
+    { path: "/about", component: About }
+  ]
+});
+
+export default router;</code></pre>
+<pre class="language-js"><code>// main.js
+import router from "./router";
+createApp(App).use(router).mount("#app");</code></pre>
+<pre class="language-vue"><code>&lt;template&gt;
+  &lt;nav&gt;
+    &lt;router-link to="/"&gt;首页&lt;/router-link&gt;
+    &lt;router-link to="/about"&gt;关于&lt;/router-link&gt;
+  &lt;/nav&gt;
+  &lt;router-view /&gt;
+&lt;/template&gt;</code></pre>
+<h3 id="72-pinia-状态管理">7.2 Pinia 状态管理</h3>
+<pre class="language-bash"><code>npm install pinia</code></pre>
+<pre class="language-js"><code>// stores/user.js
+import { defineStore } from "pinia";
+
+export const useUserStore = defineStore("user", {
+  state: () =&gt; ({ name: "小明", loggedIn: false }),
+  actions: {
+    login(name) {
+      this.name = name;
+      this.loggedIn = true;
+    }
+  }
+});</code></pre>
+<pre class="language-vue"><code>&lt;script setup&gt;
+import { useUserStore } from "./stores/user";
+const user = useUserStore();
+user.login("小红");
+&lt;/script&gt;</code></pre>
+<hr>
+<h2 id="8-本卷小结与练习">8. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>创建</td><td>Vite：<code>npm create vite</code></td></tr><tr><td>模板</td><td><code>{{ }}</code>、<code>v-if</code>、<code>v-for</code>、<code>@click</code>、<code>v-model</code></td></tr><tr><td>响应式</td><td><code>ref</code> 要 <code>.value</code>，对象用 <code>reactive</code></td></tr><tr><td>组件</td><td>父传 <code>props</code>，子发 <code>emit</code></td></tr><tr><td>生命周期</td><td><code>onMounted</code> 发请求</td></tr><tr><td>复用</td><td>组合函数 composable</td></tr><tr><td>路由</td><td>vue-router，Pinia 管状态</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 Vite 建项目，做一个「计数器」；</li><li>做一个待办清单：输入、添加、删除、完成状态；</li><li>拆一个 <code>TodoItem</code> 组件，用 props 和 emit 通信；</li><li>用 <code>computed</code> 做「已完成数量」统计。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

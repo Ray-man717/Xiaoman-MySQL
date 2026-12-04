@@ -1,0 +1,419 @@
+﻿Vue 与 React 使用手册（扩展 · 卷一：Vue 3 基础）
+============================================================
+
+  Vue 和 React 是目前最主流的两个前端框架。
+  这一卷讲 Vue 3：模板、响应式、组件、组合式 API，够你写单页应用。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. Vue 是什么
+  2. 快速上手
+  3. 模板语法
+  4. 响应式数据
+  5. 组件
+  6. 组合式 API
+  7. 路由与状态管理
+  8. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. Vue 是什么
+------------------------------------------------------------
+
+Vue 是「渐进式框架」：可以只用一部分，也可以搭完整应用。
+
+  特点  |  说明
+  声明式渲染  |  描述界面应该长什么样
+  响应式  |  数据变，界面自动更新
+  组件化  |  页面拆成组件
+  单文件组件  |  .vue 文件：template + script + style
+
+和原生 JS 比：
+
+    // 原生：手动操作 DOM
+    document.querySelector("#count").textContent = count;
+    
+    // Vue：改数据，界面自己变
+    count.value++;
+
+------------------------------------------------------------------------
+
+2. 快速上手
+------------------------------------------------------------
+
+2.1 用 Vite 创建项目
+········································
+
+    npm create vite@latest my-app -- --template vue
+    cd my-app
+    npm install
+    npm run dev
+
+打开 http://localhost:5173。
+
+2.2 目录结构
+········································
+
+    my-app/
+    ├── index.html
+    ├── package.json
+    ├── vite.config.js
+    └── src/
+        ├── main.js            入口
+        ├── App.vue            根组件
+        └── components/        组件
+
+main.js：
+
+    import { createApp } from "vue";
+    import App from "./App.vue";
+    
+    createApp(App).mount("#app");
+
+2.3 单文件组件结构
+········································
+
+    <template>
+      <div class="hello">{{ msg }}</div>
+    </template>
+    
+    <script setup>
+    import { ref } from "vue";
+    const msg = ref("你好，Vue");
+    </script>
+    
+    <style scoped>
+    .hello {
+      color: #2f6fdd;
+    }
+    </style>
+
+<script setup> 是组合式 API 的简写，最常用。
+
+------------------------------------------------------------------------
+
+3. 模板语法
+------------------------------------------------------------
+
+3.1 插值
+········································
+
+    <template>
+      <p>{{ message }}</p>
+      <p>{{ count + 1 }}</p>
+      <p>{{ ok ? "是" : "否" }}</p>
+    </template>
+
+3.2 指令
+········································
+
+  指令  |  作用  |  例子
+  v-if  |  条件渲染  |  v-if="show"
+  v-else  |  否则  |  
+  v-show  |  显示/隐藏（display）  |  v-show="show"
+  v-for  |  循环  |  v-for="item in list"
+  v-bind / :  |  绑定属性  |  :src="url"
+  v-on / @  |  绑定事件  |  @click="add"
+  v-model  |  双向绑定  |  v-model="name"
+
+    <template>
+      <p v-if="score >= 60">及格</p>
+      <p v-else>不及格</p>
+    
+      <ul>
+        <li v-for="(item, index) in list" :key="index">
+          {{ index }} - {{ item }}
+        </li>
+      </ul>
+    
+      <img :src="avatar" alt="头像">
+    
+      <button @click="add">加一</button>
+    
+      <input v-model="keyword" placeholder="搜索">
+    </template>
+    
+    <script setup>
+    import { ref } from "vue";
+    
+    const score = ref(80);
+    const list = ref(["A", "B", "C"]);
+    const avatar = ref("/logo.png");
+    const keyword = ref("");
+    const count = ref(0);
+    
+    function add() {
+      count.value++;
+    }
+    </script>
+
+要点：
+
+  - v-if 会销毁/重建元素，v-show 只切 CSS；
+  - v-for 一定要加 :key；
+  - v-model 用于表单。
+
+3.4 class 与 style 绑定
+········································
+
+    <template>
+      <div :class="{ active: isActive, error: hasError }">动态 class</div>
+      <div :style="{ color: color, fontSize: size + 'px' }">动态 style</div>
+    </template>
+
+------------------------------------------------------------------------
+
+4. 响应式数据
+------------------------------------------------------------
+
+Vue 3 用 ref 和 reactive：
+
+    import { ref, reactive } from "vue";
+    
+    // 基本类型用 ref，取值要 .value
+    const count = ref(0);
+    count.value++;
+    
+    // 对象用 reactive，直接访问属性
+    const user = reactive({ name: "小明", age: 13 });
+    user.age++;
+
+    |  ref  |  reactive
+  适合  |  基本类型、任意  |  对象
+  访问  |  .value  |  直接
+  模板里  |  自动解包  |  直接
+  替换整体  |  x.value = {}  |  不能直接替换
+
+计算属性：
+
+    import { ref, computed } from "vue";
+    
+    const price = ref(100);
+    const count = ref(3);
+    
+    const total = computed(() => price.value * count.value);
+
+监听：
+
+    import { ref, watch } from "vue";
+    
+    const keyword = ref("");
+    watch(keyword, (newVal, oldVal) => {
+      console.log("从", oldVal, "变成", newVal);
+    });
+
+------------------------------------------------------------------------
+
+5. 组件
+------------------------------------------------------------
+
+5.1 定义与使用
+········································
+
+components/Hello.vue：
+
+    <template>
+      <p>你好，{{ name }}</p>
+      <button @click="$emit('greet', name)">打招呼</button>
+    </template>
+    
+    <script setup>
+    defineProps({
+      name: {
+        type: String,
+        default: "同学"
+      }
+    });
+    
+    defineEmits(["greet"]);
+    </script>
+
+父组件：
+
+    <template>
+      <Hello name="小明" @greet="onGreet" />
+    </template>
+    
+    <script setup>
+    import Hello from "./components/Hello.vue";
+    
+    function onGreet(name) {
+      alert("收到来自 " + name + " 的招呼");
+    }
+    </script>
+
+5.2 props 与 emit
+········································
+
+  方向  |  方式
+  父 → 子  |  props
+  子 → 父  |  emit 事件
+  双向  |  v-model（父子都改）
+
+5.3 生命周期
+········································
+
+  钩子  |  时机
+  onMounted  |  挂载完成（发请求）
+  onUpdated  |  更新后
+  onUnmounted  |  卸载前（清定时器）
+
+    import { onMounted, onUnmounted } from "vue";
+    
+    onMounted(() => {
+      console.log("组件挂载了");
+    });
+    
+    onUnmounted(() => {
+      clearInterval(timer);
+    });
+
+------------------------------------------------------------------------
+
+6. 组合式 API
+------------------------------------------------------------
+
+把「相关的逻辑」放一起，而不是按选项分散。
+
+    <template>
+      <input v-model="keyword">
+      <ul>
+        <li v-for="u in filtered" :key="u.id">{{ u.name }}</li>
+      </ul>
+    </template>
+    
+    <script setup>
+    import { ref, computed } from "vue";
+    
+    const keyword = ref("");
+    const users = ref([
+      { id: 1, name: "小明" },
+      { id: 2, name: "小红" }
+    ]);
+    
+    const filtered = computed(() =>
+      users.value.filter(u => u.name.includes(keyword.value))
+    );
+
+6.1 抽成组合函数（composable）
+········································
+
+    // composables/useUsers.js
+    import { ref, onMounted } from "vue";
+    
+    export function useUsers() {
+      const users = ref([]);
+      const loading = ref(false);
+    
+      async function load() {
+        loading.value = true;
+        try {
+          const res = await fetch("/api/users");
+          users.value = await res.json();
+        } finally {
+          loading.value = false;
+        }
+      }
+    
+      onMounted(load);
+    
+      return { users, loading, load };
+    }
+
+    <script setup>
+    import { useUsers } from "./composables/useUsers";
+    const { users, loading } = useUsers();
+    </script>
+
+复用逻辑，不用 mixin。
+
+------------------------------------------------------------------------
+
+7. 路由与状态管理
+------------------------------------------------------------
+
+7.1 路由
+········································
+
+    npm install vue-router@4
+
+    // router/index.js
+    import { createRouter, createWebHistory } from "vue-router";
+    import Home from "../views/Home.vue";
+    import About from "../views/About.vue";
+    
+    const router = createRouter({
+      history: createWebHistory(),
+      routes: [
+        { path: "/", component: Home },
+        { path: "/about", component: About }
+      ]
+    });
+    
+    export default router;
+
+    // main.js
+    import router from "./router";
+    createApp(App).use(router).mount("#app");
+
+    <template>
+      <nav>
+        <router-link to="/">首页</router-link>
+        <router-link to="/about">关于</router-link>
+      </nav>
+      <router-view />
+    </template>
+
+7.2 Pinia 状态管理
+········································
+
+    npm install pinia
+
+    // stores/user.js
+    import { defineStore } from "pinia";
+    
+    export const useUserStore = defineStore("user", {
+      state: () => ({ name: "小明", loggedIn: false }),
+      actions: {
+        login(name) {
+          this.name = name;
+          this.loggedIn = true;
+        }
+      }
+    });
+
+    <script setup>
+    import { useUserStore } from "./stores/user";
+    const user = useUserStore();
+    user.login("小红");
+    </script>
+
+------------------------------------------------------------------------
+
+8. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  创建  |  Vite：npm create vite
+  模板  |  {{ }}、v-if、v-for、@click、v-model
+  响应式  |  ref 要 .value，对象用 reactive
+  组件  |  父传 props，子发 emit
+  生命周期  |  onMounted 发请求
+  复用  |  组合函数 composable
+  路由  |  vue-router，Pinia 管状态
+
+练习
+········································
+
+  1. 用 Vite 建项目，做一个「计数器」；
+  2. 做一个待办清单：输入、添加、删除、完成状态；
+  3. 拆一个 TodoItem 组件，用 props 和 emit 通信；
+  4. 用 computed 做「已完成数量」统计。
+
+------------------------------------------------------------------------

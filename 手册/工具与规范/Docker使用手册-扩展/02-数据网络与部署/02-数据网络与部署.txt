@@ -1,0 +1,349 @@
+﻿Docker 使用手册（扩展 · 卷二：数据、网络与部署）
+============================================================
+
+  卷一能跑单个容器了，这一卷解决「数据怎么留」「容器怎么连」「一套服务怎么一起起」。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. 数据卷
+  2. 网络
+  3. Docker Compose
+  4. 部署一套 Java + MySQL
+  5. 镜像优化
+  6. 常见问题
+  7. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. 数据卷
+------------------------------------------------------------
+
+容器删了，里面的数据也没了。数据卷把数据放到宿主机。
+
+1.1 两种挂载
+········································
+
+  类型  |  写法  |  适合
+  命名卷  |  -v mydata:/var/lib/mysql  |  数据库、应用数据
+  绑定挂载  |  -v /host/path:/app/logs  |  开发、配置文件
+
+1.2 命名卷
+········································
+
+    docker volume create mydata
+    docker run -d -v mydata:/var/lib/mysql mysql:8.0
+    docker volume ls
+    docker volume inspect mydata
+
+卷存在 /var/lib/docker/volumes/（Windows 在 Docker Desktop 的虚拟磁盘里）。
+
+1.3 绑定挂载
+········································
+
+    docker run -d -v D:\data\logs:/app/logs demo:1.0
+
+开发常用：改代码后容器里立刻生效。
+
+注意 Windows 路径写法：用正斜杠或双反斜杠，或 //d/data。
+
+1.4 常用场景
+········································
+
+  数据  |  挂载到
+  MySQL 数据  |  /var/lib/mysql
+  应用日志  |  /app/logs
+  上传文件  |  /data/uploads
+  配置文件  |  /app/config/application.yml
+
+------------------------------------------------------------------------
+
+2. 网络
+------------------------------------------------------------
+
+2.1 默认网络
+········································
+
+容器默认在 bridge 网络，可以访问外网，但容器间不能靠名字互访。
+
+2.2 自定义网络
+········································
+
+    docker network create app-net
+    
+    docker run -d --name mysql --network app-net mysql:8.0
+    docker run -d --name demo --network app-net demo:1.0
+
+同一个自定义网络里，容器可以用容器名当主机名：
+
+    spring:
+      datasource:
+        url: jdbc:mysql://mysql:3306/demo
+        # mysql 是容器名，不是 IP
+
+2.3 网络命令
+········································
+
+    docker network ls
+    docker network inspect app-net
+    docker network connect app-net demo
+
+2.4 端口暴露 vs 容器互访
+········································
+
+  场景  |  做法
+  外部访问  |  -p 8080:8080
+  容器之间  |  同一网络 + 容器名
+  只内部用  |  不映射端口
+
+------------------------------------------------------------------------
+
+3. Docker Compose
+------------------------------------------------------------
+
+一个 YAML 描述多个容器，一条命令启动。
+
+3.1 安装
+········································
+
+Docker Desktop 自带 docker compose（注意是空格，新版）。
+
+    docker compose version
+
+3.2 docker-compose.yml
+········································
+
+    services:
+      mysql:
+        image: mysql:8.0
+        container_name: demo-mysql
+        environment:
+          MYSQL_ROOT_PASSWORD: 123456
+          MYSQL_DATABASE: demo
+          TZ: Asia/Shanghai
+        ports:
+          - "3306:3306"
+        volumes:
+          - mysql-data:/var/lib/mysql
+        networks:
+          - app-net
+    
+      app:
+        build: .
+        container_name: demo-app
+        depends_on:
+          - mysql
+        environment:
+          SPRING_PROFILES_ACTIVE: prod
+          TZ: Asia/Shanghai
+        ports:
+          - "8080:8080"
+        volumes:
+          - ./logs:/app/logs
+        networks:
+          - app-net
+    
+    volumes:
+      mysql-data:
+    
+    networks:
+      app-net:
+
+3.3 常用命令
+········································
+
+    docker compose up -d          # 启动
+    docker compose up -d --build  # 重新构建并启动
+    docker compose ps             # 状态
+    docker compose logs -f app    # 看日志
+    docker compose stop           # 停止
+    docker compose down           # 停止并删除容器
+    docker compose down -v        # 连数据卷一起删（慎用）
+
+3.4 关键配置
+········································
+
+  配置  |  作用
+  depends_on  |  启动顺序（不保证服务就绪）
+  environment  |  环境变量
+  volumes  |  挂载
+  networks  |  网络
+  restart: always  |  崩了自动重启
+  healthcheck  |  健康检查
+
+depends_on 只保证「先启动」不保证「能用」，需要就绪检查：
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+    
+    mysql:
+      healthcheck:
+        test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p123456"]
+        interval: 5s
+        timeout: 3s
+        retries: 10
+
+------------------------------------------------------------------------
+
+4. 部署一套 Java + MySQL
+------------------------------------------------------------
+
+4.1 项目准备
+········································
+
+    demo/
+    ├── Dockerfile
+    ├── docker-compose.yml
+    ├── target/demo.jar
+    └── logs/
+
+4.2 Dockerfile
+········································
+
+    FROM eclipse-temurin:17-jre
+    WORKDIR /app
+    
+    ENV TZ=Asia/Shanghai
+    RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+    
+    COPY target/demo.jar app.jar
+    
+    EXPOSE 8080
+    ENTRYPOINT ["java", "-Xms256m", "-Xmx512m", "-jar", "app.jar"]
+
+4.3 应用配置
+········································
+
+application-prod.yml：
+
+    server:
+      port: 8080
+    
+    spring:
+      datasource:
+        url: jdbc:mysql://mysql:3306/demo?useSSL=false&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+        username: root
+        password: 123456
+
+注意 URL 里的 mysql 是容器名。
+
+4.4 启动
+········································
+
+    mvn clean package
+    docker compose up -d --build
+    docker compose ps
+    docker compose logs -f app
+
+访问 http://127.0.0.1:8080/api/ping。
+
+4.5 更新版本
+········································
+
+    mvn clean package
+    docker compose up -d --build app
+
+只重建 app，MySQL 数据不动。
+
+------------------------------------------------------------------------
+
+5. 镜像优化
+------------------------------------------------------------
+
+5.1 多阶段构建
+········································
+
+    # 构建阶段
+    FROM maven:3.9-eclipse-temurin-17 AS build
+    WORKDIR /src
+    COPY pom.xml .
+    RUN mvn dependency:go-offline
+    COPY src ./src
+    RUN mvn clean package -DskipTests
+    
+    # 运行阶段（只留 JRE + jar）
+    FROM eclipse-temurin:17-jre
+    WORKDIR /app
+    COPY --from=build /src/target/demo.jar app.jar
+    ENTRYPOINT ["java", "-jar", "app.jar"]
+
+好处：最终镜像不含 Maven、源码，体积小很多。
+
+5.2 减小体积
+········································
+
+  做法  |  效果
+  用 alpine/slim 基础镜像  |  小几百 MB
+  多阶段构建  |  去掉构建工具
+  .dockerignore  |  减少上下文
+  合并 RUN 命令  |  少一层
+  只复制需要的文件  |  别 COPY . .
+
+5.3 镜像大小参考
+········································
+
+  基础镜像  |  大小
+  openjdk:17  |  ~470MB
+  eclipse-temurin:17-jre  |  ~270MB
+  eclipse-temurin:17-jre-alpine  |  ~160MB
+
+------------------------------------------------------------------------
+
+6. 常见问题
+------------------------------------------------------------
+
+  问题  |  现象  |  解决
+  时区不对  |  时间差 8 小时  |  设 TZ=Asia/Shanghai + 链接时区
+  连不上数据库  |  Connection refused  |  用容器名、同网络、等就绪
+  端口冲突  |  port is already allocated  |  换宿主机端口
+  容器退出  |  Exited (1)  |  docker logs 看原因
+  数据丢了  |  删容器后没了  |  用卷
+  内存不足  |  容器被 OOM Kill  |  加 -Xmx、调 Docker 内存
+  日志太大  |  磁盘满  |  配日志轮转
+  Windows 路径错  |  挂载失败  |  用 // 或 WSL 路径
+  构建很慢  |  每次下依赖  |  分层缓存、先 COPY pom
+
+6.1 看容器为什么退出
+········································
+
+    docker ps -a
+    docker logs <容器名>
+    docker inspect <容器名> --format='{{.State.ExitCode}}'
+
+6.2 日志轮转（compose）
+········································
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+------------------------------------------------------------------------
+
+7. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  数据  |  命名卷存数据库，绑定挂载存日志/配置
+  网络  |  自定义网络里用容器名互访
+  Compose  |  一个 yaml 起多容器
+  部署  |  jar + Dockerfile + compose
+  优化  |  多阶段构建、小基础镜像
+  坑  |  时区、就绪、端口、日志
+
+练习
+········································
+
+  1. 用 compose 起 MySQL + 自己的 Java 应用，应用能连上库；
+  2. 用多阶段构建把镜像从 500MB 减到 200MB 以内；
+  3. 给 MySQL 配 healthcheck，让 app 等它就绪再启动；
+  4. 配日志轮转，压测看日志文件是否被切分。
+
+------------------------------------------------------------------------

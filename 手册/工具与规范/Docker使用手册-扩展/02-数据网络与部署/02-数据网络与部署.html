@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker 使用手册（扩展 · 卷二：数据、网络与部署）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="docker-使用手册扩展--卷二数据网络与部署">Docker 使用手册（扩展 · 卷二：数据、网络与部署）</h1>
+<blockquote><p>卷一能跑单个容器了，这一卷解决「数据怎么留」「容器怎么连」「一套服务怎么一起起」。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-数据卷">数据卷</a></li><li><a href="#2-网络">网络</a></li><li><a href="#3-docker-compose">Docker Compose</a></li><li><a href="#4-部署一套-java--mysql">部署一套 Java + MySQL</a></li><li><a href="#5-镜像优化">镜像优化</a></li><li><a href="#6-常见问题">常见问题</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-数据卷">1. 数据卷</h2>
+<p>容器删了，里面的数据也没了。数据卷把数据放到宿主机。</p>
+<h3 id="11-两种挂载">1.1 两种挂载</h3>
+<table><thead><tr><th>类型</th><th>写法</th><th>适合</th></tr></thead><tbody><tr><td>命名卷</td><td><code>-v mydata:/var/lib/mysql</code></td><td>数据库、应用数据</td></tr><tr><td>绑定挂载</td><td><code>-v /host/path:/app/logs</code></td><td>开发、配置文件</td></tr></tbody></table>
+<h3 id="12-命名卷">1.2 命名卷</h3>
+<pre class="language-bash"><code>docker volume create mydata
+docker run -d -v mydata:/var/lib/mysql mysql:8.0
+docker volume ls
+docker volume inspect mydata</code></pre>
+<p>卷存在 <code>/var/lib/docker/volumes/</code>（Windows 在 Docker Desktop 的虚拟磁盘里）。</p>
+<h3 id="13-绑定挂载">1.3 绑定挂载</h3>
+<pre class="language-bash"><code>docker run -d -v D:\data\logs:/app/logs demo:1.0</code></pre>
+<p>开发常用：改代码后容器里立刻生效。</p>
+<p>注意 Windows 路径写法：用正斜杠或双反斜杠，或 <code>//d/data</code>。</p>
+<h3 id="14-常用场景">1.4 常用场景</h3>
+<table><thead><tr><th>数据</th><th>挂载到</th></tr></thead><tbody><tr><td>MySQL 数据</td><td><code>/var/lib/mysql</code></td></tr><tr><td>应用日志</td><td><code>/app/logs</code></td></tr><tr><td>上传文件</td><td><code>/data/uploads</code></td></tr><tr><td>配置文件</td><td><code>/app/config/application.yml</code></td></tr></tbody></table>
+<hr>
+<h2 id="2-网络">2. 网络</h2>
+<h3 id="21-默认网络">2.1 默认网络</h3>
+<p>容器默认在 <code>bridge</code> 网络，可以访问外网，但<strong>容器间不能靠名字互访</strong>。</p>
+<h3 id="22-自定义网络">2.2 自定义网络</h3>
+<pre class="language-bash"><code>docker network create app-net
+
+docker run -d --name mysql --network app-net mysql:8.0
+docker run -d --name demo --network app-net demo:1.0</code></pre>
+<p>同一个自定义网络里，容器可以用<strong>容器名</strong>当主机名：</p>
+<pre class="language-yaml"><code>spring:
+  datasource:
+    url: jdbc:mysql://mysql:3306/demo
+    # mysql 是容器名，不是 IP</code></pre>
+<h3 id="23-网络命令">2.3 网络命令</h3>
+<pre class="language-bash"><code>docker network ls
+docker network inspect app-net
+docker network connect app-net demo</code></pre>
+<h3 id="24-端口暴露-vs-容器互访">2.4 端口暴露 vs 容器互访</h3>
+<table><thead><tr><th>场景</th><th>做法</th></tr></thead><tbody><tr><td>外部访问</td><td><code>-p 8080:8080</code></td></tr><tr><td>容器之间</td><td>同一网络 + 容器名</td></tr><tr><td>只内部用</td><td>不映射端口</td></tr></tbody></table>
+<hr>
+<h2 id="3-docker-compose">3. Docker Compose</h2>
+<p>一个 YAML 描述多个容器，一条命令启动。</p>
+<h3 id="31-安装">3.1 安装</h3>
+<p>Docker Desktop 自带 <code>docker compose</code>（注意是空格，新版）。</p>
+<pre class="language-bash"><code>docker compose version</code></pre>
+<h3 id="32-docker-composeyml">3.2 docker-compose.yml</h3>
+<pre class="language-yaml"><code>services:
+  mysql:
+    image: mysql:8.0
+    container_name: demo-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456
+      MYSQL_DATABASE: demo
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - app-net
+
+  app:
+    build: .
+    container_name: demo-app
+    depends_on:
+      - mysql
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      TZ: Asia/Shanghai
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - app-net
+
+volumes:
+  mysql-data:
+
+networks:
+  app-net:</code></pre>
+<h3 id="33-常用命令">3.3 常用命令</h3>
+<pre class="language-bash"><code>docker compose up -d          # 启动
+docker compose up -d --build  # 重新构建并启动
+docker compose ps             # 状态
+docker compose logs -f app    # 看日志
+docker compose stop           # 停止
+docker compose down           # 停止并删除容器
+docker compose down -v        # 连数据卷一起删（慎用）</code></pre>
+<h3 id="34-关键配置">3.4 关键配置</h3>
+<table><thead><tr><th>配置</th><th>作用</th></tr></thead><tbody><tr><td><code>depends_on</code></td><td>启动顺序（不保证服务就绪）</td></tr><tr><td><code>environment</code></td><td>环境变量</td></tr><tr><td><code>volumes</code></td><td>挂载</td></tr><tr><td><code>networks</code></td><td>网络</td></tr><tr><td><code>restart: always</code></td><td>崩了自动重启</td></tr><tr><td><code>healthcheck</code></td><td>健康检查</td></tr></tbody></table>
+<p><code>depends_on</code> 只保证「先启动」不保证「能用」，需要就绪检查：</p>
+<pre class="language-yaml"><code>depends_on:
+  mysql:
+    condition: service_healthy
+
+mysql:
+  healthcheck:
+    test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p123456"]
+    interval: 5s
+    timeout: 3s
+    retries: 10</code></pre>
+<hr>
+<h2 id="4-部署一套-java--mysql">4. 部署一套 Java + MySQL</h2>
+<h3 id="41-项目准备">4.1 项目准备</h3>
+<pre class="language-text"><code>demo/
+├── Dockerfile
+├── docker-compose.yml
+├── target/demo.jar
+└── logs/</code></pre>
+<h3 id="42-dockerfile">4.2 Dockerfile</h3>
+<pre class="language-dockerfile"><code>FROM eclipse-temurin:17-jre
+WORKDIR /app
+
+ENV TZ=Asia/Shanghai
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime &amp;&amp; echo $TZ &gt; /etc/timezone
+
+COPY target/demo.jar app.jar
+
+EXPOSE 8080
+ENTRYPOINT ["java", "-Xms256m", "-Xmx512m", "-jar", "app.jar"]</code></pre>
+<h3 id="43-应用配置">4.3 应用配置</h3>
+<p><code>application-prod.yml</code>：</p>
+<pre class="language-yaml"><code>server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:mysql://mysql:3306/demo?useSSL=false&amp;characterEncoding=utf8&amp;serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456</code></pre>
+<p>注意 URL 里的 <code>mysql</code> 是容器名。</p>
+<h3 id="44-启动">4.4 启动</h3>
+<pre class="language-bash"><code>mvn clean package
+docker compose up -d --build
+docker compose ps
+docker compose logs -f app</code></pre>
+<p>访问 <code>http://127.0.0.1:8080/api/ping</code>。</p>
+<h3 id="45-更新版本">4.5 更新版本</h3>
+<pre class="language-bash"><code>mvn clean package
+docker compose up -d --build app</code></pre>
+<p>只重建 app，MySQL 数据不动。</p>
+<hr>
+<h2 id="5-镜像优化">5. 镜像优化</h2>
+<h3 id="51-多阶段构建">5.1 多阶段构建</h3>
+<pre class="language-dockerfile"><code># 构建阶段
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /src
+COPY pom.xml .
+RUN mvn dependency:go-offline
+COPY src ./src
+RUN mvn clean package -DskipTests
+
+# 运行阶段（只留 JRE + jar）
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /src/target/demo.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
+<p>好处：最终镜像不含 Maven、源码，体积小很多。</p>
+<h3 id="52-减小体积">5.2 减小体积</h3>
+<table><thead><tr><th>做法</th><th>效果</th></tr></thead><tbody><tr><td>用 alpine/slim 基础镜像</td><td>小几百 MB</td></tr><tr><td>多阶段构建</td><td>去掉构建工具</td></tr><tr><td><code>.dockerignore</code></td><td>减少上下文</td></tr><tr><td>合并 <code>RUN</code> 命令</td><td>少一层</td></tr><tr><td>只复制需要的文件</td><td>别 <code>COPY . .</code></td></tr></tbody></table>
+<h3 id="53-镜像大小参考">5.3 镜像大小参考</h3>
+<table><thead><tr><th>基础镜像</th><th>大小</th></tr></thead><tbody><tr><td><code>openjdk:17</code></td><td>~470MB</td></tr><tr><td><code>eclipse-temurin:17-jre</code></td><td>~270MB</td></tr><tr><td><code>eclipse-temurin:17-jre-alpine</code></td><td>~160MB</td></tr></tbody></table>
+<hr>
+<h2 id="6-常见问题">6. 常见问题</h2>
+<table><thead><tr><th>问题</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>时区不对</td><td>时间差 8 小时</td><td>设 <code>TZ=Asia/Shanghai</code> + 链接时区</td></tr><tr><td>连不上数据库</td><td><code>Connection refused</code></td><td>用容器名、同网络、等就绪</td></tr><tr><td>端口冲突</td><td><code>port is already allocated</code></td><td>换宿主机端口</td></tr><tr><td>容器退出</td><td><code>Exited (1)</code></td><td><code>docker logs</code> 看原因</td></tr><tr><td>数据丢了</td><td>删容器后没了</td><td>用卷</td></tr><tr><td>内存不足</td><td>容器被 OOM Kill</td><td>加 <code>-Xmx</code>、调 Docker 内存</td></tr><tr><td>日志太大</td><td>磁盘满</td><td>配日志轮转</td></tr><tr><td>Windows 路径错</td><td>挂载失败</td><td>用 <code>//</code> 或 WSL 路径</td></tr><tr><td>构建很慢</td><td>每次下依赖</td><td>分层缓存、先 COPY pom</td></tr></tbody></table>
+<h3 id="61-看容器为什么退出">6.1 看容器为什么退出</h3>
+<pre class="language-bash"><code>docker ps -a
+docker logs &lt;容器名&gt;
+docker inspect &lt;容器名&gt; --format='{{.State.ExitCode}}'</code></pre>
+<h3 id="62-日志轮转compose">6.2 日志轮转（compose）</h3>
+<pre class="language-yaml"><code>logging:
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"</code></pre>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>数据</td><td>命名卷存数据库，绑定挂载存日志/配置</td></tr><tr><td>网络</td><td>自定义网络里用容器名互访</td></tr><tr><td>Compose</td><td>一个 yaml 起多容器</td></tr><tr><td>部署</td><td>jar + Dockerfile + compose</td></tr><tr><td>优化</td><td>多阶段构建、小基础镜像</td></tr><tr><td>坑</td><td>时区、就绪、端口、日志</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 compose 起 MySQL + 自己的 Java 应用，应用能连上库；</li><li>用多阶段构建把镜像从 500MB 减到 200MB 以内；</li><li>给 MySQL 配 healthcheck，让 app 等它就绪再启动；</li><li>配日志轮转，压测看日志文件是否被切分。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

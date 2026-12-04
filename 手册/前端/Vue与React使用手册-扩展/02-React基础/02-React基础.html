@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vue 与 React 使用手册（扩展 · 卷二：React 基础）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="vue-与-react-使用手册扩展--卷二react-基础">Vue 与 React 使用手册（扩展 · 卷二：React 基础）</h1>
+<blockquote><p>这一卷讲 React：JSX、组件、状态、副作用，以及和 Vue 的对照。学完两边都能看懂，选哪个看团队和场景。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-react-是什么">React 是什么</a></li><li><a href="#2-快速上手">快速上手</a></li><li><a href="#3-jsx">JSX</a></li><li><a href="#4-组件与-props">组件与 props</a></li><li><a href="#5-状态-usestate">状态 useState</a></li><li><a href="#6-事件与表单">事件与表单</a></li><li><a href="#7-列表与条件渲染">列表与条件渲染</a></li><li><a href="#8-副作用-useeffect">副作用 useEffect</a></li><li><a href="#9-与-vue-的对照">与 Vue 的对照</a></li><li><a href="#10-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-react-是什么">1. React 是什么</h2>
+<p>React 是「用 JavaScript 写界面」的库。</p>
+<table><thead><tr><th>特点</th><th>说明</th></tr></thead><tbody><tr><td>声明式</td><td>描述界面，状态变了自己重渲染</td></tr><tr><td>组件化</td><td>一切皆组件</td></tr><tr><td>单向数据流</td><td>props 从父到子</td></tr><tr><td>虚拟 DOM</td><td>只更新变化的部分</td></tr></tbody></table>
+<p>核心思想：<strong>UI = f(state)</strong>，状态决定界面，不用手动改 DOM。</p>
+<hr>
+<h2 id="2-快速上手">2. 快速上手</h2>
+<pre class="language-bash"><code>npm create vite@latest my-app -- --template react
+cd my-app
+npm install
+npm run dev</code></pre>
+<p>目录：</p>
+<pre class="language-text"><code>my-app/
+├── index.html
+├── package.json
+└── src/
+    ├── main.jsx         入口
+    ├── App.jsx          根组件
+    └── components/</code></pre>
+<p><code>main.jsx</code>：</p>
+<pre class="language-jsx"><code>import React from "react";
+import ReactDOM from "react-dom/client";
+import App from "./App.jsx";
+
+ReactDOM.createRoot(document.getElementById("root")).render(
+  &lt;React.StrictMode&gt;
+    &lt;App /&gt;
+  &lt;/React.StrictMode&gt;
+);</code></pre>
+<hr>
+<h2 id="3-jsx">3. JSX</h2>
+<p>JSX 是「在 JS 里写 HTML 的语法糖」：</p>
+<pre class="language-jsx"><code>const name = "小明";
+const el = &lt;h1&gt;你好，{name}&lt;/h1&gt;;</code></pre>
+<p>规则：</p>
+<table><thead><tr><th>规则</th><th>说明</th></tr></thead><tbody><tr><td>表达式用 <code>{}</code></td><td><code>{count + 1}</code></td></tr><tr><td><code>class</code> 写成 <code>className</code></td><td><code>className="box"</code></td></tr><tr><td><code>for</code> 写成 <code>htmlFor</code></td><td><code>&lt;label htmlFor="a"&gt;</code></td></tr><tr><td>自闭合</td><td><code>&lt;img /&gt;</code>、<code>&lt;input /&gt;</code></td></tr><tr><td>只能一个根元素</td><td>多个用 <code>&lt;&gt;...&lt;/&gt;</code> 包裹</td></tr><tr><td>样式是对象</td><td><code>style={{ color: "red" }}</code></td></tr></tbody></table>
+<pre class="language-jsx"><code>function Profile() {
+  return (
+    &lt;&gt;
+      &lt;h1 className="title"&gt;个人资料&lt;/h1&gt;
+      &lt;img src="/avatar.png" alt="头像" /&gt;
+      &lt;p style={{ color: "#666" }}&gt;年龄：{18 + 1}&lt;/p&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+<hr>
+<h2 id="4-组件与-props">4. 组件与 props</h2>
+<pre class="language-jsx"><code>// 组件：首字母大写
+function Hello({ name = "同学" }) {
+  return &lt;p&gt;你好，{name}&lt;/p&gt;;
+}
+
+// 使用
+function App() {
+  return (
+    &lt;div&gt;
+      &lt;Hello name="小明" /&gt;
+      &lt;Hello /&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>props 规则：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>只读</td><td>子组件不能改 props</td></tr><tr><td>传函数</td><td>用来和父组件通信</td></tr><tr><td>默认值</td><td>解构默认值</td></tr><tr><td>children</td><td>标签内的内容</td></tr></tbody></table>
+<pre class="language-jsx"><code>function Card({ title, children }) {
+  return (
+    &lt;div className="card"&gt;
+      &lt;h3&gt;{title}&lt;/h3&gt;
+      {children}
+    &lt;/div&gt;
+  );
+}
+
+&lt;Card title="设备"&gt;
+  &lt;p&gt;温度：26.4&lt;/p&gt;
+&lt;/Card&gt;</code></pre>
+<hr>
+<h2 id="5-状态-usestate">5. 状态 useState</h2>
+<pre class="language-jsx"><code>import { useState } from "react";
+
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;计数：{count}&lt;/p&gt;
+      &lt;button onClick={() =&gt; setCount(count + 1)}&gt;加一&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td><code>useState(初始值)</code></td><td>返回 <code>[值, setter]</code></td></tr><tr><td>不能直接改</td><td><code>count++</code> 无效</td></tr><tr><td>依赖旧值</td><td>用 <code>setCount(c =&gt; c + 1)</code></td></tr><tr><td>对象要展开</td><td><code>setUser({ ...user, name: "x" })</code></td></tr></tbody></table>
+<hr>
+<h2 id="6-事件与表单">6. 事件与表单</h2>
+<pre class="language-jsx"><code>function Form() {
+  const [name, setName] = useState("");
+
+  function handleSubmit(e) {
+    e.preventDefault();          // 阻止刷新
+    console.log("提交：", name);
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit}&gt;
+      &lt;input
+        value={name}
+        onChange={(e) =&gt; setName(e.target.value)}
+        placeholder="请输入"
+      /&gt;
+      &lt;button type="submit"&gt;提交&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+<p>受控组件：值由 state 控制。</p>
+<pre class="language-jsx"><code>&lt;select value={city} onChange={e =&gt; setCity(e.target.value)}&gt;
+  &lt;option value="bj"&gt;北京&lt;/option&gt;
+  &lt;option value="sh"&gt;上海&lt;/option&gt;
+&lt;/select&gt;</code></pre>
+<hr>
+<h2 id="7-列表与条件渲染">7. 列表与条件渲染</h2>
+<h3 id="71-条件">7.1 条件</h3>
+<pre class="language-jsx"><code>{isLogin ? &lt;p&gt;欢迎回来&lt;/p&gt; : &lt;p&gt;请登录&lt;/p&gt;}
+{hasError &amp;&amp; &lt;p className="error"&gt;出错了&lt;/p&gt;}</code></pre>
+<h3 id="72-列表">7.2 列表</h3>
+<pre class="language-jsx"><code>function List({ items }) {
+  return (
+    &lt;ul&gt;
+      {items.map((item) =&gt; (
+        &lt;li key={item.id}&gt;{item.name}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}</code></pre>
+<p><code>key</code> 必须唯一且稳定，别用数组下标（删除会错乱）。</p>
+<hr>
+<h2 id="8-副作用-useeffect">8. 副作用 useEffect</h2>
+<pre class="language-jsx"><code>import { useEffect, useState } from "react";
+
+function UserList() {
+  const [users, setUsers] = useState([]);
+
+  useEffect(() =&gt; {
+    fetch("/api/users")
+      .then(res =&gt; res.json())
+      .then(setUsers);
+  }, []);          // 空数组：只在挂载时执行一次
+
+  return &lt;ul&gt;{users.map(u =&gt; &lt;li key={u.id}&gt;{u.name}&lt;/li&gt;)}&lt;/ul&gt;;
+}</code></pre>
+<p>依赖数组：</p>
+<table><thead><tr><th>写法</th><th>执行时机</th></tr></thead><tbody><tr><td><code>[]</code></td><td>挂载一次</td></tr><tr><td><code>[a]</code></td><td>挂载 + a 变化</td></tr><tr><td>不写</td><td>每次渲染都执行（慎用）</td></tr></tbody></table>
+<p>清理副作用：</p>
+<pre class="language-jsx"><code>useEffect(() =&gt; {
+  const timer = setInterval(() =&gt; console.log("tick"), 1000);
+  return () =&gt; clearInterval(timer);   // 卸载时清理
+}, []);</code></pre>
+<hr>
+<h2 id="9-与-vue-的对照">9. 与 Vue 的对照</h2>
+<table><thead><tr><th>能力</th><th>Vue</th><th>React</th></tr></thead><tbody><tr><td>模板</td><td><code>.vue</code> 模板 + 指令</td><td>JSX</td></tr><tr><td>状态</td><td><code>ref</code> / <code>reactive</code></td><td><code>useState</code></td></tr><tr><td>计算</td><td><code>computed</code></td><td>直接算或用 <code>useMemo</code></td></tr><tr><td>监听</td><td><code>watch</code></td><td><code>useEffect</code></td></tr><tr><td>条件</td><td><code>v-if</code></td><td><code>{cond &amp;&amp; ...}</code> 或三元</td></tr><tr><td>循环</td><td><code>v-for</code></td><td><code>map</code></td></tr><tr><td>事件</td><td><code>@click</code></td><td><code>onClick</code></td></tr><tr><td>双向绑定</td><td><code>v-model</code></td><td>受控组件</td></tr><tr><td>父→子</td><td><code>props</code></td><td><code>props</code></td></tr><tr><td>子→父</td><td><code>emit</code></td><td>回调函数</td></tr><tr><td>路由</td><td>vue-router</td><td>react-router</td></tr><tr><td>状态管理</td><td>Pinia</td><td>Redux / Zustand</td></tr><tr><td>入口</td><td><code>createApp</code></td><td><code>createRoot</code></td></tr></tbody></table>
+<p>选型：</p>
+<table><thead><tr><th>情况</th><th>建议</th></tr></thead><tbody><tr><td>团队没经验、要快</td><td>Vue（上手更快）</td></tr><tr><td>大厂/复杂应用</td><td>React（生态大）</td></tr><tr><td>不想学模板语法</td><td>React</td></tr><tr><td>喜欢模板分离</td><td>Vue</td></tr></tbody></table>
+<hr>
+<h2 id="10-本卷小结与练习">10. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>JSX</td><td><code>{}</code> 写表达式，<code>className</code> 不是 class</td></tr><tr><td>组件</td><td>首字母大写，props 只读</td></tr><tr><td>状态</td><td><code>useState</code>，用 setter 改</td></tr><tr><td>列表</td><td><code>map</code> + <code>key</code></td></tr><tr><td>副作用</td><td><code>useEffect</code>，依赖数组控制</td></tr><tr><td>通信</td><td>父传 props，子调回调</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 Vite 建 React 项目，做一个计数器；</li><li>做一个待办清单：<code>useState</code> 存数组，增删改；</li><li>用 <code>useEffect</code> 从接口拉数据渲染列表；</li><li>写一个 <code>Card</code> 组件，接收 <code>title</code> 和 <code>children</code>。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

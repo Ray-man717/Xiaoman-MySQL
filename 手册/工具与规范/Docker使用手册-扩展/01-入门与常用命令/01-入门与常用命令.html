@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker 使用手册（扩展 · 卷一：入门与常用命令）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="docker-使用手册扩展--卷一入门与常用命令">Docker 使用手册（扩展 · 卷一：入门与常用命令）</h1>
+<blockquote><p>Docker 把「程序 + 运行环境」打包成一个镜像，到哪都能一样地跑。这一卷讲：镜像、容器、Dockerfile、常用命令。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-docker-解决什么问题">Docker 解决什么问题</a></li><li><a href="#2-安装与验证">安装与验证</a></li><li><a href="#3-三个核心概念">三个核心概念</a></li><li><a href="#4-常用命令">常用命令</a></li><li><a href="#5-dockerfile-基础">Dockerfile 基础</a></li><li><a href="#6-运行容器">运行容器</a></li><li><a href="#7-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-docker-解决什么问题">1. Docker 解决什么问题</h2>
+<p>「在我电脑上能跑」是经典问题：</p>
+<table><thead><tr><th>问题</th><th>说明</th></tr></thead><tbody><tr><td>环境不一致</td><td>JDK 版本、系统库、路径不同</td></tr><tr><td>依赖冲突</td><td>一个项目要 JDK 8，一个要 17</td></tr><tr><td>部署麻烦</td><td>每台机器装一遍环境</td></tr></tbody></table>
+<p>Docker 的做法：<strong>把程序和环境一起打包成镜像</strong>，运行在容器里。</p>
+<pre class="language-text"><code>镜像（只读模板） ──运行──▶ 容器（运行中的实例）</code></pre>
+<table><thead><tr><th>好处</th><th>说明</th></tr></thead><tbody><tr><td>环境一致</td><td>开发、测试、生产一样</td></tr><tr><td>隔离</td><td>互不影响</td></tr><tr><td>轻量</td><td>秒级启动，比虚拟机省资源</td></tr><tr><td>可复制</td><td>镜像推到仓库，到处能拉</td></tr></tbody></table>
+<hr>
+<h2 id="2-安装与验证">2. 安装与验证</h2>
+<table><thead><tr><th>系统</th><th>安装</th></tr></thead><tbody><tr><td>Windows</td><td>Docker Desktop（需要开启 WSL2）</td></tr><tr><td>macOS</td><td>Docker Desktop</td></tr><tr><td>Linux</td><td><code>apt install docker.io</code> 或官方脚本</td></tr></tbody></table>
+<p>验证：</p>
+<pre class="language-bash"><code>docker --version
+docker run hello-world</code></pre>
+<p>看到 <code>Hello from Docker!</code> 就装好了。</p>
+<p>Windows 注意：</p>
+<ul><li>需要开启 WSL2；</li><li><code>docker ps</code> 要在 Docker Desktop 启动后执行；</li><li>项目路径尽量在 WSL 文件系统里，性能更好。</li></ul>
+<hr>
+<h2 id="3-三个核心概念">3. 三个核心概念</h2>
+<table><thead><tr><th>概念</th><th>说明</th><th>类比</th></tr></thead><tbody><tr><td>镜像 Image</td><td>只读模板</td><td>安装光盘</td></tr><tr><td>容器 Container</td><td>镜像运行实例</td><td>装好的程序</td></tr><tr><td>仓库 Registry</td><td>存镜像的地方</td><td>应用商店</td></tr></tbody></table>
+<p>工作流：</p>
+<pre class="language-text"><code>写 Dockerfile → build 成镜像 → run 成容器 → push 到仓库 → 别人 pull</code></pre>
+<p>常用公共镜像：</p>
+<pre class="language-bash"><code>docker pull nginx
+docker pull mysql:8.0
+docker pull eclipse-temurin:17-jre</code></pre>
+<hr>
+<h2 id="4-常用命令">4. 常用命令</h2>
+<h3 id="41-镜像">4.1 镜像</h3>
+<pre class="language-bash"><code>docker images                  # 列出镜像
+docker pull nginx              # 拉取
+docker build -t demo:1.0 .     # 构建
+docker rmi demo:1.0            # 删除
+docker image prune             # 清理无用镜像</code></pre>
+<h3 id="42-容器">4.2 容器</h3>
+<pre class="language-bash"><code>docker ps                      # 运行中的容器
+docker ps -a                   # 所有容器
+docker run -d -p 8080:80 nginx # 后台运行并映射端口
+docker stop &lt;id&gt;               # 停止
+docker start &lt;id&gt;              # 启动
+docker restart &lt;id&gt;            # 重启
+docker rm &lt;id&gt;                 # 删除
+docker logs &lt;id&gt;               # 看日志
+docker logs -f &lt;id&gt;            # 实时日志
+docker exec -it &lt;id&gt; bash      # 进容器
+docker inspect &lt;id&gt;            # 看详情</code></pre>
+<h3 id="43-清理">4.3 清理</h3>
+<pre class="language-bash"><code>docker container prune    # 删停止的容器
+docker image prune         # 删悬空镜像
+docker system prune -a     # 大清理（慎用）</code></pre>
+<h3 id="44-命令速查">4.4 命令速查</h3>
+<table><thead><tr><th>想做什么</th><th>命令</th></tr></thead><tbody><tr><td>看容器</td><td><code>docker ps -a</code></td></tr><tr><td>跑一个</td><td><code>docker run ...</code></td></tr><tr><td>看日志</td><td><code>docker logs -f</code></td></tr><tr><td>进容器</td><td><code>docker exec -it</code></td></tr><tr><td>停/删</td><td><code>docker stop</code> / <code>docker rm</code></td></tr><tr><td>构建</td><td><code>docker build -t</code></td></tr></tbody></table>
+<hr>
+<h2 id="5-dockerfile-基础">5. Dockerfile 基础</h2>
+<pre class="language-dockerfile"><code>FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY target/demo.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
+<h3 id="51-常用指令">5.1 常用指令</h3>
+<table><thead><tr><th>指令</th><th>作用</th></tr></thead><tbody><tr><td><code>FROM</code></td><td>基础镜像</td></tr><tr><td><code>WORKDIR</code></td><td>工作目录</td></tr><tr><td><code>COPY</code></td><td>复制文件进镜像</td></tr><tr><td><code>ADD</code></td><td>复制（支持 URL、解压，少用）</td></tr><tr><td><code>RUN</code></td><td>构建时执行命令</td></tr><tr><td><code>ENV</code></td><td>环境变量</td></tr><tr><td><code>EXPOSE</code></td><td>声明端口</td></tr><tr><td><code>CMD</code></td><td>默认启动命令（可被覆盖）</td></tr><tr><td><code>ENTRYPOINT</code></td><td>固定启动命令</td></tr><tr><td><code>ARG</code></td><td>构建参数</td></tr><tr><td><code>VOLUME</code></td><td>声明数据卷</td></tr></tbody></table>
+<p><code>CMD</code> vs <code>ENTRYPOINT</code>：</p>
+<table><thead><tr><th></th><th>CMD</th><th>ENTRYPOINT</th></tr></thead><tbody><tr><td><code>docker run</code> 后加参数</td><td>覆盖</td><td>追加</td></tr><tr><td>用途</td><td>默认命令</td><td>固定入口</td></tr></tbody></table>
+<pre class="language-dockerfile"><code>ENTRYPOINT ["java", "-jar", "app.jar"]
+# docker run demo --server.port=9090 → java -jar app.jar --server.port=9090</code></pre>
+<h3 id="52-构建">5.2 构建</h3>
+<pre class="language-bash"><code>docker build -t demo:1.0 .
+docker build -t demo:1.0 -f Dockerfile.prod .</code></pre>
+<p><code>-t</code> 是 tag，<code>.</code> 是构建上下文目录。</p>
+<h3 id="53-dockerignore">5.3 .dockerignore</h3>
+<pre class="language-text"><code>target/
+.git/
+*.log
+node_modules/</code></pre>
+<p>减少构建上下文，快很多。</p>
+<hr>
+<h2 id="6-运行容器">6. 运行容器</h2>
+<h3 id="61-端口映射">6.1 端口映射</h3>
+<pre class="language-bash"><code>docker run -d -p 8080:80 nginx</code></pre>
+<p><code>-p 宿主机端口:容器端口</code>。</p>
+<h3 id="62-环境变量">6.2 环境变量</h3>
+<pre class="language-bash"><code>docker run -d -e MYSQL_ROOT_PASSWORD=123456 -p 3306:3306 mysql:8.0</code></pre>
+<h3 id="63-数据持久化">6.3 数据持久化</h3>
+<pre class="language-bash"><code>docker run -d -v mydata:/var/lib/mysql mysql:8.0</code></pre>
+<p><code>-v 卷名:容器路径</code>，容器删了数据还在。</p>
+<h3 id="64-交互式">6.4 交互式</h3>
+<pre class="language-bash"><code>docker run -it --rm ubuntu bash
+docker run --rm alpine echo hello</code></pre>
+<h3 id="65-完整例子">6.5 完整例子</h3>
+<pre class="language-bash"><code># 跑一个 MySQL
+docker run -d \
+  --name mysql \
+  -p 3306:3306 \
+  -e MYSQL_ROOT_PASSWORD=123456 \
+  -e MYSQL_DATABASE=demo \
+  -v mysql-data:/var/lib/mysql \
+  mysql:8.0
+
+# 验证
+docker exec -it mysql mysql -uroot -p123456 -e "SHOW DATABASES;"</code></pre>
+<hr>
+<h2 id="7-本卷小结与练习">7. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>镜像</td><td>只读模板，<code>build</code> 出来</td></tr><tr><td>容器</td><td>运行实例，<code>run</code> 出来</td></tr><tr><td>Dockerfile</td><td>描述怎么构建镜像</td></tr><tr><td>端口</td><td><code>-p 宿主:容器</code></td></tr><tr><td>数据</td><td><code>-v 卷:路径</code></td></tr><tr><td>常用</td><td><code>ps</code>/<code>logs</code>/<code>exec</code>/<code>stop</code>/<code>rm</code></td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>装好 Docker，跑通 <code>hello-world</code>；</li><li>用 <code>nginx</code> 镜像跑一个容器，浏览器访问；</li><li>写一个 Dockerfile，把一个 jar 包打成镜像；</li><li>用 <code>-v</code> 把 MySQL 数据挂到卷，删容器后验证数据还在。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

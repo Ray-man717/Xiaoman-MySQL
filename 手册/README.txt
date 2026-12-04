@@ -47,8 +47,9 @@
     ├── 界面开发/        Swing、JavaFX
     ├── 数据库/          SQL 查询、JDBC、数据库设计、MyBatis
     ├── 网络与接口/      网络通信、HTTP 请求详解
-    ├── 前端/            HTML、CSS、JavaScript、TypeScript
-    ├── 工具与规范/      Git 仓库、Java 命名规则、Maven、JUnit、日志框架（扩展）
+    ├── 前端/            HTML、CSS、JavaScript、TypeScript、Vue 与 React
+    ├── 工具与规范/      Git、命名规则、Maven、JUnit、日志框架、Docker（扩展）
+    ├── 后端开发/        Spring Boot
     └── 安全/            安全编码（注入、认证、依赖、自查清单）
 
 五本大手册（Swing、JavaFX、HTTP、集合类、Java 基础语法）按主题拆成了 2–4 卷，
@@ -79,6 +80,9 @@
   Jackson（扩展）  |  JSON 序列化、注解、多态  |  ★★☆  |  处理 JSON 时
   数据结构与算法（扩展）  |  线性结构、树、排序、算法思想  |  ★★★  |  想打基础时
   正则表达式（扩展）  |  语法、校验、提取、脱敏  |  ★★☆  |  处理文本时
+  Spring Boot（扩展）  |  接口、校验、事务、测试、部署  |  ★★★  |  做后端时
+  Vue 与 React（扩展）  |  模板/JSX、组件、路由、工程化  |  ★★★  |  做前端时
+  Docker（扩展）  |  镜像、容器、Compose、部署  |  ★★☆  |  要部署时
   Swing  |  用 JDK 自带工具做桌面窗口  |  ★★☆  |  想做出界面
   JavaFX  |  更好看的桌面界面，支持 CSS  |  ★★☆  |  想要好看
   SQL 查询  |  数据库查询语句大全  |  ★★☆  |  需要存数据

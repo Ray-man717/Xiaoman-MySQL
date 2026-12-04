@@ -1,0 +1,323 @@
+﻿Spring Boot 使用手册（扩展 · 卷一：入门与第一个接口）
+============================================================
+
+  Spring Boot 把「配置 Spring」变成了「写业务代码」：内嵌 Tomcat、自动配置、starter 依赖。
+  这一卷从零跑起一个能返回 JSON 的接口。
+
+------------------------------------------------------------------------
+
+目录
+------------------------------------------------------------
+
+  1. Spring Boot 是什么
+  2. 创建项目
+  3. 项目结构
+  4. 第一个接口
+  5. 配置文件
+  6. 自动配置原理
+  7. 常用注解速查
+  8. 本卷小结与练习
+
+------------------------------------------------------------------------
+
+1. Spring Boot 是什么
+------------------------------------------------------------
+
+    |  传统 Spring  |  Spring Boot
+  配置  |  大量 XML / Java 配置  |  自动配置
+  服务器  |  单独装 Tomcat  |  内嵌 Tomcat
+  依赖  |  一个个加  |  starter 一把装
+  启动  |  部署 war  |  java -jar 直接跑
+
+一句话：约定大于配置，开箱即用。
+
+三个核心：
+
+  概念  |  作用
+  starter  |  一组依赖打包（spring-boot-starter-web）
+  自动配置  |  根据 classpath 自动装 Bean
+  内嵌容器  |  不用单独部署
+
+版本对应关系：
+
+  Spring Boot  |  JDK  |  Spring
+  2.7.x  |  8+  |  5
+  3.x  |  17+  |  6
+
+这一本按 Spring Boot 3.x + JDK 17 写。
+
+------------------------------------------------------------------------
+
+2. 创建项目
+------------------------------------------------------------
+
+2.1 用 Spring Initializr
+········································
+
+打开 <https://start.spring.io>：
+
+  选项  |  值
+  Project  |  Maven
+  Language  |  Java
+  Spring Boot  |  3.x
+  Java  |  17
+  Group  |  com.example
+  Artifact  |  demo
+  Dependencies  |  Spring Web
+
+下载解压，pom.xml 里已经有：
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.2.5</version>
+    </parent>
+    
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+    </dependencies>
+    
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+2.2 用 IDEA
+········································
+
+New Project → Spring Initializr → 选 Java 17、Spring Web → 完成。
+
+------------------------------------------------------------------------
+
+3. 项目结构
+------------------------------------------------------------
+
+    demo/
+    ├── pom.xml
+    └── src/
+        ├── main/
+        │   ├── java/com/example/demo/
+        │   │   ├── DemoApplication.java      启动类
+        │   │   ├── controller/
+        │   │   ├── service/
+        │   │   ├── mapper/ (或 repository/)
+        │   │   └── entity/
+        │   └── resources/
+        │       ├── application.yml           配置
+        │       └── static/                   静态资源
+        └── test/java/                        测试
+
+启动类：
+
+    package com.example.demo;
+    
+    import org.springframework.boot.SpringApplication;
+    import org.springframework.boot.autoconfigure.SpringBootApplication;
+    
+    @SpringBootApplication
+    public class DemoApplication {
+        public static void main(String[] args) {
+            SpringApplication.run(DemoApplication.class, args);
+        }
+    }
+
+@SpringBootApplication = 三个注解合体：
+
+  注解  |  作用
+  @SpringBootConfiguration  |  声明配置类
+  @EnableAutoConfiguration  |  开启自动配置
+  @ComponentScan  |  扫描当前包及子包
+
+所以：业务类要放在启动类所在包或子包下，否则扫不到。
+
+------------------------------------------------------------------------
+
+4. 第一个接口
+------------------------------------------------------------
+
+    package com.example.demo.controller;
+    
+    import org.springframework.web.bind.annotation.GetMapping;
+    import org.springframework.web.bind.annotation.RequestParam;
+    import org.springframework.web.bind.annotation.RestController;
+    
+    @RestController
+    public class HelloController {
+    
+        @GetMapping("/hello")
+        public String hello() {
+            return "Hello Spring Boot";
+        }
+    
+        @GetMapping("/api/greet")
+        public String greet(@RequestParam(defaultValue = "同学") String name) {
+            return "你好，" + name;
+        }
+    }
+
+运行 DemoApplication，控制台出现：
+
+    Tomcat started on port(s): 8080 (http)
+
+访问：
+
+  - http://127.0.0.1:8080/hello
+  - http://127.0.0.1:8080/api/greet?name=小明
+
+返回 JSON 的接口：
+
+    @RestController
+    public class ApiController {
+    
+        @GetMapping("/api/ping")
+        public Map<String, Object> ping() {
+            Map<String, Object> result = new HashMap<>();
+            result.put("status", "ok");
+            result.put("time", LocalDateTime.now().toString());
+            return result;
+        }
+    }
+
+@RestController = @Controller + @ResponseBody，返回值自动转 JSON。
+
+------------------------------------------------------------------------
+
+5. 配置文件
+------------------------------------------------------------
+
+application.yml（推荐）：
+
+    server:
+      port: 8080
+      servlet:
+        context-path: /api
+    
+    spring:
+      application:
+        name: demo
+      datasource:
+        url: jdbc:mysql://127.0.0.1:3306/demo?useSSL=false&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+        username: root
+        password: 123456
+        driver-class-name: com.mysql.cj.jdbc.Driver
+    
+    logging:
+      level:
+        com.example.demo: debug
+
+等价的 application.properties：
+
+    server.port=8080
+    spring.datasource.url=jdbc:mysql://127.0.0.1:3306/demo
+
+5.1 多环境
+········································
+
+    application.yml          公共配置
+    application-dev.yml      开发
+    application-prod.yml     生产
+
+application.yml 里：
+
+    spring:
+      profiles:
+        active: dev
+
+启动参数覆盖：
+
+    java -jar demo.jar --spring.profiles.active=prod
+
+5.2 读取配置
+········································
+
+    @Value("${server.port}")
+    private int port;
+
+或者用 @ConfigurationProperties：
+
+    @ConfigurationProperties(prefix = "app")
+    @Component
+    public class AppConfig {
+        private String name;
+        private int timeout;
+        // getter/setter
+    }
+
+------------------------------------------------------------------------
+
+6. 自动配置原理
+------------------------------------------------------------
+
+一句话：启动时扫描 classpath，按条件装配 Bean。
+
+流程：
+
+    @EnableAutoConfiguration
+       ↓
+    读取 META-INF/spring/...AutoConfiguration.imports
+       ↓
+    按 @ConditionalOnClass / @ConditionalOnMissingBean 判断
+       ↓
+    符合条件的配置类生效
+
+例子：classpath 有 spring-boot-starter-web → 自动配置内嵌 Tomcat、Spring MVC、Jackson。
+
+  条件注解  |  含义
+  @ConditionalOnClass  |  classpath 有某个类才生效
+  @ConditionalOnMissingBean  |  容器里没有这个 Bean 才生效
+  @ConditionalOnProperty  |  配置项满足条件才生效
+
+这意味着：你自己定义的 Bean 会覆盖自动配置的。
+
+------------------------------------------------------------------------
+
+7. 常用注解速查
+------------------------------------------------------------
+
+  注解  |  作用
+  @SpringBootApplication  |  启动类
+  @RestController  |  REST 接口类
+  @GetMapping / @PostMapping  |  路由
+  @RequestParam  |  查询参数
+  @PathVariable  |  路径参数
+  @RequestBody  |  请求体（JSON）
+  @ResponseBody  |  返回体
+  @Service  |  业务层 Bean
+  @Repository / @Mapper  |  数据层
+  @Component  |  通用 Bean
+  @Autowired  |  注入
+  @Value  |  读配置
+  @ConfigurationProperties  |  批量读配置
+
+------------------------------------------------------------------------
+
+8. 本卷小结与练习
+------------------------------------------------------------
+
+小结
+········································
+
+  主题  |  记住这一句
+  Spring Boot  |  自动配置 + 内嵌容器 + starter
+  启动类  |  @SpringBootApplication 放在根包
+  接口  |  @RestController + @GetMapping
+  配置  |  application.yml，支持多环境
+  自动配置  |  classpath 有依赖就自动装 Bean
+  覆盖  |  自己定义 Bean 会顶掉默认的
+
+练习
+········································
+
+  1. 用 start.spring.io 生成项目，跑通 /hello；
+  2. 写一个返回 JSON 的 /api/ping；
+  3. 改端口为 9090，验证生效；
+  4. 用 @Value 读取一个自定义配置项并返回。
+
+------------------------------------------------------------------------
