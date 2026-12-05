@@ -125,7 +125,7 @@
 | 步骤 | 能做到什么才算过关 |
 | --- | --- |
 | 第 1 步 | 能自己改猜数字游戏：限制次数、显示猜了几次 |
-| 第 2 步 | 能看懂 `DbConfig`、`ConfigManager` 这类类，知道 `static`、`for`、`List` 是什么 |
+| 第 2 步 | 能看懂 `ServerConfig`、`ServerConfigManager` 这类类，知道 `static`、`for`、`List` 是什么 |
 | 第 3 步 | 能做出一个「有按钮、有表格、能刷新」的窗口 |
 | 第 4 步 | 能做出「窗口 + 数据库」的完整小程序 |
 

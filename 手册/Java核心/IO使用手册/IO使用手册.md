@@ -414,7 +414,7 @@ try (Stream<String> lines = Files.lines(path, StandardCharsets.UTF_8)) {
 
 ## 9. 属性文件 Properties
 
-项目里的 `config.properties` 就是它，配合 `ConfigManager` 使用。自己读写也不难：
+项目里的 `config.properties` 就是它，配合 `ServerConfigManager` 使用。自己读写也不难：
 
 ```java
 import java.io.Reader;
@@ -685,8 +685,8 @@ PrintWriter out = new PrintWriter(
 ```java
 package com.github.rayman717.io;
 
-import com.github.rayman717.entity.DbConfig;
-import com.github.rayman717.util.ConfigManager;
+import com.github.rayman717.entity.ServerConfig;
+import com.github.rayman717.util.ServerConfigManager;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -729,7 +729,7 @@ public class EmsCsvExporter {
 
     /** 查询 ems 表并写成 CSV */
     private static int export(Path target) throws Exception {
-        DbConfig config = ConfigManager.getDbConfig();
+        ServerConfig config = ServerConfigManager.getDbConfig();
         String url = "jdbc:mysql://" + config.ip + ":3306/" + config.dbName
                 + "?useSSL=false&characterEncoding=utf8";
         String sql = "SELECT id, ALI, Temp, Humidity, `Time` FROM ems ORDER BY id";

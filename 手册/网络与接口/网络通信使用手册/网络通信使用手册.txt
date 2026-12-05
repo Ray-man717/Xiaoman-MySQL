@@ -617,8 +617,8 @@ EMS 系统里数据是这样流动的：
 
     package com.github.rayman717.net;
     
-    import com.github.rayman717.entity.DbConfig;
-    import com.github.rayman717.util.ConfigManager;
+    import com.github.rayman717.entity.ServerConfig;
+    import com.github.rayman717.util.ServerConfigManager;
     
     import java.io.BufferedReader;
     import java.io.IOException;

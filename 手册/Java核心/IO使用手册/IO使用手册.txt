@@ -650,8 +650,8 @@ Socket 拿到的也是 InputStream / OutputStream，所以前面所有读写技�
 
     package com.github.rayman717.io;
     
-    import com.github.rayman717.entity.DbConfig;
-    import com.github.rayman717.util.ConfigManager;
+    import com.github.rayman717.entity.ServerConfig;
+    import com.github.rayman717.util.ServerConfigManager;
     
     import java.io.BufferedWriter;
     import java.io.IOException;

@@ -697,8 +697,8 @@ thenApply 是「转换」，thenCompose 是「再返回一个新的 Future」（
 
     package com.github.rayman717.concurrent;
     
-    import com.github.rayman717.entity.DbConfig;
-    import com.github.rayman717.util.ConfigManager;
+    import com.github.rayman717.entity.ServerConfig;
+    import com.github.rayman717.util.ServerConfigManager;
     
     import java.sql.Connection;
     import java.sql.DriverManager;

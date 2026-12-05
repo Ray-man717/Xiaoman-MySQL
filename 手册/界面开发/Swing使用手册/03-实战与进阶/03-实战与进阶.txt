@@ -24,8 +24,8 @@
 
     package com.github.rayman717.ui;
     
-    import com.github.rayman717.entity.DbConfig;
-    import com.github.rayman717.util.ConfigManager;
+    import com.github.rayman717.entity.ServerConfig;
+    import com.github.rayman717.util.ServerConfigManager;
     
     import javax.swing.BorderFactory;
     import javax.swing.Box;
