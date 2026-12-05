@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 多线程使用手册（卷一：线程基础）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-多线程使用手册卷一线程基础">Java 多线程使用手册（卷一：线程基础）</h1>
+<blockquote><p>多线程是「让程序同时干几件事」。这一卷把地基打牢：线程是什么、怎么创建、生命周期、线程安全、<code>volatile</code> 与 <code>synchronized</code>、死锁、JMM。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-进程线程协程">进程、线程、协程</a></li><li><a href="#2-创建线程的四种方式">创建线程的四种方式</a></li><li><a href="#3-线程的生命周期">线程的生命周期</a></li><li><a href="#4-线程常用方法">线程常用方法</a></li><li><a href="#5-线程安全三个问题">线程安全：三个问题</a></li><li><a href="#6-volatile-详解">volatile 详解</a></li><li><a href="#7-synchronized-详解">synchronized 详解</a></li><li><a href="#8-死锁">死锁</a></li><li><a href="#9-jmm-与-happens-before">JMM 与 happens-before</a></li><li><a href="#10-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-进程线程协程">1. 进程、线程、协程</h2>
+<table><thead><tr><th>概念</th><th>说明</th><th>开销</th></tr></thead><tbody><tr><td>进程</td><td>一个运行中的程序，有独立内存</td><td>大（MB 级）</td></tr><tr><td>线程</td><td>进程内的执行单元，共享进程内存</td><td>小（KB 级栈）</td></tr><tr><td>协程</td><td>用户态轻量线程，自己调度</td><td>极小</td></tr></tbody></table>
+<p>一个 Java 程序启动，就是一个进程，里面至少有一个主线程 <code>main</code>。</p>
+<p>线程共享什么、独享什么：</p>
+<table><thead><tr><th>共享</th><th>独享</th></tr></thead><tbody><tr><td>堆（对象）</td><td>栈（局部变量）</td></tr><tr><td>方法区（类信息）</td><td>程序计数器</td></tr><tr><td>静态变量</td><td>线程自己的状态</td></tr></tbody></table>
+<p>这解释了为什么「局部变量安全，成员变量共享要小心」。</p>
+<hr>
+<h2 id="2-创建线程的四种方式">2. 创建线程的四种方式</h2>
+<h3 id="21-继承-thread">2.1 继承 Thread</h3>
+<pre class="language-java"><code>class MyThread extends Thread {
+    @Override
+    public void run() {
+        System.out.println("线程运行：" + Thread.currentThread().getName());
+    }
+}
+
+new MyThread().start();</code></pre>
+<p>缺点：Java 单继承，继承 Thread 就不能继承别的类。</p>
+<h3 id="22-实现-runnable">2.2 实现 Runnable</h3>
+<pre class="language-java"><code>Runnable task = () -&gt; System.out.println("线程：" + Thread.currentThread().getName());
+new Thread(task, "worker-1").start();</code></pre>
+<p>推荐，任务和线程解耦。</p>
+<h3 id="23-实现-callable--futuretask">2.3 实现 Callable + FutureTask</h3>
+<p>能拿返回值、能抛异常：</p>
+<pre class="language-java"><code>import java.util.concurrent.Callable;
+import java.util.concurrent.FutureTask;
+
+Callable&lt;Integer&gt; task = () -&gt; {
+    Thread.sleep(1000);
+    return 42;
+};
+
+FutureTask&lt;Integer&gt; future = new FutureTask&lt;&gt;(task);
+new Thread(future, "calc").start();
+
+int result = future.get();      // 阻塞等待结果
+System.out.println(result);     // 42</code></pre>
+<h3 id="24-线程池最推荐">2.4 线程池（最推荐）</h3>
+<pre class="language-java"><code>ExecutorService pool = Executors.newFixedThreadPool(4);
+pool.submit(() -&gt; System.out.println("在线程池里跑"));
+pool.shutdown();</code></pre>
+<p>生产环境<strong>不要手动 new Thread</strong>，用线程池（卷三详解）。</p>
+<h3 id="25-对比">2.5 对比</h3>
+<table><thead><tr><th>方式</th><th>有返回值</th><th>能抛异常</th><th>复用</th><th>推荐度</th></tr></thead><tbody><tr><td>Thread</td><td>否</td><td>否</td><td>否</td><td>★</td></tr><tr><td>Runnable</td><td>否</td><td>否</td><td>否</td><td>★★</td></tr><tr><td>Callable</td><td>是</td><td>是</td><td>否</td><td>★★</td></tr><tr><td>线程池</td><td>是</td><td>是</td><td>是</td><td>★★★</td></tr></tbody></table>
+<hr>
+<h2 id="3-线程的生命周期">3. 线程的生命周期</h2>
+<p>六种状态（<code>Thread.State</code>）：</p>
+<pre class="language-text"><code>NEW ──start()──▶ RUNNABLE ──▶ BLOCKED
+                    │  ▲
+                    ▼  │
+              WAITING / TIMED_WAITING
+                    │
+                    ▼
+               TERMINATED</code></pre>
+<table><thead><tr><th>状态</th><th>含义</th><th>怎么进入</th></tr></thead><tbody><tr><td><code>NEW</code></td><td>创建了还没 start</td><td><code>new Thread()</code></td></tr><tr><td><code>RUNNABLE</code></td><td>可运行（含正在跑）</td><td><code>start()</code></td></tr><tr><td><code>BLOCKED</code></td><td>等锁</td><td>竞争 <code>synchronized</code></td></tr><tr><td><code>WAITING</code></td><td>无限等待</td><td><code>wait()</code>、<code>join()</code>、<code>park()</code></td></tr><tr><td><code>TIMED_WAITING</code></td><td>限时等待</td><td><code>sleep(n)</code>、<code>wait(n)</code>、<code>join(n)</code></td></tr><tr><td><code>TERMINATED</code></td><td>已结束</td><td><code>run()</code> 执行完</td></tr></tbody></table>
+<p>查看状态：</p>
+<pre class="language-java"><code>Thread t = new Thread(() -&gt; {
+    try {
+        Thread.sleep(1000);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+});
+System.out.println(t.getState());   // NEW
+t.start();
+System.out.println(t.getState());   // RUNNABLE 或 TIMED_WAITING
+t.join();
+System.out.println(t.getState());   // TERMINATED</code></pre>
+<p>注意：<strong><code>start()</code> 只能调用一次</strong>，第二次抛 <code>IllegalThreadStateException</code>。</p>
+<hr>
+<h2 id="4-线程常用方法">4. 线程常用方法</h2>
+<h3 id="41-方法一览">4.1 方法一览</h3>
+<table><thead><tr><th>方法</th><th>作用</th><th>注意</th></tr></thead><tbody><tr><td><code>start()</code></td><td>启动线程</td><td>真正创建新线程</td></tr><tr><td><code>run()</code></td><td>线程体</td><td>直接调用就是普通方法</td></tr><tr><td><code>sleep(ms)</code></td><td>睡眠</td><td>不释放锁</td></tr><tr><td><code>yield()</code></td><td>让出 CPU</td><td>不保证生效</td></tr><tr><td><code>join()</code></td><td>等它结束</td><td>常用</td></tr><tr><td><code>interrupt()</code></td><td>中断</td><td>设置中断标志</td></tr><tr><td><code>isInterrupted()</code></td><td>查标志</td><td>不清除</td></tr><tr><td><code>setDaemon(true)</code></td><td>守护线程</td><td>JVM 退出不影响</td></tr><tr><td><code>setName()</code> / <code>getName()</code></td><td>名字</td><td>排查用</td></tr><tr><td><code>setPriority()</code></td><td>优先级</td><td>1–10，不可靠</td></tr></tbody></table>
+<h3 id="42-sleep-vs-wait">4.2 sleep vs wait</h3>
+<table><thead><tr><th></th><th><code>sleep</code></th><th><code>wait</code></th></tr></thead><tbody><tr><td>所属</td><td><code>Thread</code></td><td><code>Object</code></td></tr><tr><td>释放锁</td><td>否</td><td>是</td></tr><tr><td>唤醒</td><td>时间到</td><td><code>notify</code> / <code>notifyAll</code></td></tr><tr><td>需同步块</td><td>否</td><td>是</td></tr></tbody></table>
+<h3 id="43-中断">4.3 中断</h3>
+<p>中断是「协作式」的：不是杀掉线程，而是通知它「该停了」。</p>
+<pre class="language-java"><code>Thread t = new Thread(() -&gt; {
+    while (!Thread.currentThread().isInterrupted()) {
+        // 干活
+    }
+    System.out.println("收到中断，退出");
+});
+t.start();
+Thread.sleep(500);
+t.interrupt();</code></pre>
+<p><code>sleep</code> / <code>wait</code> / <code>join</code> 被中断会抛 <code>InterruptedException</code>，并清除标志：</p>
+<pre class="language-java"><code>try {
+    Thread.sleep(10000);
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();   // 恢复中断标志，交给上层处理
+}</code></pre>
+<p><strong>不要吞掉 <code>InterruptedException</code></strong>，至少恢复标志。</p>
+<h3 id="44-守护线程">4.4 守护线程</h3>
+<pre class="language-java"><code>Thread t = new Thread(() -&gt; {
+    while (true) {
+        System.out.println("守护线程在跑");
+        Thread.sleep(1000);
+    }
+});
+t.setDaemon(true);
+t.start();
+// main 结束后，守护线程自动退出</code></pre>
+<p>用途：后台监控、GC 线程。注意守护线程里不能做「必须完成」的事。</p>
+<hr>
+<h2 id="5-线程安全三个问题">5. 线程安全：三个问题</h2>
+<h3 id="51-原子性">5.1 原子性</h3>
+<p>一个操作要么全做，要么全不做。</p>
+<pre class="language-java"><code>private int count = 0;
+count++;        // 实际是 读 → 加 → 写，不是原子操作</code></pre>
+<p>两个线程同时 <code>count++</code>，可能都读到 0，都写 1，结果少加一次。</p>
+<h3 id="52-可见性">5.2 可见性</h3>
+<p>一个线程改了共享变量，另一个线程不一定马上看到。</p>
+<pre class="language-java"><code>boolean running = true;
+
+// 线程 A
+new Thread(() -&gt; {
+    while (running) {
+        // 可能永远看不到 running = false
+    }
+}).start();
+
+// 线程 B
+running = false;</code></pre>
+<p>原因：CPU 缓存、编译器优化。解决：<code>volatile</code> 或加锁。</p>
+<h3 id="53-有序性">5.3 有序性</h3>
+<p>编译器和 CPU 会重排指令，单线程看不出问题，多线程可能出错。</p>
+<pre class="language-java"><code>int a = 0;
+boolean flag = false;
+
+// 线程 A
+a = 1;
+flag = true;
+
+// 线程 B
+if (flag) {
+    System.out.println(a);   // 可能输出 0
+}</code></pre>
+<p>解决：<code>volatile</code> 或加锁建立 happens-before。</p>
+<h3 id="54-三种手段">5.4 三种手段</h3>
+<table><thead><tr><th>手段</th><th>解决什么</th></tr></thead><tbody><tr><td><code>volatile</code></td><td>可见性、禁止重排（不保证原子）</td></tr><tr><td><code>synchronized</code> / <code>Lock</code></td><td>原子性、可见性、有序性</td></tr><tr><td>原子类</td><td>原子性（单个变量）</td></tr></tbody></table>
+<hr>
+<h2 id="6-volatile-详解">6. volatile 详解</h2>
+<h3 id="61-两个作用">6.1 两个作用</h3>
+<pre class="language-java"><code>private volatile boolean running = true;</code></pre>
+<table><thead><tr><th>作用</th><th>说明</th></tr></thead><tbody><tr><td>保证可见性</td><td>写立刻刷主内存，读强制从主内存读</td></tr><tr><td>禁止指令重排</td><td>插入内存屏障</td></tr></tbody></table>
+<h3 id="62-不保证原子性">6.2 不保证原子性</h3>
+<pre class="language-java"><code>private volatile int count = 0;
+
+count++;        // 仍然不安全！</code></pre>
+<p><code>volatile</code> 只保证「读到最新值」，不保证「读改写」整体原子。</p>
+<p>需要原子性时用 <code>AtomicInteger</code> 或 <code>synchronized</code>。</p>
+<h3 id="63-典型用法">6.3 典型用法</h3>
+<table><thead><tr><th>场景</th><th>例子</th></tr></thead><tbody><tr><td>状态标志</td><td><code>volatile boolean running</code></td></tr><tr><td>双重检查单例</td><td><code>volatile</code> 防止半初始化</td></tr><tr><td>一写多读</td><td>配置变更通知</td></tr></tbody></table>
+<p>双重检查单例里的 <code>volatile</code> 不能省：</p>
+<pre class="language-java"><code>public class Config {
+    private static volatile Config instance;
+
+    public static Config getInstance() {
+        if (instance == null) {
+            synchronized (Config.class) {
+                if (instance == null) {
+                    instance = new Config();   // 没有 volatile 可能拿到半成品
+                }
+            }
+        }
+        return instance;
+    }
+}</code></pre>
+<h3 id="64-volatile-vs-synchronized">6.4 volatile vs synchronized</h3>
+<table><thead><tr><th></th><th>volatile</th><th>synchronized</th></tr></thead><tbody><tr><td>原子性</td><td>✗</td><td>✓</td></tr><tr><td>可见性</td><td>✓</td><td>✓</td></tr><tr><td>阻塞</td><td>不阻塞</td><td>可能阻塞</td></tr><tr><td>性能</td><td>轻</td><td>重</td></tr><tr><td>适用</td><td>状态标志</td><td>复合操作</td></tr></tbody></table>
+<hr>
+<h2 id="7-synchronized-详解">7. synchronized 详解</h2>
+<h3 id="71-三种用法">7.1 三种用法</h3>
+<pre class="language-java"><code>// ① 同步实例方法：锁 this
+public synchronized void add() {
+    count++;
+}
+
+// ② 同步静态方法：锁 Class 对象
+public static synchronized void staticAdd() {
+    count++;
+}
+
+// ③ 同步代码块：锁指定对象（推荐，粒度小）
+public void add2() {
+    synchronized (lock) {
+        count++;
+    }
+}</code></pre>
+<table><thead><tr><th>写法</th><th>锁对象</th></tr></thead><tbody><tr><td><code>synchronized void m()</code></td><td><code>this</code></td></tr><tr><td><code>static synchronized void m()</code></td><td><code>类.class</code></td></tr><tr><td><code>synchronized (obj)</code></td><td><code>obj</code></td></tr></tbody></table>
+<h3 id="72-锁什么">7.2 锁什么</h3>
+<p><strong>锁的是对象，不是代码。</strong></p>
+<pre class="language-java"><code>private final Object lock = new Object();
+
+public void a() {
+    synchronized (lock) {
+        // ...
+    }
+}</code></pre>
+<p>两个线程锁同一个 <code>lock</code> 才会互斥；锁不同对象互不影响。</p>
+<h3 id="73-锁升级了解">7.3 锁升级（了解）</h3>
+<p>JDK 6 之后 <code>synchronized</code> 做了优化：</p>
+<pre class="language-text"><code>无锁 → 偏向锁 → 轻量级锁 → 重量级锁</code></pre>
+<table><thead><tr><th>阶段</th><th>场景</th></tr></thead><tbody><tr><td>偏向锁</td><td>只有一个线程用</td></tr><tr><td>轻量级锁</td><td>少量竞争，自旋</td></tr><tr><td>重量级锁</td><td>竞争激烈，进等待队列</td></tr></tbody></table>
+<p>所以 <code>synchronized</code> 没想象中那么慢，简单场景可以直接用。</p>
+<h3 id="74-可重入">7.4 可重入</h3>
+<p>同一个线程可以重复获取同一把锁：</p>
+<pre class="language-java"><code>public synchronized void a() {
+    b();          // 还是同一把锁（this），可以进
+}
+
+public synchronized void b() {
+}</code></pre>
+<h3 id="75-synchronized-的坑">7.5 synchronized 的坑</h3>
+<table><thead><tr><th>坑</th><th>说明</th></tr></thead><tbody><tr><td>锁对象变了</td><td><code>synchronized (lock)</code> 但 <code>lock</code> 被重新赋值</td></tr><tr><td>锁字符串常量</td><td><code>"abc"</code> 是共享的，可能和别处冲突</td></tr><tr><td>锁范围太大</td><td>整个方法都锁，性能差</td></tr><tr><td>锁范围太小</td><td>没锁住关键逻辑</td></tr><tr><td>锁 <code>this</code> 暴露</td><td>外部也能锁，容易被干扰</td></tr></tbody></table>
+<p>最佳实践：</p>
+<pre class="language-java"><code>private final Object lock = new Object();     // 专用锁，private final</code></pre>
+<hr>
+<h2 id="8-死锁">8. 死锁</h2>
+<h3 id="81-四个必要条件">8.1 四个必要条件</h3>
+<table><thead><tr><th>条件</th><th>说明</th></tr></thead><tbody><tr><td>互斥</td><td>资源一次只能一个线程用</td></tr><tr><td>持有并等待</td><td>拿着一个，等另一个</td></tr><tr><td>不可剥夺</td><td>不能强行抢</td></tr><tr><td>循环等待</td><td>A 等 B，B 等 A</td></tr></tbody></table>
+<h3 id="82-例子">8.2 例子</h3>
+<pre class="language-java"><code>Object lockA = new Object();
+Object lockB = new Object();
+
+// 线程 1：先 A 后 B
+new Thread(() -&gt; {
+    synchronized (lockA) {
+        sleep(100);
+        synchronized (lockB) {
+            System.out.println("线程1完成");
+        }
+    }
+}).start();
+
+// 线程 2：先 B 后 A
+new Thread(() -&gt; {
+    synchronized (lockB) {
+        sleep(100);
+        synchronized (lockA) {
+            System.out.println("线程2完成");
+        }
+    }
+}).start();</code></pre>
+<p>两个线程互相等，永远卡住。</p>
+<h3 id="83-怎么避免">8.3 怎么避免</h3>
+<table><thead><tr><th>方法</th><th>说明</th></tr></thead><tbody><tr><td>固定加锁顺序</td><td>所有线程都先 A 后 B</td></tr><tr><td>超时放弃</td><td><code>tryLock(timeout)</code></td></tr><tr><td>减少锁嵌套</td><td>一次只锁一个</td></tr><tr><td>用并发工具</td><td>避免手动多锁</td></tr></tbody></table>
+<h3 id="84-怎么排查">8.4 怎么排查</h3>
+<pre class="language-bash"><code>jps                       # 找 pid
+jstack &lt;pid&gt;              # 看线程栈</code></pre>
+<p>输出里会直接写：</p>
+<pre class="language-text"><code>Found one Java-level deadlock:
+"Thread-0" waiting to lock monitor 0x... (object 0x..., a java.lang.Object)
+"Thread-1" waiting to lock monitor 0x... (object 0x..., a java.lang.Object)</code></pre>
+<p>也可以用 <code>jconsole</code> / <code>jvisualvm</code> 的「检测死锁」按钮。</p>
+<hr>
+<h2 id="9-jmm-与-happens-before">9. JMM 与 happens-before</h2>
+<h3 id="91-jmm-是什么">9.1 JMM 是什么</h3>
+<p>Java 内存模型（Java Memory Model）规定：</p>
+<ul><li>每个线程有自己的<strong>工作内存</strong>（缓存/寄存器）；</li><li>共享变量在<strong>主内存</strong>；</li><li>线程读写要经过工作内存。</li></ul>
+<pre class="language-text"><code>线程 A 工作内存 ←→ 主内存 ←→ 线程 B 工作内存</code></pre>
+<p>问题：A 改了，B 可能看不到（可见性问题）。</p>
+<h3 id="92-happens-before-规则">9.2 happens-before 规则</h3>
+<p>「A 的结果对 B 可见」的保证：</p>
+<table><thead><tr><th>规则</th><th>说明</th></tr></thead><tbody><tr><td>程序顺序</td><td>同一线程里，前面的语句先于后面的</td></tr><tr><td>锁规则</td><td>解锁先于后续加锁</td></tr><tr><td>volatile</td><td>写先于后续读</td></tr><tr><td>线程启动</td><td><code>start()</code> 先于线程内代码</td></tr><tr><td>线程终止</td><td>线程内代码先于 <code>join()</code> 返回</td></tr><tr><td>传递性</td><td>A→B，B→C，则 A→C</td></tr></tbody></table>
+<p>实际意义：只要满足 happens-before，就不用担心可见性和重排。</p>
+<h3 id="93-常见误解">9.3 常见误解</h3>
+<table><thead><tr><th>误解</th><th>实际</th></tr></thead><tbody><tr><td>「我改了它就能看到」</td><td>不一定，要 volatile/锁</td></tr><tr><td>「加了锁就都安全」</td><td>锁对同一对象才有效</td></tr><tr><td>「volatile 能替代锁」</td><td>只能保可见性，不保原子</td></tr><tr><td>「局部变量也危险」</td><td>局部变量栈私有，安全</td></tr></tbody></table>
+<hr>
+<h2 id="10-本卷小结与练习">10. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>创建</td><td>优先线程池，其次 Runnable</td></tr><tr><td>状态</td><td>NEW → RUNNABLE → WAITING/BLOCKED → TERMINATED</td></tr><tr><td>中断</td><td>协作式，不要吞异常</td></tr><tr><td>三问题</td><td>原子性、可见性、有序性</td></tr><tr><td>volatile</td><td>可见 + 禁重排，不保原子</td></tr><tr><td>synchronized</td><td>锁对象，可重入，能升级</td></tr><tr><td>死锁</td><td>固定顺序、tryLock、jstack 排查</td></tr><tr><td>JMM</td><td>happens-before 是判断标准</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用三种方式创建线程，各打印一次线程名；</li><li>写一个 <code>count++</code> 两个线程各加 10 万次，观察结果不是 20 万；</li><li>用 <code>volatile</code> 修一个「死循环读不到新值」的例子；</li><li>写一个死锁，用 <code>jstack</code> 找出来；</li><li>用 <code>interrupt</code> 让一个 <code>while(true)</code> 线程优雅退出。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

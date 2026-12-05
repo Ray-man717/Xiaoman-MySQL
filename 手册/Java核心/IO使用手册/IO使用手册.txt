@@ -408,7 +408,7 @@ PrintWriter / BufferedWriter 内部有缓冲区，不关闭或 flush() 就可能
         prop.load(reader);
     }
     String ip = prop.getProperty("db.ip", "127.0.0.1");
-    String port = prop.getProperty("db.port", "3306");
+    String dbPort = prop.getProperty("db.dbPort", "3306");
     
     // 写（会覆盖整个文件）
     try (Writer writer = Files.newBufferedWriter(Path.of("config.properties"), StandardCharsets.UTF_8)) {
@@ -650,8 +650,8 @@ Socket 拿到的也是 InputStream / OutputStream，所以前面所有读写技�
 
     package com.github.rayman717.io;
     
-    import com.github.rayman717.entity.ServerConfig;
-    import com.github.rayman717.util.ServerConfigManager;
+    import com.github.rayman717.entity.Config.ServerConfig;
+    import com.github.rayman717.util.Config.ServerConfigManager;
     
     import java.io.BufferedWriter;
     import java.io.IOException;
@@ -981,7 +981,7 @@ Socket 拿到的也是 InputStream / OutputStream，所以前面所有读写技�
         prop.load(r);
     }
     String ip = prop.getProperty("db.ip", "127.0.0.1");
-    int port = Integer.parseInt(prop.getProperty("db.port", "3306"));
+    int dbPort = Integer.parseInt(prop.getProperty("db.dbPort", "3306"));
 
 五、临时文件与文件名
 ········································

@@ -379,7 +379,7 @@ try (Reader reader = Files.newBufferedReader(Path.of("config.properties"), Stand
     prop.load(reader);
 }
 String ip = prop.getProperty("db.ip", "127.0.0.1");
-String port = prop.getProperty("db.port", "3306");
+String dbPort = prop.getProperty("db.dbPort", "3306");
 
 // 写（会覆盖整个文件）
 try (Writer writer = Files.newBufferedWriter(Path.of("config.properties"), StandardCharsets.UTF_8)) {
@@ -738,7 +738,7 @@ try (Reader r = Files.newBufferedReader(Path.of("config.properties"), StandardCh
     prop.load(r);
 }
 String ip = prop.getProperty("db.ip", "127.0.0.1");
-int port = Integer.parseInt(prop.getProperty("db.port", "3306"));</code></pre>
+int dbPort = Integer.parseInt(prop.getProperty("db.dbPort", "3306"));</code></pre>
 <h3 id="五临时文件与文件名">五、临时文件与文件名</h3>
 <pre class="language-java"><code>Path tmp = Files.createTempFile("ems-", ".tmp");
 Files.writeString(tmp, "临时内容", StandardCharsets.UTF_8);

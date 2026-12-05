@@ -28,7 +28,7 @@
 | 想做网页、写前端 | [HTML](前端/HTML使用手册/HTML使用手册.html) / [CSS](前端/CSS使用手册/CSS使用手册.html) / [JavaScript](前端/JavaScript使用手册/JavaScript使用手册.html) / [TypeScript](前端/TypeScript使用手册/TypeScript使用手册.html) |
 | 想让两台电脑互相传数据 | [网络通信使用手册](网络与接口/网络通信使用手册/网络通信使用手册.html) |
 | 想调用网站接口 | [HTTP 请求详解](网络与接口/HTTP请求使用手册/README.html) |
-| 想让程序不卡、同时干多件事 | [多线程使用手册](Java核心/多线程使用手册/多线程使用手册.html) |
+| 想让程序不卡、同时干多件事 | [多线程使用手册](Java核心/多线程使用手册/README.html) |
 | 想读写文件、导出表格 | [IO 使用手册](Java核心/IO使用手册/IO使用手册.html) |
 | 想给代码起好名字 | [Java 命名规则](工具与规范/命名规则/命名规则.html) |
 | 想管理代码版本 | [Git 仓库使用手册](工具与规范/Git仓库使用手册/Git仓库使用手册.html) |

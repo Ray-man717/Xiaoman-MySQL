@@ -347,8 +347,8 @@ UDP 不需要建立连接，适合「发一条就走」的场景。
                     String msg = new String(packet.getData(), 0, packet.getLength(),
                             StandardCharsets.UTF_8);
                     String from = packet.getAddress().getHostAddress();
-                    int port = packet.getPort();
-                    System.out.println("来自 " + from + ":" + port + " → " + msg);
+                    int dbPort = packet.getPort();
+                    System.out.println("来自 " + from + ":" + dbPort + " → " + msg);
                 }
             }
         }
@@ -617,8 +617,8 @@ EMS 系统里数据是这样流动的：
 
     package com.github.rayman717.net;
     
-    import com.github.rayman717.entity.ServerConfig;
-    import com.github.rayman717.util.ServerConfigManager;
+    import com.github.rayman717.entity.Config.ServerConfig;
+    import com.github.rayman717.util.Config.ServerConfigManager;
     
     import java.io.BufferedReader;
     import java.io.IOException;
@@ -740,11 +740,11 @@ EMS 系统里数据是这样流动的：
     
         public static void main(String[] args) throws Exception {
             String host = "127.0.0.1";     // 服务端 IP，跨电脑时改成服务端的局域网 IP
-            int port = 8888;
+            int dbPort = 8888;
             Random random = new Random();
     
             try (Socket socket = new Socket()) {
-                socket.connect(new InetSocketAddress(host, port), 3000);
+                socket.connect(new InetSocketAddress(host, dbPort), 3000);
                 socket.setSoTimeout(5000);
     
                 PrintWriter out = new PrintWriter(
@@ -841,7 +841,7 @@ EMS 系统里数据是这样流动的：
 ········································
 
   我想……  |  代码
-  连接（带超时）  |  socket.connect(new InetSocketAddress(ip, port), 3000);
+  连接（带超时）  |  socket.connect(new InetSocketAddress(ip, dbPort), 3000);
   设置读超时  |  socket.setSoTimeout(5000);
   发一行  |  new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), UTF_8), true).println(text);
   收一行  |  new BufferedReader(new InputStreamReader(socket.getInputStream(), UTF_8)).readLine();
@@ -856,7 +856,7 @@ EMS 系统里数据是这样流动的：
   我想……  |  代码
   绑定端口  |  new DatagramSocket(9999)
   接收  |  socket.receive(packet)
-  发送  |  socket.send(new DatagramPacket(data, data.length, addr, port))
+  发送  |  socket.send(new DatagramPacket(data, data.length, addr, dbPort))
   取内容  |  new String(packet.getData(), 0, packet.getLength(), UTF_8)
   取来源  |  packet.getAddress().getHostAddress() + packet.getPort()
 
@@ -931,7 +931,7 @@ EMS 系统里数据是这样流动的：
   socket.receive(packet)  |  收一条  |  阻塞
   new String(packet.getData(), 0, packet.getLength(), UTF_8)  |  取内容  |  一定要用 getLength()
   packet.getAddress().getHostAddress()  |  来源 IP  |  
-  new DatagramPacket(data, data.length, addr, port)  |  发送包  |  目标地址和端口
+  new DatagramPacket(data, data.length, addr, dbPort)  |  发送包  |  目标地址和端口
   socket.send(packet)  |  发送  |  
   socket.setBroadcast(true)  |  允许广播  |  局域网内有效
   七、HTTP 简版  |    |  

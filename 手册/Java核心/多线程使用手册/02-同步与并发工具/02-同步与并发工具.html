@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 多线程使用手册（卷二：同步与并发工具）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-多线程使用手册卷二同步与并发工具">Java 多线程使用手册（卷二：同步与并发工具）</h1>
+<blockquote><p>卷一讲清了「为什么会出问题」，这一卷讲「怎么解决」：<code>synchronized</code>、<code>Lock</code>、原子类、同步工具、<code>ThreadLocal</code>、<code>CompletableFuture</code>。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-synchronized-实战">synchronized 实战</a></li><li><a href="#2-lock-与-reentrantlock">Lock 与 ReentrantLock</a></li><li><a href="#3-读写锁">读写锁</a></li><li><a href="#4-原子类与-cas">原子类与 CAS</a></li><li><a href="#5-线程间通信">线程间通信</a></li><li><a href="#6-同步工具类">同步工具类</a></li><li><a href="#7-threadlocal">ThreadLocal</a></li><li><a href="#8-completablefuture">CompletableFuture</a></li><li><a href="#9-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-synchronized-实战">1. synchronized 实战</h2>
+<h3 id="11-修一个计数问题">1.1 修一个计数问题</h3>
+<pre class="language-java"><code>class Counter {
+    private int count = 0;
+
+    public synchronized void increment() {
+        count++;
+    }
+
+    public synchronized int get() {
+        return count;
+    }
+}
+
+// 两个线程各加 10 万次
+Counter c = new Counter();
+Thread t1 = new Thread(() -&gt; { for (int i = 0; i &lt; 100_000; i++) c.increment(); });
+Thread t2 = new Thread(() -&gt; { for (int i = 0; i &lt; 100_000; i++) c.increment(); });
+t1.start();
+t2.start();
+t1.join();
+t2.join();
+
+System.out.println(c.get());    // 200000</code></pre>
+<h3 id="12-缩小锁范围">1.2 缩小锁范围</h3>
+<pre class="language-java"><code>// 差：整个方法锁住，包括不需要同步的代码
+public synchronized void process() {
+    validate();        // 不用锁
+    dbQuery();         // 不用锁
+    count++;           // 需要锁
+}
+
+// 好：只锁关键部分
+public void process() {
+    validate();
+    dbQuery();
+    synchronized (this) {
+        count++;
+    }
+}</code></pre>
+<p>原则：<strong>锁的范围越小越好，但不能漏。</strong></p>
+<h3 id="13-锁对象的选择">1.3 锁对象的选择</h3>
+<table><thead><tr><th>锁对象</th><th>问题</th></tr></thead><tbody><tr><td><code>this</code></td><td>外部也能锁它，容易被干扰</td></tr><tr><td><code>String</code> 常量</td><td>常量池共享，可能跨类冲突</td></tr><tr><td><code>Integer</code> 小值</td><td>缓存对象，可能和别处同一把</td></tr><tr><td><code>new Object()</code></td><td>专用锁，推荐</td></tr></tbody></table>
+<pre class="language-java"><code>private final Object lock = new Object();</code></pre>
+<h3 id="14-常见错误">1.4 常见错误</h3>
+<table><thead><tr><th>错误</th><th>后果</th></tr></thead><tbody><tr><td>锁的字段被重新赋值</td><td>锁失效</td></tr><tr><td>两个方法锁不同对象</td><td>不互斥</td></tr><tr><td>同步方法调异步方法</td><td>以为锁住了</td></tr><tr><td>锁里做耗时 IO</td><td>所有线程排队等</td></tr></tbody></table>
+<hr>
+<h2 id="2-lock-与-reentrantlock">2. Lock 与 ReentrantLock</h2>
+<p><code>synchronized</code> 够用，但有些事它做不到：超时、可中断、公平锁、多条件。</p>
+<h3 id="21-基本用法">2.1 基本用法</h3>
+<pre class="language-java"><code>import java.util.concurrent.locks.ReentrantLock;
+
+class Counter {
+    private final ReentrantLock lock = new ReentrantLock();
+    private int count = 0;
+
+    public void increment() {
+        lock.lock();          // 加锁
+        try {
+            count++;
+        } finally {
+            lock.unlock();    // 必须在 finally 里解锁
+        }
+    }
+}</code></pre>
+<p><strong><code>unlock()</code> 一定要放 <code>finally</code></strong>，否则异常会导致死锁。</p>
+<h3 id="22-trylock拿不到就走">2.2 tryLock：拿不到就走</h3>
+<pre class="language-java"><code>if (lock.tryLock()) {
+    try {
+        // 拿到锁了
+    } finally {
+        lock.unlock();
+    }
+} else {
+    // 没拿到，做别的
+}
+
+// 带超时
+if (lock.tryLock(1, TimeUnit.SECONDS)) {
+    try {
+        // ...
+    } finally {
+        lock.unlock();
+    }
+}</code></pre>
+<p>用途：避免死锁（等不到就撤）。</p>
+<h3 id="23-可中断锁">2.3 可中断锁</h3>
+<pre class="language-java"><code>try {
+    lock.lockInterruptibly();     // 等待时可以被 interrupt
+} catch (InterruptedException e) {
+    Thread.currentThread().interrupt();
+}</code></pre>
+<h3 id="24-公平锁">2.4 公平锁</h3>
+<pre class="language-java"><code>new ReentrantLock(true);      // 公平：按等待顺序
+new ReentrantLock(false);     // 非公平（默认）：允许插队，吞吐更高</code></pre>
+<p>一般用非公平，除非有明确公平需求。</p>
+<h3 id="25-condition精确唤醒">2.5 Condition：精确唤醒</h3>
+<pre class="language-java"><code>ReentrantLock lock = new ReentrantLock();
+Condition notFull = lock.newCondition();
+Condition notEmpty = lock.newCondition();
+
+// 生产者
+lock.lock();
+try {
+    while (queue.size() == max) {
+        notFull.await();          // 等「不满」
+    }
+    queue.add(item);
+    notEmpty.signalAll();         // 通知「不空」
+} finally {
+    lock.unlock();
+}</code></pre>
+<p>对比 <code>wait/notify</code>：<code>Condition</code> 可以分组唤醒，不用 <code>notifyAll</code> 唤醒所有。</p>
+<h3 id="26-synchronized-vs-lock">2.6 synchronized vs Lock</h3>
+<table><thead><tr><th></th><th>synchronized</th><th>ReentrantLock</th></tr></thead><tbody><tr><td>用法</td><td>简单</td><td>需 try/finally</td></tr><tr><td>可中断</td><td>否</td><td>是</td></tr><tr><td>超时</td><td>否</td><td>是（tryLock）</td></tr><tr><td>公平</td><td>否</td><td>可配</td></tr><tr><td>多条件</td><td>否</td><td>是</td></tr><tr><td>性能</td><td>优化后差不多</td><td>高竞争下略好</td></tr></tbody></table>
+<p>建议：<strong>简单场景用 <code>synchronized</code>，需要高级功能再用 <code>Lock</code>。</strong></p>
+<hr>
+<h2 id="3-读写锁">3. 读写锁</h2>
+<p>读多写少时，多个读可以同时进行：</p>
+<pre class="language-java"><code>import java.util.concurrent.locks.ReentrantReadWriteLock;
+
+class Cache {
+    private final ReentrantReadWriteLock rw = new ReentrantReadWriteLock();
+    private final Map&lt;String, String&gt; map = new HashMap&lt;&gt;();
+
+    public String get(String key) {
+        rw.readLock().lock();
+        try {
+            return map.get(key);
+        } finally {
+            rw.readLock().unlock();
+        }
+    }
+
+    public void put(String key, String value) {
+        rw.writeLock().lock();
+        try {
+            map.put(key, value);
+        } finally {
+            rw.writeLock().unlock();
+        }
+    }
+}</code></pre>
+<p>规则：</p>
+<table><thead><tr><th>操作</th><th>读锁</th><th>写锁</th></tr></thead><tbody><tr><td>读 + 读</td><td>并行</td><td>互斥</td></tr><tr><td>读 + 写</td><td>互斥</td><td>互斥</td></tr><tr><td>写 + 写</td><td>互斥</td><td>互斥</td></tr></tbody></table>
+<p>注意：读锁<strong>不能升级</strong>为写锁（会死锁），写锁可以降级为读锁。</p>
+<p><code>StampedLock</code> 是更快的版本（乐观读），但 API 复杂，一般用不到。</p>
+<hr>
+<h2 id="4-原子类与-cas">4. 原子类与 CAS</h2>
+<h3 id="41-原子类">4.1 原子类</h3>
+<pre class="language-java"><code>import java.util.concurrent.atomic.*;
+
+AtomicInteger count = new AtomicInteger(0);
+count.incrementAndGet();          // ++count
+count.getAndIncrement();          // count++
+count.addAndGet(5);
+count.compareAndSet(0, 1);        // 是 0 才改成 1
+
+AtomicLong total = new AtomicLong();
+AtomicBoolean running = new AtomicBoolean(true);
+AtomicReference&lt;String&gt; ref = new AtomicReference&lt;&gt;("init");</code></pre>
+<h3 id="42-为什么快cas">4.2 为什么快：CAS</h3>
+<p>CAS（Compare And Swap）：比较并交换，CPU 指令级原子操作。</p>
+<pre class="language-text"><code>if (当前值 == 期望值) {
+    改成新值;
+    return true;
+} else {
+    return false;
+}</code></pre>
+<p>失败就重试（自旋）：</p>
+<pre class="language-java"><code>do {
+    int old = count.get();
+    int next = old + 1;
+} while (!count.compareAndSet(old, next));</code></pre>
+<h3 id="43-aba-问题">4.3 ABA 问题</h3>
+<p>值从 A 变 B 又变回 A，CAS 察觉不到，可能出错。</p>
+<p>解决：加版本号。</p>
+<pre class="language-java"><code>AtomicStampedReference&lt;String&gt; ref =
+        new AtomicStampedReference&lt;&gt;("A", 0);
+
+int stamp = ref.getStamp();
+ref.compareAndSet("A", "C", stamp, stamp + 1);</code></pre>
+<p>日常业务很少遇到，知道有这回事即可。</p>
+<h3 id="44-longadder高并发计数">4.4 LongAdder（高并发计数）</h3>
+<pre class="language-java"><code>LongAdder adder = new LongAdder();
+adder.increment();
+long sum = adder.sum();</code></pre>
+<p>内部用「分段累加」，高并发下比 <code>AtomicLong</code> 快。</p>
+<table><thead><tr><th></th><th>AtomicLong</th><th>LongAdder</th></tr></thead><tbody><tr><td>高并发写</td><td>慢（都抢一个值）</td><td>快（分散到多个格子）</td></tr><tr><td>读</td><td>快</td><td>稍慢（要汇总）</td></tr><tr><td>适用</td><td>读写均衡</td><td>写多读少</td></tr></tbody></table>
+<hr>
+<h2 id="5-线程间通信">5. 线程间通信</h2>
+<h3 id="51-wait--notify">5.1 wait / notify</h3>
+<pre class="language-java"><code>class Queue {
+    private final LinkedList&lt;Integer&gt; list = new LinkedList&lt;&gt;();
+    private final int max = 10;
+
+    public synchronized void put(int v) throws InterruptedException {
+        while (list.size() == max) {
+            wait();                  // 满了就等
+        }
+        list.add(v);
+        notifyAll();                 // 通知消费者
+    }
+
+    public synchronized int take() throws InterruptedException {
+        while (list.isEmpty()) {
+            wait();                  // 空了就等
+        }
+        int v = list.removeFirst();
+        notifyAll();                 // 通知生产者
+        return v;
+    }
+}</code></pre>
+<p>三条铁律：</p>
+<table><thead><tr><th>规则</th><th>说明</th></tr></thead><tbody><tr><td><code>wait</code> 必须在 <code>synchronized</code> 里</td><td>否则抛 <code>IllegalMonitorStateException</code></td></tr><tr><td>用 <code>while</code> 不用 <code>if</code></td><td>防止虚假唤醒</td></tr><tr><td>用 <code>notifyAll</code> 不用 <code>notify</code></td><td>防止唤醒错线程</td></tr></tbody></table>
+<h3 id="52-为什么用-while">5.2 为什么用 while</h3>
+<pre class="language-java"><code>// 错：被唤醒后不检查条件
+if (list.isEmpty()) {
+    wait();
+}
+
+// 对：醒来后再检查一次
+while (list.isEmpty()) {
+    wait();
+}</code></pre>
+<p>线程可能被「虚假唤醒」（没通知就醒），也可能条件又变了。</p>
+<h3 id="53-管道通信piped">5.3 管道通信（Piped）</h3>
+<pre class="language-java"><code>PipedInputStream in = new PipedInputStream();
+PipedOutputStream out = new PipedOutputStream(in);</code></pre>
+<p>少见，一般用队列代替。</p>
+<hr>
+<h2 id="6-同步工具类">6. 同步工具类</h2>
+<h3 id="61-countdownlatch等-n-个任务完成">6.1 CountDownLatch：等 N 个任务完成</h3>
+<pre class="language-java"><code>CountDownLatch latch = new CountDownLatch(3);
+
+for (int i = 0; i &lt; 3; i++) {
+    int id = i;
+    new Thread(() -&gt; {
+        try {
+            System.out.println("任务 " + id + " 开始");
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            latch.countDown();       // 计数 -1
+        }
+    }).start();
+}
+
+latch.await();                       // 等计数到 0
+System.out.println("全部完成");</code></pre>
+<p><strong>一次性</strong>：计数到 0 就不能再用。</p>
+<h3 id="62-cyclicbarriern-个线程到齐再一起走">6.2 CyclicBarrier：N 个线程到齐再一起走</h3>
+<pre class="language-java"><code>CyclicBarrier barrier = new CyclicBarrier(3, () -&gt; System.out.println("到齐了"));
+
+for (int i = 0; i &lt; 3; i++) {
+    new Thread(() -&gt; {
+        try {
+            System.out.println(Thread.currentThread().getName() + " 到了");
+            barrier.await();          // 等其他人
+            System.out.println(Thread.currentThread().getName() + " 出发");
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }).start();
+}</code></pre>
+<p>和 CountDownLatch 的区别：</p>
+<table><thead><tr><th></th><th>CountDownLatch</th><th>CyclicBarrier</th></tr></thead><tbody><tr><td>复用</td><td>不能</td><td>可以（循环使用）</td></tr><tr><td>谁等谁</td><td>主线程等子线程</td><td>线程互相等</td></tr><tr><td>计数</td><td>递减到 0</td><td>递增到 N</td></tr></tbody></table>
+<h3 id="63-semaphore限制并发数">6.3 Semaphore：限制并发数</h3>
+<pre class="language-java"><code>Semaphore sem = new Semaphore(3);     // 最多 3 个同时
+
+for (int i = 0; i &lt; 10; i++) {
+    new Thread(() -&gt; {
+        try {
+            sem.acquire();            // 拿许可
+            System.out.println(Thread.currentThread().getName() + " 进入");
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            sem.release();            // 还许可
+        }
+    }).start();
+}</code></pre>
+<p>用途：限流、连接池、控制并发访问数量。</p>
+<h3 id="64-exchanger两个线程交换数据">6.4 Exchanger：两个线程交换数据</h3>
+<pre class="language-java"><code>Exchanger&lt;String&gt; exchanger = new Exchanger&lt;&gt;();
+
+new Thread(() -&gt; {
+    String data = exchanger.exchange("来自 A");
+    System.out.println("A 收到：" + data);
+}).start();
+
+new Thread(() -&gt; {
+    String data = exchanger.exchange("来自 B");
+    System.out.println("B 收到：" + data);
+}).start();</code></pre>
+<h3 id="65-phaser多阶段同步了解">6.5 Phaser：多阶段同步（了解）</h3>
+<pre class="language-java"><code>Phaser phaser = new Phaser(3);
+phaser.arriveAndAwaitAdvance();      // 阶段 1
+phaser.arriveAndAwaitAdvance();      // 阶段 2</code></pre>
+<p>适合分阶段的任务，日常少用。</p>
+<h3 id="66-工具对比">6.6 工具对比</h3>
+<table><thead><tr><th>工具</th><th>作用</th><th>能否复用</th></tr></thead><tbody><tr><td><code>CountDownLatch</code></td><td>等 N 个完成</td><td>否</td></tr><tr><td><code>CyclicBarrier</code></td><td>N 个到齐</td><td>是</td></tr><tr><td><code>Semaphore</code></td><td>限并发数</td><td>是</td></tr><tr><td><code>Exchanger</code></td><td>两线程交换</td><td>是</td></tr><tr><td><code>Phaser</code></td><td>多阶段</td><td>是</td></tr></tbody></table>
+<hr>
+<h2 id="7-threadlocal">7. ThreadLocal</h2>
+<h3 id="71-作用">7.1 作用</h3>
+<p>给每个线程一份独立的变量副本：</p>
+<pre class="language-java"><code>ThreadLocal&lt;Integer&gt; tl = ThreadLocal.withInitial(() -&gt; 0);
+
+tl.set(1);
+tl.get();          // 1
+
+tl.remove();       // 用完清理</code></pre>
+<p>两个线程各设各的，互不影响。</p>
+<h3 id="72-典型场景">7.2 典型场景</h3>
+<table><thead><tr><th>场景</th><th>说明</th></tr></thead><tbody><tr><td>用户上下文</td><td>存当前登录用户</td></tr><tr><td>数据库连接</td><td>一个线程一个连接</td></tr><tr><td>日期格式化</td><td><code>SimpleDateFormat</code> 非线程安全</td></tr><tr><td>请求追踪</td><td>存 reqId</td></tr></tbody></table>
+<pre class="language-java"><code>public class UserContext {
+    private static final ThreadLocal&lt;String&gt; USER = new ThreadLocal&lt;&gt;();
+
+    public static void set(String user) {
+        USER.set(user);
+    }
+
+    public static String get() {
+        return USER.get();
+    }
+
+    public static void clear() {
+        USER.remove();
+    }
+}</code></pre>
+<h3 id="73-内存泄漏">7.3 内存泄漏</h3>
+<p>线程池里的线程是复用的，如果 <code>ThreadLocal</code> 用完不清理：</p>
+<ul><li>线程不销毁 → <code>ThreadLocalMap</code> 的 value 一直引用对象；</li><li>对象无法回收 → 内存泄漏。</li></ul>
+<p><strong>结论：用完必须 <code>remove()</code>。</strong></p>
+<pre class="language-java"><code>try {
+    UserContext.set("小明");
+    // 业务
+} finally {
+    UserContext.clear();      // 一定要清
+}</code></pre>
+<h3 id="74-threadlocal-原理">7.4 ThreadLocal 原理</h3>
+<p>每个 <code>Thread</code> 里有一个 <code>ThreadLocalMap</code>，key 是 <code>ThreadLocal</code> 的弱引用，value 是强引用。</p>
+<p>弱引用 key：ThreadLocal 对象被回收后，key 变 null，但 value 还在 → 必须 <code>remove</code>。</p>
+<hr>
+<h2 id="8-completablefuture">8. CompletableFuture</h2>
+<h3 id="81-创建">8.1 创建</h3>
+<pre class="language-java"><code>CompletableFuture&lt;String&gt; f1 = CompletableFuture.completedFuture("立即完成");
+
+CompletableFuture&lt;String&gt; f2 = CompletableFuture.supplyAsync(() -&gt; {
+    return "异步结果";                 // 默认用 ForkJoinPool
+});
+
+CompletableFuture&lt;Void&gt; f3 = CompletableFuture.runAsync(() -&gt; {
+    System.out.println("没有返回值");
+});</code></pre>
+<h3 id="82-链式处理">8.2 链式处理</h3>
+<pre class="language-java"><code>CompletableFuture.supplyAsync(() -&gt; "hello")
+        .thenApply(s -&gt; s.toUpperCase())      // 转换（有返回值）
+        .thenAccept(s -&gt; System.out.println(s))  // 消费（无返回值）
+        .thenRun(() -&gt; System.out.println("结束"));  // 再执行</code></pre>
+<table><thead><tr><th>方法</th><th>参数</th><th>返回</th></tr></thead><tbody><tr><td><code>thenApply</code></td><td><code>Function</code></td><td>新值</td></tr><tr><td><code>thenAccept</code></td><td><code>Consumer</code></td><td>void</td></tr><tr><td><code>thenRun</code></td><td><code>Runnable</code></td><td>void</td></tr></tbody></table>
+<h3 id="83-组合">8.3 组合</h3>
+<pre class="language-java"><code>// 两个都完成，合并结果
+CompletableFuture&lt;Integer&gt; sum =
+        CompletableFuture.supplyAsync(() -&gt; 1)
+                .thenCombine(CompletableFuture.supplyAsync(() -&gt; 2),
+                        Integer::sum);        // 3
+
+// 两个都完成，做后续
+CompletableFuture.allOf(f1, f2)
+        .thenRun(() -&gt; System.out.println("都完成了"));
+
+// 谁先完成用谁
+CompletableFuture.anyOf(f1, f2)
+        .thenAccept(v -&gt; System.out.println("先完成的是：" + v));</code></pre>
+<h3 id="84-异常处理">8.4 异常处理</h3>
+<pre class="language-java"><code>CompletableFuture.supplyAsync(() -&gt; {
+    if (true) throw new RuntimeException("出错了");
+    return "ok";
+}).exceptionally(e -&gt; {
+    System.out.println("捕获：" + e.getMessage());
+    return "默认值";
+});
+
+// 或 handle
+.thenApply(...)
+.handle((result, error) -&gt; {
+    if (error != null) {
+        return "error";
+    }
+    return result;
+});</code></pre>
+<h3 id="85-超时">8.5 超时</h3>
+<pre class="language-java"><code>CompletableFuture&lt;String&gt; future = CompletableFuture.supplyAsync(() -&gt; {
+    sleep(5000);
+    return "慢结果";
+});
+
+String result = future.get(2, TimeUnit.SECONDS);   // 2 秒没完成抛 TimeoutException
+
+// 或者 orTimeout（JDK 9+）
+future.orTimeout(2, TimeUnit.SECONDS);</code></pre>
+<h3 id="86-指定线程池">8.6 指定线程池</h3>
+<pre class="language-java"><code>ExecutorService pool = Executors.newFixedThreadPool(4);
+
+CompletableFuture.supplyAsync(() -&gt; "结果", pool)
+        .thenApplyAsync(s -&gt; s + "!", pool);</code></pre>
+<p>不指定时用 <code>ForkJoinPool.commonPool()</code>，默认线程数 = CPU 核数 - 1。</p>
+<p><strong>注意</strong>：<code>commonPool</code> 是全局共享的，阻塞任务多了会影响所有使用它的地方，生产建议自己传线程池。</p>
+<h3 id="87-与-future-对比">8.7 与 Future 对比</h3>
+<table><thead><tr><th></th><th>Future</th><th>CompletableFuture</th></tr></thead><tbody><tr><td>取结果</td><td><code>get()</code> 阻塞</td><td>回调 <code>thenApply</code></td></tr><tr><td>组合</td><td>不能</td><td><code>thenCombine</code>/<code>allOf</code></td></tr><tr><td>异常</td><td><code>get</code> 抛</td><td><code>exceptionally</code></td></tr><tr><td>手动完成</td><td>不能</td><td><code>complete()</code></td></tr></tbody></table>
+<hr>
+<h2 id="9-本卷小结与练习">9. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>synchronized</td><td>锁对象，范围小，finally 释放</td></tr><tr><td>Lock</td><td>可超时、可中断、可公平，unlock 放 finally</td></tr><tr><td>读写锁</td><td>读并行、写互斥</td></tr><tr><td>原子类</td><td>CAS 无锁，LongAdder 高并发</td></tr><tr><td>通信</td><td><code>wait</code> 配 <code>while</code>，用 <code>notifyAll</code></td></tr><tr><td>工具</td><td>Latch 等一次、Barrier 可复用、Semaphore 限流</td></tr><tr><td>ThreadLocal</td><td>用完 remove，否则泄漏</td></tr><tr><td>CompletableFuture</td><td>链式、组合、异常、超时</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 <code>synchronized</code> 和 <code>ReentrantLock</code> 各写一个计数器，比较写法；</li><li>用 <code>wait/notify</code> 实现一个容量 5 的阻塞队列；</li><li>用 <code>CountDownLatch</code> 等 5 个任务完成；</li><li>用 <code>Semaphore</code> 限制最多 3 个线程同时访问；</li><li>用 <code>ThreadLocal</code> 存请求 ID，并验证多线程互不影响；</li><li>用 <code>CompletableFuture</code> 并发调 3 个接口并合并结果。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

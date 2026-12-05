@@ -368,7 +368,7 @@ ALI、Temp、User 这种「首字母大写 / 全大写」混用，在不同数�
 
     public class DbConfig {
         private String ip;
-        private String port;
+        private String dbPort;
         private String dbName;
         private String user;
         private String password;

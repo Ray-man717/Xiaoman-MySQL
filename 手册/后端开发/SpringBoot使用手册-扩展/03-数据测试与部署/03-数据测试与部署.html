@@ -310,7 +310,7 @@ class EmsRepositoryTest { ... }</code></pre>
 java -jar target/demo-0.0.1-SNAPSHOT.jar</code></pre>
 <p>Spring Boot 的 jar 是「可执行 jar」，内嵌 Tomcat，直接跑。</p>
 <h3 id="82-改端口配置">8.2 改端口/配置</h3>
-<pre class="language-bash"><code>java -jar demo.jar --server.port=9090
+<pre class="language-bash"><code>java -jar demo.jar --server.dbPort=9090
 java -jar demo.jar --spring.profiles.active=prod</code></pre>
 <h3 id="83-docker-部署">8.3 Docker 部署</h3>
 <p><code>Dockerfile</code>：</p>
@@ -331,7 +331,7 @@ docker run -d -p 8080:8080 --name demo demo:1.0</code></pre>
 <h3 id="小结">小结</h3>
 <table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>数据</td><td>JdbcTemplate / MyBatis / JPA 三选一</td></tr><tr><td>事务</td><td><code>@Transactional</code>，public 方法，注意失效</td></tr><tr><td>配置</td><td><code>@ConfigurationProperties</code> + 多 profile</td></tr><tr><td>日志</td><td>默认 Logback，<code>logging.level</code> 调</td></tr><tr><td>测试</td><td><code>@SpringBootTest</code> + MockMvc</td></tr><tr><td>部署</td><td><code>mvn package</code> 打 jar，<code>java -jar</code> 或 Docker</td></tr></tbody></table>
 <h3 id="练习">练习</h3>
-<ol><li>用 JdbcTemplate 写一个完整 CRUD 的 Dao；</li><li>集成 MyBatis，写一个分页查询；</li><li>给一个「插入 + 更新」方法加 <code>@Transactional</code>，故意抛异常验证回滚；</li><li>用 MockMvc 给 <code>/hello</code> 写一个测试；</li><li>打成 jar，在命令行用 <code>--server.port=9090</code> 启动。</li></ol>
+<ol><li>用 JdbcTemplate 写一个完整 CRUD 的 Dao；</li><li>集成 MyBatis，写一个分页查询；</li><li>给一个「插入 + 更新」方法加 <code>@Transactional</code>，故意抛异常验证回滚；</li><li>用 MockMvc 给 <code>/hello</code> 写一个测试；</li><li>打成 jar，在命令行用 <code>--server.dbPort=9090</code> 启动。</li></ol>
 <hr>
 </article>
 <script>

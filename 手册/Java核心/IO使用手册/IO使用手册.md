@@ -430,7 +430,7 @@ try (Reader reader = Files.newBufferedReader(Path.of("config.properties"), Stand
     prop.load(reader);
 }
 String ip = prop.getProperty("db.ip", "127.0.0.1");
-String port = prop.getProperty("db.port", "3306");
+String dbPort = prop.getProperty("db.dbPort", "3306");
 
 // 写（会覆盖整个文件）
 try (Writer writer = Files.newBufferedWriter(Path.of("config.properties"), StandardCharsets.UTF_8)) {
@@ -685,8 +685,8 @@ PrintWriter out = new PrintWriter(
 ```java
 package com.github.rayman717.io;
 
-import com.github.rayman717.entity.ServerConfig;
-import com.github.rayman717.util.ServerConfigManager;
+import com.github.rayman717.entity.Config.ServerConfig;
+import com.github.rayman717.util.Config.ServerConfigManager;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
@@ -729,8 +729,8 @@ public class EmsCsvExporter {
 
     /** 查询 ems 表并写成 CSV */
     private static int export(Path target) throws Exception {
-        ServerConfig config = ServerConfigManager.getDbConfig();
-        String url = "jdbc:mysql://" + config.ip + ":3306/" + config.dbName
+        ServerConfig config = ServerConfigManager.getServerConfig();
+        String url = "jdbc:mysql://" + config.ServerTcpIP + ":3306/" + config.dbName
                 + "?useSSL=false&characterEncoding=utf8";
         String sql = "SELECT id, ALI, Temp, Humidity, `Time` FROM ems ORDER BY id";
 
@@ -1030,7 +1030,7 @@ try (Reader r = Files.newBufferedReader(Path.of("config.properties"), StandardCh
     prop.load(r);
 }
 String ip = prop.getProperty("db.ip", "127.0.0.1");
-int port = Integer.parseInt(prop.getProperty("db.port", "3306"));
+int dbPort = Integer.parseInt(prop.getProperty("db.dbPort", "3306"));
 ```
 
 ### 五、临时文件与文件名

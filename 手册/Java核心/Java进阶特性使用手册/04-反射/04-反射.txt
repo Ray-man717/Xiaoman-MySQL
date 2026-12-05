@@ -349,12 +349,12 @@ InvocationTargetException 要这样看真实原因：
     
     class Config {
         @DefaultValue("8080")
-        private int port;
+        private int dbPort;
     
         @DefaultValue("127.0.0.1")
         private String ip;
     
-        public int getPort() { return port; }
+        public int getPort() { return dbPort; }
         public String getIp() { return ip; }
     }
     

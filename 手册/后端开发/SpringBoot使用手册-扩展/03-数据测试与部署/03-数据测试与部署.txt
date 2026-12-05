@@ -304,7 +304,7 @@ Spring Boot 的 jar 是「可执行 jar」，内嵌 Tomcat，直接跑。
 8.2 改端口/配置
 ········································
 
-    java -jar demo.jar --server.port=9090
+    java -jar demo.jar --server.dbPort=9090
     java -jar demo.jar --spring.profiles.active=prod
 
 8.3 Docker 部署
@@ -372,6 +372,6 @@ Dockerfile：
   2. 集成 MyBatis，写一个分页查询；
   3. 给一个「插入 + 更新」方法加 @Transactional，故意抛异常验证回滚；
   4. 用 MockMvc 给 /hello 写一个测试；
-  5. 打成 jar，在命令行用 --server.port=9090 启动。
+  5. 打成 jar，在命令行用 --server.dbPort=9090 启动。
 
 ------------------------------------------------------------------------

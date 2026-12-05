@@ -245,7 +245,7 @@ ENTRYPOINT ["java", "-Xms256m", "-Xmx512m", "-jar", "app.jar"]</code></pre>
 <h3 id="43-应用配置">4.3 应用配置</h3>
 <p><code>application-prod.yml</code>：</p>
 <pre class="language-yaml"><code>server:
-  port: 8080
+  dbPort: 8080
 
 spring:
   datasource:
@@ -286,7 +286,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
 <table><thead><tr><th>基础镜像</th><th>大小</th></tr></thead><tbody><tr><td><code>openjdk:17</code></td><td>~470MB</td></tr><tr><td><code>eclipse-temurin:17-jre</code></td><td>~270MB</td></tr><tr><td><code>eclipse-temurin:17-jre-alpine</code></td><td>~160MB</td></tr></tbody></table>
 <hr>
 <h2 id="6-常见问题">6. 常见问题</h2>
-<table><thead><tr><th>问题</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>时区不对</td><td>时间差 8 小时</td><td>设 <code>TZ=Asia/Shanghai</code> + 链接时区</td></tr><tr><td>连不上数据库</td><td><code>Connection refused</code></td><td>用容器名、同网络、等就绪</td></tr><tr><td>端口冲突</td><td><code>port is already allocated</code></td><td>换宿主机端口</td></tr><tr><td>容器退出</td><td><code>Exited (1)</code></td><td><code>docker logs</code> 看原因</td></tr><tr><td>数据丢了</td><td>删容器后没了</td><td>用卷</td></tr><tr><td>内存不足</td><td>容器被 OOM Kill</td><td>加 <code>-Xmx</code>、调 Docker 内存</td></tr><tr><td>日志太大</td><td>磁盘满</td><td>配日志轮转</td></tr><tr><td>Windows 路径错</td><td>挂载失败</td><td>用 <code>//</code> 或 WSL 路径</td></tr><tr><td>构建很慢</td><td>每次下依赖</td><td>分层缓存、先 COPY pom</td></tr></tbody></table>
+<table><thead><tr><th>问题</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>时区不对</td><td>时间差 8 小时</td><td>设 <code>TZ=Asia/Shanghai</code> + 链接时区</td></tr><tr><td>连不上数据库</td><td><code>Connection refused</code></td><td>用容器名、同网络、等就绪</td></tr><tr><td>端口冲突</td><td><code>dbPort is already allocated</code></td><td>换宿主机端口</td></tr><tr><td>容器退出</td><td><code>Exited (1)</code></td><td><code>docker logs</code> 看原因</td></tr><tr><td>数据丢了</td><td>删容器后没了</td><td>用卷</td></tr><tr><td>内存不足</td><td>容器被 OOM Kill</td><td>加 <code>-Xmx</code>、调 Docker 内存</td></tr><tr><td>日志太大</td><td>磁盘满</td><td>配日志轮转</td></tr><tr><td>Windows 路径错</td><td>挂载失败</td><td>用 <code>//</code> 或 WSL 路径</td></tr><tr><td>构建很慢</td><td>每次下依赖</td><td>分层缓存、先 COPY pom</td></tr></tbody></table>
 <h3 id="61-看容器为什么退出">6.1 看容器为什么退出</h3>
 <pre class="language-bash"><code>docker ps -a
 docker logs &lt;容器名&gt;

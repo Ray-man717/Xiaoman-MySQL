@@ -186,7 +186,7 @@ ENTRYPOINT ["java", "-jar", "app.jar"]</code></pre>
 <p><code>CMD</code> vs <code>ENTRYPOINT</code>：</p>
 <table><thead><tr><th></th><th>CMD</th><th>ENTRYPOINT</th></tr></thead><tbody><tr><td><code>docker run</code> 后加参数</td><td>覆盖</td><td>追加</td></tr><tr><td>用途</td><td>默认命令</td><td>固定入口</td></tr></tbody></table>
 <pre class="language-dockerfile"><code>ENTRYPOINT ["java", "-jar", "app.jar"]
-# docker run demo --server.port=9090 → java -jar app.jar --server.port=9090</code></pre>
+# docker run demo --server.dbPort=9090 → java -jar app.jar --server.dbPort=9090</code></pre>
 <h3 id="52-构建">5.2 构建</h3>
 <pre class="language-bash"><code>docker build -t demo:1.0 .
 docker build -t demo:1.0 -f Dockerfile.prod .</code></pre>

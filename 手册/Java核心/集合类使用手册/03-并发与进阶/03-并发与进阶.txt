@@ -552,7 +552,7 @@ Properties 继承 Hashtable<Object, Object>，专门用来读写配置文件（�
         prop.load(reader);
     }
     String ip = prop.getProperty("db.ip", "127.0.0.1");    // 第二个参数是默认值
-    String port = prop.getProperty("db.port", "3306");
+    String dbPort = prop.getProperty("db.dbPort", "3306");
     
     // 遍历所有键值
     for (String name : prop.stringPropertyNames()) {
@@ -560,7 +560,7 @@ Properties 继承 Hashtable<Object, Object>，专门用来读写配置文件（�
     }
     
     // 写回（整文件覆盖）
-    prop.setProperty("db.port", "3307");
+    prop.setProperty("db.dbPort", "3307");
     try (Writer writer = Files.newBufferedWriter(Path.of("config.properties"), StandardCharsets.UTF_8)) {
         prop.store(writer, "Database Configuration");
     }

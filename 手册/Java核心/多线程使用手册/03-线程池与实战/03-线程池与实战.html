@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Java 多线程使用手册（卷三：线程池与实战）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="java-多线程使用手册卷三线程池与实战">Java 多线程使用手册（卷三：线程池与实战）</h1>
+<blockquote><p>手动 <code>new Thread</code> 在高并发下会拖垮系统。这一卷讲线程池：参数怎么配、队列怎么选、拒绝怎么办、怎么监控和关闭，最后做几个实战。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-为什么需要线程池">为什么需要线程池</a></li><li><a href="#2-executor-体系">Executor 体系</a></li><li><a href="#3-threadpoolexecutor-七个参数">ThreadPoolExecutor 七个参数</a></li><li><a href="#4-常见线程池与风险">常见线程池与风险</a></li><li><a href="#5-队列选择">队列选择</a></li><li><a href="#6-拒绝策略">拒绝策略</a></li><li><a href="#7-线程池大小估算">线程池大小估算</a></li><li><a href="#8-监控与优雅关闭">监控与优雅关闭</a></li><li><a href="#9-生产者消费者三种写法">生产者消费者三种写法</a></li><li><a href="#10-并发问题排查">并发问题排查</a></li><li><a href="#11-实战批量任务并发">实战：批量任务并发</a></li><li><a href="#12-swing--javafx-线程规则">Swing / JavaFX 线程规则</a></li><li><a href="#13-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-为什么需要线程池">1. 为什么需要线程池</h2>
+<table><thead><tr><th>手动 new Thread 的问题</th><th>说明</th></tr></thead><tbody><tr><td>创建销毁开销</td><td>每个线程约 1MB 栈</td></tr><tr><td>数量不可控</td><td>请求一多就创建成百上千个</td></tr><tr><td>无法复用</td><td>任务结束线程就没了</td></tr><tr><td>无法统一管理</td><td>不能监控、不能限流</td></tr></tbody></table>
+<p>线程池：</p>
+<pre class="language-text"><code>提交任务 → 核心线程 → 队列 → 最大线程 → 拒绝策略</code></pre>
+<hr>
+<h2 id="2-executor-体系">2. Executor 体系</h2>
+<pre class="language-text"><code>Executor（接口，只有 execute）
+  └─ ExecutorService（submit / shutdown）
+       ├─ ThreadPoolExecutor（核心实现）
+       └─ ScheduledExecutorService（定时任务）</code></pre>
+<p>最常用的创建方式：</p>
+<pre class="language-java"><code>// 标准写法（推荐）
+ExecutorService pool = new ThreadPoolExecutor(
+        4, 8, 60, TimeUnit.SECONDS,
+        new ArrayBlockingQueue&lt;&gt;(100),
+        new ThreadPoolExecutor.CallerRunsPolicy());</code></pre>
+<pre class="language-java"><code>// 工具类（简单但不推荐用于生产）
+ExecutorService p1 = Executors.newFixedThreadPool(4);
+ExecutorService p2 = Executors.newCachedThreadPool();
+ScheduledExecutorService p3 = Executors.newScheduledThreadPool(2);</code></pre>
+<h3 id="21-submit-vs-execute">2.1 submit vs execute</h3>
+<pre class="language-java"><code>pool.execute(() -&gt; System.out.println("无返回值"));
+
+Future&lt;Integer&gt; future = pool.submit(() -&gt; 42);
+int result = future.get();</code></pre>
+<table><thead><tr><th>方法</th><th>返回值</th><th>异常</th></tr></thead><tbody><tr><td><code>execute</code></td><td>void</td><td>直接抛</td></tr><tr><td><code>submit</code></td><td><code>Future</code></td><td>包在 <code>Future.get()</code> 里</td></tr></tbody></table>
+<hr>
+<h2 id="3-threadpoolexecutor-七个参数">3. ThreadPoolExecutor 七个参数</h2>
+<pre class="language-java"><code>new ThreadPoolExecutor(
+        corePoolSize,      // 1. 核心线程数
+        maximumPoolSize,   // 2. 最大线程数
+        keepAliveTime,     // 3. 空闲存活时间
+        TimeUnit.SECONDS,  // 4. 时间单位
+        workQueue,         // 5. 任务队列
+        threadFactory,     // 6. 线程工厂
+        handler            // 7. 拒绝策略
+);</code></pre>
+<h3 id="31-执行流程">3.1 执行流程</h3>
+<pre class="language-text"><code>提交任务
+  ↓
+线程数 &lt; corePoolSize？ → 是 → 创建核心线程执行
+  ↓ 否
+队列未满？ → 是 → 放队列等待
+  ↓ 否
+线程数 &lt; maximumPoolSize？ → 是 → 创建非核心线程
+  ↓ 否
+执行拒绝策略</code></pre>
+<p>关键认知：<strong>先排队，队列满了才扩线程</strong>，不是「先扩线程再排队」。</p>
+<h3 id="32-各参数含义">3.2 各参数含义</h3>
+<table><thead><tr><th>参数</th><th>说明</th><th>建议</th></tr></thead><tbody><tr><td><code>corePoolSize</code></td><td>常驻线程数</td><td>按任务类型定</td></tr><tr><td><code>maximumPoolSize</code></td><td>上限</td><td>一般 core 的 2 倍</td></tr><tr><td><code>keepAliveTime</code></td><td>非核心线程空闲多久回收</td><td>60 秒</td></tr><tr><td><code>workQueue</code></td><td>排队队列</td><td><strong>有界</strong></td></tr><tr><td><code>threadFactory</code></td><td>线程命名</td><td>自定义，方便排查</td></tr><tr><td><code>handler</code></td><td>拒绝策略</td><td>别用默认 Abort</td></tr></tbody></table>
+<h3 id="33-线程工厂">3.3 线程工厂</h3>
+<pre class="language-java"><code>ThreadFactory factory = r -&gt; {
+    Thread t = new Thread(r);
+    t.setName("ems-pool-" + t.getId());
+    t.setDaemon(false);
+    return t;
+};</code></pre>
+<p>好名字排查时一眼看出是哪个池。</p>
+<hr>
+<h2 id="4-常见线程池与风险">4. 常见线程池与风险</h2>
+<table><thead><tr><th>方法</th><th>行为</th><th>风险</th></tr></thead><tbody><tr><td><code>newFixedThreadPool(n)</code></td><td>固定 n 线程 + <strong>无界队列</strong></td><td>任务堆积 → OOM</td></tr><tr><td><code>newCachedThreadPool()</code></td><td>无上限线程 + 空闲 60 秒回收</td><td>线程爆炸</td></tr><tr><td><code>newSingleThreadExecutor()</code></td><td>1 线程 + 无界队列</td><td>任务堆积</td></tr><tr><td><code>newScheduledThreadPool(n)</code></td><td>定时任务</td><td>任务堆积</td></tr></tbody></table>
+<p>阿里巴巴 Java 开发手册明确：<strong>不要用 <code>Executors</code> 创建线程池，要用 <code>ThreadPoolExecutor</code> 明确参数。</strong></p>
+<p>原因：<code>Executors</code> 的默认队列是 <code>LinkedBlockingQueue</code>（无界），任务一多就把内存撑爆。</p>
+<hr>
+<h2 id="5-队列选择">5. 队列选择</h2>
+<table><thead><tr><th>队列</th><th>特点</th><th>适用</th></tr></thead><tbody><tr><td><code>ArrayBlockingQueue(n)</code></td><td>有界数组</td><td>通用，推荐</td></tr><tr><td><code>LinkedBlockingQueue(n)</code></td><td>有界链表</td><td>高吞吐</td></tr><tr><td><code>SynchronousQueue</code></td><td>不存储，直接交给线程</td><td>缓存型线程池</td></tr><tr><td><code>PriorityBlockingQueue</code></td><td>按优先级</td><td>任务分优先级</td></tr><tr><td><code>DelayQueue</code></td><td>延迟到期</td><td>定时、缓存过期</td></tr></tbody></table>
+<p><strong>一定用有界队列</strong>，给一个明确的容量。</p>
+<pre class="language-java"><code>new ArrayBlockingQueue&lt;&gt;(1000)</code></pre>
+<p>队列容量估算：<code>容量 ≈ 平均QPS × 可接受等待秒数</code>。</p>
+<hr>
+<h2 id="6-拒绝策略">6. 拒绝策略</h2>
+<p>队列满、线程也满了，怎么办？</p>
+<table><thead><tr><th>策略</th><th>行为</th><th>风险</th></tr></thead><tbody><tr><td><code>AbortPolicy</code>（默认）</td><td>抛 <code>RejectedExecutionException</code></td><td>调用方要处理</td></tr><tr><td><code>CallerRunsPolicy</code></td><td>提交任务的线程自己执行</td><td>拖慢调用方（起限流作用）</td></tr><tr><td><code>DiscardPolicy</code></td><td>悄悄丢弃</td><td>丢任务，不报错</td></tr><tr><td><code>DiscardOldestPolicy</code></td><td>丢最老的，再试</td><td>丢任务</td></tr></tbody></table>
+<h3 id="61-自定义策略">6.1 自定义策略</h3>
+<pre class="language-java"><code>RejectedExecutionHandler handler = (r, executor) -&gt; {
+    // 记录日志、落盘、降级
+    log.warn("任务被拒绝，队列大小={}", executor.getQueue().size());
+    // 或者重新入队（谨慎）
+};</code></pre>
+<h3 id="62-怎么选">6.2 怎么选</h3>
+<table><thead><tr><th>场景</th><th>策略</th></tr></thead><tbody><tr><td>不能丢任务</td><td><code>CallerRunsPolicy</code> 或自己落盘重试</td></tr><tr><td>允许丢、要保护自己</td><td><code>DiscardPolicy</code> + 监控</td></tr><tr><td>内部任务、可重试</td><td>自定义 + 重试</td></tr><tr><td>测试环境</td><td><code>AbortPolicy</code>（暴露问题）</td></tr></tbody></table>
+<hr>
+<h2 id="7-线程池大小估算">7. 线程池大小估算</h2>
+<h3 id="71-经验公式">7.1 经验公式</h3>
+<table><thead><tr><th>任务类型</th><th>线程数</th></tr></thead><tbody><tr><td>CPU 密集（计算）</td><td>核数 + 1</td></tr><tr><td>IO 密集（读库、调接口）</td><td>核数 × 2（或更多）</td></tr></tbody></table>
+<pre class="language-java"><code>int cores = Runtime.getRuntime().availableProcessors();</code></pre>
+<h3 id="72-更精确的公式">7.2 更精确的公式</h3>
+<pre class="language-text"><code>线程数 = 核数 × (1 + 等待时间 / 计算时间)</code></pre>
+<p>例：一个任务计算 10ms、等数据库 90ms：</p>
+<pre class="language-text"><code>线程数 = 8 × (1 + 90/10) = 80</code></pre>
+<h3 id="73-现实建议">7.3 现实建议</h3>
+<table><thead><tr><th>做法</th><th>说明</th></tr></thead><tbody><tr><td>先按公式估</td><td>有个起点</td></tr><tr><td>压测调整</td><td>看吞吐和延迟</td></tr><tr><td>分池隔离</td><td>查库和调接口用不同池</td></tr><tr><td>不要过大</td><td>线程切换也有成本</td></tr></tbody></table>
+<hr>
+<h2 id="8-监控与优雅关闭">8. 监控与优雅关闭</h2>
+<h3 id="81-监控指标">8.1 监控指标</h3>
+<pre class="language-java"><code>ThreadPoolExecutor pool = ...;
+
+pool.getPoolSize();              // 当前线程数
+pool.getActiveCount();           // 活跃线程
+pool.getQueue().size();          // 排队任务
+pool.getCompletedTaskCount();    // 已完成
+pool.getLargestPoolSize();       // 历史最大</code></pre>
+<p>建议定期打日志或接监控：</p>
+<pre class="language-java"><code>if (pool.getQueue().size() &gt; 800) {
+    log.warn("线程池队列积压：{}", pool.getQueue().size());
+}</code></pre>
+<h3 id="82-优雅关闭">8.2 优雅关闭</h3>
+<pre class="language-java"><code>pool.shutdown();                          // 不再收新任务，等已提交的完成
+if (!pool.awaitTermination(60, TimeUnit.SECONDS)) {
+    pool.shutdownNow();                   // 强制中断
+}</code></pre>
+<table><thead><tr><th>方法</th><th>行为</th></tr></thead><tbody><tr><td><code>shutdown()</code></td><td>温和，已提交的继续跑</td></tr><tr><td><code>shutdownNow()</code></td><td>中断运行中的、返回未执行队列</td></tr><tr><td><code>awaitTermination</code></td><td>等待关闭完成</td></tr></tbody></table>
+<h3 id="83-关闭钩子">8.3 关闭钩子</h3>
+<pre class="language-java"><code>Runtime.getRuntime().addShutdownHook(new Thread(() -&gt; {
+    pool.shutdown();
+    try {
+        pool.awaitTermination(10, TimeUnit.SECONDS);
+    } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+    }
+}));</code></pre>
+<hr>
+<h2 id="9-生产者消费者三种写法">9. 生产者消费者三种写法</h2>
+<h3 id="91-wait--notify">9.1 wait / notify</h3>
+<pre class="language-java"><code>class Buffer {
+    private final LinkedList&lt;Integer&gt; list = new LinkedList&lt;&gt;();
+    private final int max;
+
+    Buffer(int max) {
+        this.max = max;
+    }
+
+    synchronized void put(int v) throws InterruptedException {
+        while (list.size() == max) {
+            wait();
+        }
+        list.add(v);
+        notifyAll();
+    }
+
+    synchronized int take() throws InterruptedException {
+        while (list.isEmpty()) {
+            wait();
+        }
+        int v = list.removeFirst();
+        notifyAll();
+        return v;
+    }
+}</code></pre>
+<h3 id="92-blockingqueue推荐">9.2 BlockingQueue（推荐）</h3>
+<pre class="language-java"><code>BlockingQueue&lt;Integer&gt; queue = new ArrayBlockingQueue&lt;&gt;(10);
+
+// 生产者
+new Thread(() -&gt; {
+    for (int i = 0; i &lt; 100; i++) {
+        try {
+            queue.put(i);          // 满了阻塞
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+    }
+}).start();
+
+// 消费者
+new Thread(() -&gt; {
+    while (true) {
+        try {
+            int v = queue.take();  // 空了阻塞
+            System.out.println("消费：" + v);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+    }
+}).start();</code></pre>
+<h3 id="93-线程池--队列">9.3 线程池 + 队列</h3>
+<pre class="language-java"><code>ExecutorService producers = Executors.newFixedThreadPool(2);
+ExecutorService consumers = Executors.newFixedThreadPool(4);
+BlockingQueue&lt;Task&gt; queue = new LinkedBlockingQueue&lt;&gt;(1000);
+
+// 消费者循环
+for (int i = 0; i &lt; 4; i++) {
+    consumers.submit(() -&gt; {
+        while (!Thread.currentThread().isInterrupted()) {
+            Task task = queue.poll(1, TimeUnit.SECONDS);
+            if (task != null) {
+                task.run();
+            }
+        }
+    });
+}</code></pre>
+<h3 id="94-三种对比">9.4 三种对比</h3>
+<table><thead><tr><th>方式</th><th>代码量</th><th>可靠性</th><th>推荐</th></tr></thead><tbody><tr><td>wait/notify</td><td>多</td><td>易写错</td><td>学习用</td></tr><tr><td>BlockingQueue</td><td>少</td><td>高</td><td>日常首选</td></tr><tr><td>线程池 + 队列</td><td>中</td><td>高</td><td>生产系统</td></tr></tbody></table>
+<hr>
+<h2 id="10-并发问题排查">10. 并发问题排查</h2>
+<h3 id="101-cpu-100">10.1 CPU 100%</h3>
+<pre class="language-bash"><code>top -Hp &lt;pid&gt;                     # 找占 CPU 的线程
+printf "%x\n" &lt;tid&gt;               # 转十六进制
+jstack &lt;pid&gt; | grep -A 30 &lt;hex&gt;   # 看栈</code></pre>
+<p>常见原因：死循环、频繁 GC、正则回溯、锁自旋。</p>
+<h3 id="102-线程泄漏">10.2 线程泄漏</h3>
+<pre class="language-bash"><code>jstack &lt;pid&gt; | grep "pool-" | wc -l</code></pre>
+<p>线程数只增不减 → 线程池没关闭 / 任务阻塞。</p>
+<h3 id="103-死锁">10.3 死锁</h3>
+<pre class="language-bash"><code>jstack &lt;pid&gt; | grep -A 20 "deadlock"</code></pre>
+<h3 id="104-线程状态分布">10.4 线程状态分布</h3>
+<pre class="language-bash"><code>jstack &lt;pid&gt; &gt; dump.txt</code></pre>
+<p>统计 <code>BLOCKED</code>、<code>WAITING</code> 数量，定位卡点。</p>
+<h3 id="105-排查口诀">10.5 排查口诀</h3>
+<pre class="language-text"><code>CPU 高   → top + jstack
+线程多   → jstack 数线程
+卡住不动 → jstack 看 BLOCKED/WAITING
+内存涨   → jmap + MAT
+GC 频繁  → jstat -gc</code></pre>
+<hr>
+<h2 id="11-实战批量任务并发">11. 实战：批量任务并发</h2>
+<p>场景：1000 条数据要调外部接口处理，串行太慢。</p>
+<pre class="language-java"><code>public class BatchRunner {
+
+    private static final ExecutorService POOL = new ThreadPoolExecutor(
+            8, 16, 60, TimeUnit.SECONDS,
+            new ArrayBlockingQueue&lt;&gt;(2000),
+            r -&gt; {
+                Thread t = new Thread(r);
+                t.setName("batch-" + t.getId());
+                return t;
+            },
+            new ThreadPoolExecutor.CallerRunsPolicy());
+
+    public static void main(String[] args) throws Exception {
+        List&lt;Integer&gt; ids = IntStream.rangeClosed(1, 1000)
+                .boxed().collect(Collectors.toList());
+
+        CountDownLatch latch = new CountDownLatch(ids.size());
+        AtomicInteger success = new AtomicInteger();
+        AtomicInteger fail = new AtomicInteger();
+
+        for (Integer id : ids) {
+            POOL.submit(() -&gt; {
+                try {
+                    process(id);
+                    success.incrementAndGet();
+                } catch (Exception e) {
+                    fail.incrementAndGet();
+                    log.warn("处理失败 id={}", id, e);
+                } finally {
+                    latch.countDown();
+                }
+            });
+        }
+
+        latch.await(5, TimeUnit.MINUTES);
+        System.out.println("成功 " + success.get() + "，失败 " + fail.get());
+        POOL.shutdown();
+    }
+
+    static void process(int id) throws Exception {
+        Thread.sleep(50);     // 模拟调接口
+    }
+}</code></pre>
+<p>要点：</p>
+<table><thead><tr><th>点</th><th>说明</th></tr></thead><tbody><tr><td>有界队列</td><td>防 OOM</td></tr><tr><td>CallerRuns</td><td>满了拖慢提交方，起限流</td></tr><tr><td>计数</td><td><code>AtomicInteger</code> 统计成功失败</td></tr><tr><td>等待</td><td><code>CountDownLatch</code> 等全部完成</td></tr><tr><td>关闭</td><td>最后 <code>shutdown</code></td></tr></tbody></table>
+<p>用 <code>CompletableFuture</code> 版本：</p>
+<pre class="language-java"><code>List&lt;CompletableFuture&lt;Void&gt;&gt; futures = ids.stream()
+        .map(id -&gt; CompletableFuture.runAsync(() -&gt; process(id), POOL))
+        .collect(Collectors.toList());
+
+CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();</code></pre>
+<hr>
+<h2 id="12-swing--javafx-线程规则">12. Swing / JavaFX 线程规则</h2>
+<h3 id="121-规则">12.1 规则</h3>
+<table><thead><tr><th>操作</th><th>在哪执行</th></tr></thead><tbody><tr><td>更新界面</td><td>EDT（Swing）/ JavaFX 应用线程</td></tr><tr><td>查库、读文件、网络</td><td>后台线程</td></tr><tr><td>回到界面</td><td><code>SwingUtilities.invokeLater</code> / <code>Platform.runLater</code></td></tr></tbody></table>
+<h3 id="122-swing">12.2 Swing</h3>
+<pre class="language-java"><code>// 后台干活
+new SwingWorker&lt;List&lt;Ems&gt;, Void&gt;() {
+    @Override
+    protected List&lt;Ems&gt; doInBackground() throws Exception {
+        return dao.findAll();          // 不在 EDT
+    }
+
+    @Override
+    protected void done() {
+        try {
+            tableModel.setData(get());  // 回到 EDT
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(null, "加载失败：" + e.getMessage());
+        }
+    }
+}.execute();</code></pre>
+<h3 id="123-javafx">12.3 JavaFX</h3>
+<pre class="language-java"><code>Task&lt;List&lt;Ems&gt;&gt; task = new Task&lt;&gt;() {
+    @Override
+    protected List&lt;Ems&gt; call() throws Exception {
+        return dao.findAll();
+    }
+};
+
+task.setOnSucceeded(e -&gt; table.setItems(FXCollections.observableList(task.getValue())));
+
+new Thread(task).start();</code></pre>
+<p>或者：</p>
+<pre class="language-java"><code>Platform.runLater(() -&gt; {
+    label.setText("完成");
+});</code></pre>
+<h3 id="124-常见错误">12.4 常见错误</h3>
+<table><thead><tr><th>错误</th><th>后果</th></tr></thead><tbody><tr><td>在 EDT 里查库</td><td>界面卡死</td></tr><tr><td>在后台线程改界面</td><td>随机报错、界面错乱</td></tr><tr><td>用 <code>Thread.sleep</code> 更新进度</td><td>卡住界面</td></tr></tbody></table>
+<hr>
+<h2 id="13-本卷小结与练习">13. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>线程池</td><td>核心 → 队列 → 最大 → 拒绝</td></tr><tr><td>参数</td><td>有界队列、明确拒绝策略、自定义线程名</td></tr><tr><td>风险</td><td><code>Executors</code> 默认无界队列，别用</td></tr><tr><td>大小</td><td>CPU 密集核数+1，IO 密集更大</td></tr><tr><td>关闭</td><td><code>shutdown</code> + <code>awaitTermination</code></td></tr><tr><td>排查</td><td><code>jstack</code> 看栈、<code>jstat</code> 看 GC</td></tr><tr><td>实战</td><td>有界池 + 计数 + 等待 + 关闭</td></tr><tr><td>GUI</td><td>界面只在 EDT/应用线程改</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>用 <code>ThreadPoolExecutor</code> 建一个参数明确的线程池，跑 100 个任务；</li><li>把队列设为 10、最大线程设为 2，观察拒绝策略生效；</li><li>用 <code>CallerRunsPolicy</code> 对比 <code>AbortPolicy</code> 的表现；</li><li>用 <code>jstack</code> 抓一个「线程池不关闭」的程序，看线程数；</li><li>用 <code>CompletableFuture</code> + 线程池并发调 50 个「接口」，统计耗时。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>

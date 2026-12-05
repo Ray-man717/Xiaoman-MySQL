@@ -220,7 +220,7 @@ depends_on 只保证「先启动」不保证「能用」，需要就绪检查：
 application-prod.yml：
 
     server:
-      port: 8080
+      dbPort: 8080
     
     spring:
       datasource:
@@ -298,7 +298,7 @@ application-prod.yml：
   问题  |  现象  |  解决
   时区不对  |  时间差 8 小时  |  设 TZ=Asia/Shanghai + 链接时区
   连不上数据库  |  Connection refused  |  用容器名、同网络、等就绪
-  端口冲突  |  port is already allocated  |  换宿主机端口
+  端口冲突  |  dbPort is already allocated  |  换宿主机端口
   容器退出  |  Exited (1)  |  docker logs 看原因
   数据丢了  |  删容器后没了  |  用卷
   内存不足  |  容器被 OOM Kill  |  加 -Xmx、调 Docker 内存

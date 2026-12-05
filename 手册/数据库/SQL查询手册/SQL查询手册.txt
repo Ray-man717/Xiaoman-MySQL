@@ -35,7 +35,7 @@
     # 本机
     mysql -u root -p
     
-    # 远程（对应 config.properties 里的 db.ip / db.port）
+    # 远程（对应 config.properties 里的 db.ip / db.dbPort）
     mysql -h 192.168.2.51 -P 3306 -u root -p
     
     # 直接进入指定库

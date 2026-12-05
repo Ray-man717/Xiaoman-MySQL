@@ -220,8 +220,8 @@
 
     package com.github.rayman717.server;
     
-    import com.github.rayman717.entity.ServerConfig;
-    import com.github.rayman717.util.ServerConfigManager;
+    import com.github.rayman717.entity.Config.ServerConfig;
+    import com.github.rayman717.util.Config.ServerConfigManager;
     import com.sun.net.httpserver.HttpExchange;
     import com.sun.net.httpserver.HttpServer;
     
