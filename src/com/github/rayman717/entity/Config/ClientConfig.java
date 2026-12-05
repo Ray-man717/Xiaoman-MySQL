@@ -1,4 +1,4 @@
-package com.github.rayman717.entity;
+package com.github.rayman717.entity.Config;
 
 public class ClientConfig {
     public String serverIp;

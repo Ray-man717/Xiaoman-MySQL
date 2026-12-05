@@ -1,29 +1,30 @@
-package com.github.rayman717.Server;
+package com.github.rayman717.Server.HTTP;
 
+import com.github.rayman717.Server.TCP.ClientTcpServer;
 import com.github.rayman717.entity.ActivityLog;
 import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.db.SqlUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
-import com.github.rayman717.util.LogUtil;
+import com.github.rayman717.util.log.LogUtil;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
-import java.sql.*;
 
 
 /** 网关 HTTP 线程：监听 8080，提供 /api/upload 供 K10 上报。 */
 public class NetworkHttp implements Runnable {
-    private static final String IP = "0.0.0.0";   //监听所有网卡
-    private static final String PORT = "8080";    //监听端口
+    private static String ip;   //监听所有网卡
+    private static String port;    //监听端口
 
     private final ServerConfig config;   //数据库配置
-    Connection con;   //复用的数据库连接
+
     /** 传入数据库配置，上报数据落库时用。 */
     public NetworkHttp(ServerConfig config) {
+        NetworkHttp.ip = config.serverIP;
+        NetworkHttp.port = config.serverHttpPort;
         this.config = config;
-        this.con = con;
     }
     /** 起 HTTP 服务并处理上报。 */
     @Override
@@ -32,7 +33,7 @@ public class NetworkHttp implements Runnable {
 
         try {
             // 1. 建立服务器，监听 8080 端口
-            server = HttpServer.create(new InetSocketAddress(IP,Integer.parseInt(PORT)), 0);
+            server = HttpServer.create(new InetSocketAddress(ip,Integer.parseInt(port)), 0);
 
             // 2. 配置接收 K10 数据的接口
             server.createContext("/api/report", exchange -> {
@@ -66,7 +67,6 @@ public class NetworkHttp implements Runnable {
 
             // 3. 启动服务器！（只有这一句启动）
             server.start();
-            System.out.println("服务器已经成功启动，监听 8080 端口！");
             LogUtil.serverInfo("网关服务器启动成功，端口8080", NetworkHttp.class.getSimpleName());
 
         } catch (IOException e) {

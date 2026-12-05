@@ -1,4 +1,4 @@
-package com.github.rayman717.util;
+package com.github.rayman717.util.log;
 
 import java.io.*;
 import java.text.SimpleDateFormat;
