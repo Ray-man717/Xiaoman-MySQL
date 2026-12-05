@@ -80,6 +80,11 @@ public class ThreadPoolUtil {
             THREAD_FACTORY,      // 自定义线程工厂（命名 + daemon）
             new ThreadPoolExecutor.AbortPolicy()   // 拒绝策略：满了直接抛异常
     );
+    private static final ExecutorService TCP_CLIENT_POOL = Executors.newCachedThreadPool(THREAD_FACTORY);
+
+    public static void executeTcp(Runnable task){
+        TCP_CLIENT_POOL.execute(task);
+    }
 
     /**
      * 提交一个任务到线程池（最常用的入口）。
@@ -107,6 +112,8 @@ public class ThreadPoolUtil {
         POOL.shutdown();
         LogUtil.serverInfo("线程池已关闭", "ThreadPoolUtil");
     }
+
+    public static ThreadPoolExecutor getPool() {return POOL;}
 
     /** 私有构造方法：工具类不允许 new，所有方法都通过类名直接调用。 */
     private ThreadPoolUtil() {}

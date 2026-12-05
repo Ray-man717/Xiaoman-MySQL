@@ -1,6 +1,7 @@
 package com.github.rayman717.view;
 
 import com.github.rayman717.util.log.LogUtil;
+import com.github.rayman717.view.JavaFX.DashboardView;
 import javafx.application.Application;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
@@ -22,7 +23,6 @@ import javafx.stage.Stage;
  * <p>注意：Application 的生命周期由 JavaFX 管理，不要手动 new 本类。
  */
 public class JavaFXMain extends Application {
-
     /**
      * 搭建登录窗口（JavaFX 启动后会回调本方法）。
      *
@@ -57,7 +57,7 @@ public class JavaFXMain extends Application {
             // 把窗口内容换成大屏
             primaryStage.setScene(dash);
             // 修改窗口标题
-            primaryStage.setTitle("客户端V3.2");
+            primaryStage.setTitle("客户端V3.3");
             // 重新显示窗口
             primaryStage.show();
 

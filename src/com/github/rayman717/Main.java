@@ -5,6 +5,7 @@ import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.db.ConnectionPool;
 import com.github.rayman717.util.Config.ClientConfigManager;
 import com.github.rayman717.util.Config.ServerConfigManager;
+import com.github.rayman717.util.ThreadPoolUtil;
 import com.github.rayman717.util.log.LogUtil;
 import com.github.rayman717.db.SqlUtil;
 import com.github.rayman717.view.JavaFXMain;
@@ -65,6 +66,7 @@ public class Main {
             // 输入 stop / exit 就结束进程
             if (command.equals("stop") ||  command.equals("exit")) {
                 LogUtil.info("程序结束", "main");
+                ThreadPoolUtil.shutdown();
                 System.exit(0);
             }
         }

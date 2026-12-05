@@ -65,21 +65,21 @@
             <RowConstraints maxHeight="78.79996337890623" minHeight="10.0" prefHeight="28.600012207031227" vgrow="SOMETIMES" />
         </rowConstraints>
          <children>
-            <Button contentDisplay="CENTER" mnemonicParsing="false" prefHeight="42.0" prefWidth="342.0" style="-fx-background-color: #00FFFF; -fx-font-size: 23px;" text="进入系统" textAlignment="CENTER" textFill="WHITE" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="6">
+            <Button fx:id="join" contentDisplay="CENTER" mnemonicParsing="false" onAction="#handleClick" prefHeight="42.0" prefWidth="342.0" style="-fx-background-color: #00FFFF; -fx-font-size: 23px;" text="进入系统" textAlignment="CENTER" textFill="WHITE" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="6">
                <font>
                   <Font size="20.0" />
                </font>
             </Button>
-            <Label text="请先登录" textFill="#80ff00" GridPane.rowIndex="4" />
-            <Label text="账号：" textFill="WHITE" GridPane.rowIndex="3" />
-            <Label contentDisplay="CENTER" prefHeight="103.0" prefWidth="349.0" style="-fx-font-size: 40px;" text="欢迎使用守望系统" textAlignment="CENTER" textFill="WHITE" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="5">
+            <Label fx:id="PleaseLogin" text="请先登录" textFill="#80ff00" GridPane.rowIndex="4" />
+            <Label fx:id="accounts" text="账号：" textFill="WHITE" GridPane.rowIndex="3" />
+            <Label fx:id="welcome" contentDisplay="CENTER" prefHeight="103.0" prefWidth="349.0" style="-fx-font-size: 40px;" text="欢迎使用守望系统" textAlignment="CENTER" textFill="WHITE" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="5">
                <opaqueInsets>
                   <Insets />
                </opaqueInsets>
             </Label>
-            <Button mnemonicParsing="false" prefHeight="23.0" prefWidth="54.0" style="-fx-background-color: #00FFFF; -fx-font-size: 12px;" text="注册" textFill="WHITE" GridPane.columnIndex="4" GridPane.rowIndex="8" />
-            <Button mnemonicParsing="false" prefHeight="23.0" prefWidth="54.0" style="-fx-background-color: #00FFFF; -fx-font-size: 12px;" text="登录" textFill="WHITE" GridPane.columnIndex="4" GridPane.rowIndex="7" />
-            <Label prefHeight="15.0" prefWidth="272.0" text="客户端V3.3测试版，不代表最终品质" textFill="#595959" GridPane.columnSpan="2" GridPane.rowIndex="8" />
+            <Button fx:id="registration" mnemonicParsing="false" prefHeight="23.0" prefWidth="54.0" style="-fx-background-color: #00FFFF; -fx-font-size: 12px;" text="注册" textFill="WHITE" GridPane.columnIndex="4" GridPane.rowIndex="8" />
+            <Button fx:id="Login" mnemonicParsing="false" prefHeight="23.0" prefWidth="54.0" style="-fx-background-color: #00FFFF; -fx-font-size: 12px;" text="登录" textFill="WHITE" GridPane.columnIndex="4" GridPane.rowIndex="7" />
+            <Label fx:id="text" prefHeight="15.0" prefWidth="272.0" text="客户端V3.3测试版，不代表最终品质" textFill="#595959" GridPane.columnSpan="2" GridPane.rowIndex="8" />
          </children>
       </GridPane>
   </children>
