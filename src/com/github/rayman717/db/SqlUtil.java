@@ -7,32 +7,57 @@ import com.github.rayman717.util.log.LogUtil;
 
 import java.sql.*;
 
-/** 数据库工具：加载驱动、连库、建表。 */
+/**
+ * 数据库操作工具类（DAO + 建表 + 遗留方法）。
+ *
+ * <p>目前包含三部分：
+ * 1. {@link #saveActivityLog(ActivityLog)}：把一条 K10 上报数据写入 activity_log 表（主流程）；
+ * 2. {@link #createTable(Connection)}：建表语句（ems / user，早期设计，主流程未调用）；
+ * 3. {@link #getConnection(ServerConfig)} / {@link #Info(ServerConfig)}：单连接时代的遗留代码。
+ *
+ * <p>写库流程：从 ConnectionPool 借连接 → PreparedStatement 填参数 →
+ * 执行 INSERT → 关闭语句 → finally 把连接还回池。
+ */
 public class SqlUtil {
+
+    /** 早期版本保存下来的配置（旧版用，新代码直接传参，不再使用该字段）。 */
     public ServerConfig config;   //数据库连接配置（旧版用）
+
     /** 旧版：保存配置（已弃用，现改为静态方法直接传参）。 */
     @Deprecated
     public void Info(ServerConfig config){
         this.config = config;
     }
 
-    /** 加载 MySQL 驱动并建立连接，失败返回 null。 */
+    /**
+     * 建立一条独立的数据库连接（早期版本用，现已改为 private，仅作参考）。
+     * 新代码请使用 ConnectionPool，不要每次新建连接。
+     *
+     * @param config 数据库配置
+     * @return 建好的连接；失败返回 null
+     */
     @Deprecated
     private static Connection getConnection(ServerConfig config){
+        // 连接先置空，失败时返回 null
         Connection conn = null;
         try{
+            // 加载 MySQL 驱动（5.x 驱动类名）
             Class.forName("com.mysql.jdbc.Driver");
 
+            // 拼 JDBC 连接串：服务器 IP、端口、库名；关闭 SSL、UTF-8 编码
             String url = "jdbc:mysql://" + config.serverIP + ":"  + config.dbPort + "/" + config.dbName + "?useSSL=false&characterEncoding=utf8";   //连接串：不开 SSL，UTF-8 编码，端口固定 3306
 
+            // 用账号密码真正建立连接
             conn = DriverManager.getConnection(url, config.user, config.password);
 
             LogUtil.serverInfo("数据库连接成功", "SqlUtil");
 
         }catch (ClassNotFoundException e){
+            // 驱动类不在 classpath：通常是没导 mysql-connector jar
             LogUtil.serverError("找不到MySQL驱动，请检查是否导入了jar包", "SqlUtil");
             e.printStackTrace();
         }catch (SQLException e){
+            // 账号/密码/网络/库名错误都会走到这里
             LogUtil.serverError("数据库连接失败: " + e.getMessage(), "SqlUtil_");
             e.printStackTrace();
         }
@@ -41,15 +66,28 @@ public class SqlUtil {
         return conn;
     }
 
-    /** 把一条 K10 上报数据写进 activity_log 表。 */
+    /**
+     * 把一条 K10 上报数据写进 activity_log 表。
+     *
+     * <p>八个字段对应表里八列：设备号、人数、活动量、闲置分钟、温度、湿度、光照、状态。
+     * 连接从连接池借，用完必须在 finally 里归还，否则池会被耗尽。
+     *
+     * @param log 解析好的上报数据
+     */
     public static void saveActivityLog(ActivityLog log) {
+        // INSERT 语句：8 个 ? 是占位符，等下按顺序填参
         String sqlActivity_log = "INSERT INTO activity_log (device_id,person,active,idle_minutes,temp,humi,lux,state) VALUES (?,?,?,?,?,?,?,?);";
-        //String sqlEvents = "INSERT INTO events (device_id, type, level,detail,handled,handled_at) VALUES (?,?,?,?,?,?);";
+        // 未来给 events 表预留的插入语句（暂未启用）
+        //String sqlEvents = "INSERT INTO events (device_id, type, level,detail,handled,handled_at) VALUES (?,?,?,?,?,?,?);";
 
+        // 连接先置空，便于 finally 判断是否借到了
         Connection conn = null;
         try {
+            // 从连接池借一条连接（池空时会阻塞等待）
             conn = ConnectionPool.getConnection();
+            // try-with-resources 保证语句对象自动关闭
             try(PreparedStatement ps = conn.prepareStatement(sqlActivity_log)){
+                // 按列顺序逐个填参数（索引从 1 开始）
                 ps.setString(1, log.device_id);
                 ps.setInt(2, log.person);
                 ps.setInt(3, log.active);
@@ -57,22 +95,31 @@ public class SqlUtil {
                 ps.setDouble(5, log.temp);
                 ps.setDouble(6, log.humi);
                 ps.setInt(7, log.lux);
+                // 把状态字符串转成枚举，再取库里的规范值写入
                 ActivityState stateEnums = ActivityState.fromString(log.state);
                 ps.setString(8, stateEnums.getDbValue());
+                // 执行插入，返回影响行数（当前未使用，留作调试）
                 int rows = ps.executeUpdate();   //影响行数（暂未使用）
                 LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
             }catch (SQLException e){
+                // 语句执行失败（表不存在、字段不匹配、数据超长等）
                 LogUtil.serverError("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
             }
 
         }catch (InterruptedException e) {
+            // 等连接时线程被中断
             LogUtil.serverError("提取连接池异常:" + e.getMessage(), "SqlUtil_SaveActivityLog");
         }finally {
+            // 无论成功失败都要把连接还回池，否则连接会越来越少
             ConnectionPool.releaseConnection(conn);
         }
     }
 
-    /** 建表：ems 表（当前未执行）和 user 表。 */
+    /**
+     * 建表：ems 表（当前未执行）和 user 表。
+     * 注意：主流程没有调用本方法，表需要提前在数据库里建好，
+     * 或者写一个初始化入口手动调用一次本方法。
+     */
     public static void createTable(Connection con) {
         //创建表方法
         //ems 表：采集数据（id/光照/温度/湿度/时间），注意下面只执行了 user 表
@@ -88,11 +135,14 @@ public class SqlUtil {
                 "User CHAR(255) NOT NULL DEFAULT 0 " + "," +
                 "Password CHAR(255) NOT NULL " + ")" ;
         try {
+            // 创建语句对象
             Statement stmt = con.createStatement();
+            // 只执行了 user 表，ems 表语句未执行（历史遗留）
             stmt.executeUpdate(user);//执行动态SQL语句
             LogUtil.info("建表完成",SqlUtil.class.getSimpleName()+"_CreateTable");
             stmt.close();//释放内存与资源
         }catch(SQLException e){
+            // 表已存在或语法错误会走到这里
             LogUtil.error("建表失败:"+e.getMessage(),SqlUtil.class.getSimpleName()+"_CreateTable");
             e.printStackTrace();
         }
