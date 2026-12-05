@@ -1,8 +1,8 @@
 package com.github.rayman717.Server;
 
 import com.github.rayman717.entity.ActivityLog;
-import com.github.rayman717.entity.ServerConfig;
-import com.github.rayman717.util.SqlUtil;
+import com.github.rayman717.entity.Config.ServerConfig;
+import com.github.rayman717.db.SqlUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
 import com.github.rayman717.util.LogUtil;

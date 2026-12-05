@@ -5,7 +5,6 @@ import com.github.rayman717.entity.ServerConfig;
 import com.github.rayman717.enums.ActivityState;
 
 import java.sql.*;
-import java.util.concurrent.Callable;
 
 /** 数据库工具：加载驱动、连库、建表。 */
 public class SqlUtil {
@@ -23,7 +22,7 @@ public class SqlUtil {
         try{
             Class.forName("com.mysql.jdbc.Driver");
 
-            String url = "jdbc:mysql://" + config.ip + ":"  + config.port + "/" + config.dbName + "?useSSL=false&characterEncoding=utf8";   //连接串：不开 SSL，UTF-8 编码，端口固定 3306
+            String url = "jdbc:mysql://" + config.ServerTcpIP + ":"  + config.dbPort + "/" + config.dbName + "?useSSL=false&characterEncoding=utf8";   //连接串：不开 SSL，UTF-8 编码，端口固定 3306
 
             conn = DriverManager.getConnection(url, config.user, config.password);
 
