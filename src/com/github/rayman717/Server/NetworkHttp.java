@@ -1,7 +1,7 @@
 package com.github.rayman717.Server;
 
 import com.github.rayman717.entity.ActivityLog;
-import com.github.rayman717.entity.DbConfig;
+import com.github.rayman717.entity.ServerConfig;
 import com.github.rayman717.util.SqlUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
@@ -11,9 +11,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.sql.*;
-import java.util.Map;
-import java.util.Properties;
-import java.util.concurrent.Executor;
 
 
 /** 网关 HTTP 线程：监听 8080，提供 /api/upload 供 K10 上报。 */
@@ -21,10 +18,10 @@ public class NetworkHttp implements Runnable {
     private static final String IP = "0.0.0.0";   //监听所有网卡
     private static final String PORT = "8080";    //监听端口
 
-    private final DbConfig config;   //数据库配置
+    private final ServerConfig config;   //数据库配置
     Connection con;   //复用的数据库连接
     /** 传入数据库配置，上报数据落库时用。 */
-    public NetworkHttp(DbConfig config,Connection con) {
+    public NetworkHttp(ServerConfig config) {
         this.config = config;
         this.con = con;
     }
@@ -49,7 +46,7 @@ public class NetworkHttp implements Runnable {
                     //解析成 ActivityLog 并落库
                     Gson gson = new Gson();
                     ActivityLog log = gson.fromJson(json, ActivityLog.class);
-                    SqlUtil.saveActivityLog(config,log,con);
+                    SqlUtil.saveActivityLog(log);
 
                     //报警状态就向所有 TCP 客户端广播
                     if("alarm".equals(log.state)){
