@@ -106,8 +106,12 @@ public class SqlUtil {
                 LogUtil.serverError("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
             }
 
+        }catch (SQLException e) {
+            // 借连接失败：池未初始化 / 等待超时 / 连接失效且重建失败
+            LogUtil.serverError("获取数据库连接失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
         }catch (InterruptedException e) {
-            // 等连接时线程被中断
+            // 等连接时线程被中断：恢复中断标记，避免把中断吞掉
+            Thread.currentThread().interrupt();
             LogUtil.serverError("提取连接池异常:" + e.getMessage(), "SqlUtil_SaveActivityLog");
         }finally {
             // 无论成功失败都要把连接还回池，否则连接会越来越少

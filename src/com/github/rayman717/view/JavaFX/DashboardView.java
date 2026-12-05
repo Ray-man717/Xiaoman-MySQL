@@ -1,4 +1,4 @@
-package com.github.rayman717.view;
+package com.github.rayman717.view.JavaFX;
 
 import com.github.rayman717.entity.Config.ClientConfig;
 import com.github.rayman717.util.Config.ClientConfigManager;

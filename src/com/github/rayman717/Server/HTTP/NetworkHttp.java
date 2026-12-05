@@ -4,6 +4,7 @@ import com.github.rayman717.Server.TCP.ClientTcpServer;
 import com.github.rayman717.entity.ActivityLog;
 import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.db.SqlUtil;
+import com.github.rayman717.util.ThreadPoolUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
 import com.github.rayman717.util.log.LogUtil;
@@ -41,7 +42,7 @@ public class NetworkHttp implements Runnable {
     /** 服务端配置：含数据库信息，构造时传入，落库时使用。 */
     private final ServerConfig config;   //数据库配置
 
-    /** 说明：本类不再持有 Connection（早期版本有 con 字段），连接统一由 ConnectionPool 管理。 */
+    /* 说明：本类不再持有 Connection（早期版本有 con 字段），连接统一由 ConnectionPool 管理。 */
     /**
      * 构造：从配置里取出监听地址/端口，并保存配置供落库使用。
      * 注意 ip/port 是 static 字段，多实例会互相覆盖，本项目只会创建一个实例。
@@ -69,11 +70,12 @@ public class NetworkHttp implements Runnable {
         try {
             // 1. 建立服务器：绑定配置里的地址和端口；第二个参数 0 表示默认 backlog
             server = HttpServer.create(new InetSocketAddress(ip,Integer.parseInt(port)), 0);
+            // 在 HttpServer 启动前加上：
+            server.setExecutor(ThreadPoolUtil.getPool());
 
             // 2. 配置接收 K10 数据的接口：路径 /api/report
             server.createContext("/api/report", exchange -> {
                 // 这个 lambda 就是每个请求的处理逻辑，由 HttpServer 调度执行
-
                 try{
                     // 读取请求体（K10 发来的原始字节流）
                     InputStream inputStream = exchange.getRequestBody();
