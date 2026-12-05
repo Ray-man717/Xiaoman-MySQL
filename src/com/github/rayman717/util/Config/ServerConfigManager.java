@@ -1,6 +1,7 @@
-package com.github.rayman717.util;
+package com.github.rayman717.util.Config;
 
 import com.github.rayman717.entity.Config.ServerConfig;
+import com.github.rayman717.util.log.LogUtil;
 
 import java.io.File;
 import java.io.FileReader;
@@ -53,7 +54,6 @@ public class ServerConfigManager {
             try (FileWriter fw = new FileWriter(SERVER_CONFIG_FILE)) {
                 //落盘，第二参数是文件头注释
                 prop.store(fw,"Server Configuration");
-                prop.store(fw,"This is a public project.Please don't use environment variables.");
                 LogUtil.serverInfo("服务器Config已创建", ServerConfigManager.class.getSimpleName());
             }catch (IOException e){
                 LogUtil.serverError("服务器Config创建失败"+e.getMessage(), ServerConfigManager.class.getSimpleName());
@@ -70,9 +70,9 @@ public class ServerConfigManager {
 
     /** 取出配置组装成 DbConfig，缺项用默认值。 */
     public static ServerConfig getServerConfig(){
-        String ServerIP = prop.getProperty("Server.ip","127.0.0.1");
-        String ServerTcpPort = prop.getProperty("Server.tcp.port","9090");
-        String ServerHttpPort = prop.getProperty("Server.http.port","8080");
+        String ServerIP = prop.getProperty("server.ip","127.0.0.1");
+        String ServerTcpPort = prop.getProperty("server.tcp.port","9090");
+        String ServerHttpPort = prop.getProperty("server.http.port","8080");
 
         String dbIP = prop.getProperty("db.ip","127.0.0.1");
         String dbPort = prop.getProperty("db.port","3306");

@@ -1,4 +1,4 @@
-package com.github.rayman717.entity;
+package com.github.rayman717.entity.Config;
 
 /** 数据库连接配置实体，装连接参数。 */
 public class ServerConfig {

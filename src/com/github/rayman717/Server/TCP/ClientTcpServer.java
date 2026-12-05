@@ -1,6 +1,6 @@
-package com.github.rayman717.Server;
+package com.github.rayman717.Server.TCP;
 
-import com.github.rayman717.util.LogUtil;
+import com.github.rayman717.util.log.LogUtil;
 
 import java.io.IOException;
 import java.io.PrintWriter;

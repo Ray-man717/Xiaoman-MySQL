@@ -1,10 +1,11 @@
 package com.github.rayman717.view;
 
-import com.github.rayman717.util.LogUtil;
+import com.github.rayman717.entity.Config.ClientConfig;
+import com.github.rayman717.util.Config.ClientConfigManager;
+import com.github.rayman717.util.log.LogUtil;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
@@ -21,9 +22,10 @@ import java.net.Socket;
 public class DashboardView {
     /** 连接本机 9090，收到 alarm 就弹出警告框。 */
     public void createClient(){
+        ClientConfig clientConfig = ClientConfigManager.getClientConfig();
         new Thread(()->{
             try{
-                Socket socket = new Socket("127.0.0.1",9090);
+                Socket socket = new Socket(clientConfig.serverIp,Integer.parseInt(clientConfig.tcpPort));
                 LogUtil.serverInfo("已连接TCP客户端:9090","DashboardView_createClient");
                 BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(socket.getInputStream()));
                 String line;

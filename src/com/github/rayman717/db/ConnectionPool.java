@@ -1,4 +1,7 @@
-package com.github.rayman717.util;
+package com.github.rayman717.db;
+
+import com.github.rayman717.util.log.LogUtil;
+import com.github.rayman717.util.Config.ServerConfigManager;
 
 import java.sql.Connection;
 import java.sql.DriverManager;

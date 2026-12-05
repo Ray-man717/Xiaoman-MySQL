@@ -1,10 +1,11 @@
 package com.github.rayman717.Server;
 
-import com.github.rayman717.entity.ServerConfig;
-import com.github.rayman717.util.ServerConfigManager;
-import com.github.rayman717.util.LogUtil;
+import com.github.rayman717.Server.HTTP.NetworkHttp;
+import com.github.rayman717.Server.TCP.ClientTcpServer;
+import com.github.rayman717.entity.Config.ServerConfig;
+import com.github.rayman717.util.Config.ServerConfigManager;
+import com.github.rayman717.util.log.LogUtil;
 
-import java.sql.Connection;
 import java.util.Scanner;
 
 /** HTTP 网关的启动入口，负责拉起监听线程。 */
@@ -16,13 +17,13 @@ public class NetworkMain {
         // 启动时，把 config 塞进 NetworkHttp
         new Thread(new NetworkHttp(config)).start();
         LogUtil.serverInfo("HTTP网关线程已启动", "NetworkMain");
-        new Thread(new ClientTcpServer("0.0.0.0",9090)).start();
+        new Thread(new ClientTcpServer(config.serverIP,Integer.parseInt(config.serverTcpPort))).start();
         LogUtil.serverInfo("TCP服务器已启动", "NetworkMain");
     }
     /** 独立启动：起线程后监听 stop/exit 命令退出。 */
     public static void main(String[] args) {
         ServerConfigManager.loadServerConfig();
-        ServerConfig config = ServerConfigManager.getDbConfig();
+        ServerConfig config = ServerConfigManager.getServerConfig();
         NetworkMain network = new NetworkMain();
         network.startHttpServer(config);
 

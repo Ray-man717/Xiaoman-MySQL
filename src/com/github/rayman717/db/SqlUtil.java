@@ -1,8 +1,9 @@
-package com.github.rayman717.util;
+package com.github.rayman717.db;
 
 import com.github.rayman717.entity.ActivityLog;
-import com.github.rayman717.entity.ServerConfig;
+import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.enums.ActivityState;
+import com.github.rayman717.util.log.LogUtil;
 
 import java.sql.*;
 
@@ -17,12 +18,12 @@ public class SqlUtil {
 
     /** 加载 MySQL 驱动并建立连接，失败返回 null。 */
     @Deprecated
-    public static Connection getConnection(ServerConfig config){
+    private static Connection getConnection(ServerConfig config){
         Connection conn = null;
         try{
             Class.forName("com.mysql.jdbc.Driver");
 
-            String url = "jdbc:mysql://" + config.ServerTcpIP + ":"  + config.dbPort + "/" + config.dbName + "?useSSL=false&characterEncoding=utf8";   //连接串：不开 SSL，UTF-8 编码，端口固定 3306
+            String url = "jdbc:mysql://" + config.serverIP + ":"  + config.dbPort + "/" + config.dbName + "?useSSL=false&characterEncoding=utf8";   //连接串：不开 SSL，UTF-8 编码，端口固定 3306
 
             conn = DriverManager.getConnection(url, config.user, config.password);
 
