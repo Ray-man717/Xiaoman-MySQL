@@ -38,7 +38,7 @@ stage.setScene(scene);
 ```xml
 <VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="app.HelloController"
+      fx:welcomeController="app.HelloController"
       spacing="12" prefWidth="320">
     <Label fx:id="messageLabel" text="点一下按钮"/>
     <Button fx:id="helloButton" text="点我" onAction="#handleClick"/>
@@ -90,7 +90,7 @@ stage.setScene(new Scene(root));
 
 <VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="app.HelloController"
+      fx:welcomeController="app.HelloController"
       spacing="12" prefWidth="320" prefHeight="200"
       alignment="CENTER">
 
@@ -137,7 +137,7 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) throws Exception {
         FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
-        Parent root = loader.load();      // 这里会创建界面 + 创建 Controller + 注入控件
+        Parent root = loader.load();      // 这里会创建界面 + 创建 WelcomeController + 注入控件
         stage.setScene(new Scene(root));
         stage.setTitle("FXML 示例");
         stage.show();
@@ -201,19 +201,19 @@ java --module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,java
 
 - 最外层只能有**一个**根元素（这里是 `VBox`），所有控件都在里面；
 - `xmlns` 是默认命名空间，写 JavaFX 版本（17 或 8 都可以，影响不大）；
-- `xmlns:fx` 让 `fx:` 这个前缀可用，**这是 FXML 的语法标记**，不写的话 `fx:controller` 会报错。
+- `xmlns:fx` 让 `fx:` 这个前缀可用，**这是 FXML 的语法标记**，不写的话 `fx:welcomeController` 会报错。
 
 记住：**`fx:` 开头的是「FXML 指令」，不是控件属性**。
 
-#### `fx:controller`：指定控制器
+#### `fx:welcomeController`：指定控制器
 
 ```xml
-fx:controller="app.HelloController"
+fx:welcomeController="app.HelloController"
 ```
 
 - 值是**完整类名**（包含包名），不是文件名；
 - `FXMLLoader.load()` 时会 `new` 这个类的实例；
-- 一个 FXML 只能指定一个 controller。
+- 一个 FXML 只能指定一个 welcomeController。
 
 #### `fx:id`：给控件起个名字
 
@@ -341,7 +341,7 @@ public class HelloController {
 ```
 1. new FXMLLoader(resource)
 2. 读取 XML，创建所有控件
-3. 创建 fx:controller 指定的 Controller 实例（无参构造）
+3. 创建 fx:welcomeController 指定的 Controller 实例（无参构造）
 4. 把 fx:id 对应的控件赋值给 Controller 的 @FXML 字段
 5. 调用 Controller 的 initialize()
 6. load() 返回根节点
@@ -369,8 +369,8 @@ Parent root = loader.load();
 ```java
 FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
 Parent root = loader.load();
-HelloController controller = loader.getController();
-controller.setService(myService);
+HelloController welcomeController = loader.getController();
+welcomeController.setService(myService);
 ```
 
 ---
@@ -410,7 +410,7 @@ Parent root = FXMLLoader.load(getClass().getResource("/hello.fxml"));
 ```java
 FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
 Parent root = loader.load();
-HelloController controller = loader.getController();   // 加载后才能取
+HelloController welcomeController = loader.getController();   // 加载后才能取
 ```
 
 **方式三：换根节点 / 部分加载**（少见，知道有就行）
@@ -474,7 +474,7 @@ private void handleAny(ActionEvent event) {
 不常用，但看到别慌。它能把 FXML 里的属性直接绑到 Controller 的字段上：
 
 ```xml
-<Label text="${controller.title}"/>
+<Label text="${welcomeController.title}"/>
 ```
 
 ```java
@@ -484,7 +484,7 @@ public class HelloController {
 }
 ```
 
-含义：Label 的 `text` 跟着 `controller.title` 变。日常项目里少用，用 `@FXML` 注入 + 代码设置更直观。
+含义：Label 的 `text` 跟着 `welcomeController.title` 变。日常项目里少用，用 `@FXML` 注入 + 代码设置更直观。
 
 ---
 
@@ -511,7 +511,7 @@ Scene Builder 是 JavaFX 官方的可视化编辑器（<https://gluonhq.com/prod
 | `NullPointerException`（load 时） | 同上，或 fxml 没放进运行目录 | 把 `src` 加进 `-cp`，或复制到 `out` |
 | 控件在 Controller 里是 `null` | `fx:id` 与字段名不一致，或字段没加 `@FXML` | 名字对齐、加注解 |
 | `Controller method not found` | `onAction` 方法名拼错、没加 `@FXML` | 对齐名字、加注解 |
-| `ClassNotFoundException` | `fx:controller` 的类名或包名错 | 写完整类名，和 package 一致 |
+| `ClassNotFoundException` | `fx:welcomeController` 的类名或包名错 | 写完整类名，和 package 一致 |
 | `NoSuchMethodException` | 没有无参构造 / `initialize` 签名不对 | 加无参构造，`void initialize()` |
 | 界面空白 | 根节点没有尺寸、或 fxml 没加载成功 | 设 `prefWidth/prefHeight` |
 | 中文乱码 | fxml 保存成了 GBK | 用 UTF-8 保存文件 |
@@ -535,7 +535,7 @@ Scene Builder 是 JavaFX 官方的可视化编辑器（<https://gluonhq.com/prod
 
 <VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="app.LoginController"
+      fx:welcomeController="app.LoginController"
       spacing="14" prefWidth="320" prefHeight="240"
       alignment="CENTER" padding="24">
 
@@ -1014,7 +1014,7 @@ bar.progressProperty().bind(task.progressProperty());
 | 主题 | 记住这一句 |
 | --- | --- |
 | FXML | 界面放 XML，逻辑放 Controller，`fx:id` 和字段同名 |
-| 三件套 | `fx:controller`、`fx:id`、`onAction` |
+| 三件套 | `fx:welcomeController`、`fx:id`、`onAction` |
 | 注入 | `@FXML` 字段 + `initialize()` |
 | 绑定 | `bind`、`bindBidirectional` |
 | 表格 | `ObservableList` + `TableView` + `CellValueFactory` |

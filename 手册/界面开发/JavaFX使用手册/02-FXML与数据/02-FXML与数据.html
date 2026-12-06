@@ -140,7 +140,7 @@ stage.setScene(scene);</code></pre>
 <p><strong>FXML</strong> 写法（界面部分单独放一个文件）：</p>
 <pre class="language-xml"><code>&lt;VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="app.HelloController"
+      fx:welcomeController="app.HelloController"
       spacing="12" prefWidth="320"&gt;
     &lt;Label fx:id="messageLabel" text="点一下按钮"/&gt;
     &lt;Button fx:id="helloButton" text="点我" onAction="#handleClick"/&gt;
@@ -170,7 +170,7 @@ stage.setScene(new Scene(root));</code></pre>
 
 &lt;VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="app.HelloController"
+      fx:welcomeController="app.HelloController"
       spacing="12" prefWidth="320" prefHeight="200"
       alignment="CENTER"&gt;
 
@@ -240,11 +240,11 @@ java --module-path "E:\javafx-sdk-17.0.9\lib" --add-modules javafx.controls,java
 <h4 id="根元素与两个命名空间">根元素与两个命名空间</h4>
 <pre class="language-xml"><code>&lt;VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"&gt;</code></pre>
-<ul><li>最外层只能有<strong>一个</strong>根元素（这里是 <code>VBox</code>），所有控件都在里面；</li><li><code>xmlns</code> 是默认命名空间，写 JavaFX 版本（17 或 8 都可以，影响不大）；</li><li><code>xmlns:fx</code> 让 <code>fx:</code> 这个前缀可用，<strong>这是 FXML 的语法标记</strong>，不写的话 <code>fx:controller</code> 会报错。</li></ul>
+<ul><li>最外层只能有<strong>一个</strong>根元素（这里是 <code>VBox</code>），所有控件都在里面；</li><li><code>xmlns</code> 是默认命名空间，写 JavaFX 版本（17 或 8 都可以，影响不大）；</li><li><code>xmlns:fx</code> 让 <code>fx:</code> 这个前缀可用，<strong>这是 FXML 的语法标记</strong>，不写的话 <code>fx:welcomeController</code> 会报错。</li></ul>
 <p>记住：<strong><code>fx:</code> 开头的是「FXML 指令」，不是控件属性</strong>。</p>
-<h4 id="fxcontroller指定控制器"><code>fx:controller</code>：指定控制器</h4>
-<pre class="language-xml"><code>fx:controller="app.HelloController"</code></pre>
-<ul><li>值是<strong>完整类名</strong>（包含包名），不是文件名；</li><li><code>FXMLLoader.load()</code> 时会 <code>new</code> 这个类的实例；</li><li>一个 FXML 只能指定一个 controller。</li></ul>
+<h4 id="fxcontroller指定控制器"><code>fx:welcomeController</code>：指定控制器</h4>
+<pre class="language-xml"><code>fx:welcomeController="app.HelloController"</code></pre>
+<ul><li>值是<strong>完整类名</strong>（包含包名），不是文件名；</li><li><code>FXMLLoader.load()</code> 时会 <code>new</code> 这个类的实例；</li><li>一个 FXML 只能指定一个 welcomeController。</li></ul>
 <h4 id="fxid给控件起个名字"><code>fx:id</code>：给控件起个名字</h4>
 <pre class="language-xml"><code>&lt;Label fx:id="messageLabel" text="点一下按钮"/&gt;</code></pre>
 <ul><li><code>fx:id</code> 的值会去 Controller 里找<strong>同名的字段</strong>，然后自动赋值（注入）；</li><li>字段名必须<strong>一模一样</strong>（区分大小写）；</li><li>不需要 <code>fx:id</code> 的控件就不用写（比如只是显示文字、不用代码改它）。</li></ul>
@@ -283,7 +283,7 @@ box.getChildren().add(new Button("第二行"));</code></pre>
 <pre class="language-xml"><code>&lt;Button onAction="#handleClick"/&gt;</code></pre>
 <ul><li><code>#handleClick</code> 是 Controller 里的方法名，前面加 <code>#</code>；</li><li>方法必须加 <code>@FXML</code>，参数可以没有，也可以是 <code>ActionEvent</code>。</li></ul>
 <hr>
-<h3 id="73-controller-怎么写">7.3 Controller 怎么写</h3>
+<h3 id="73-welcomeController-怎么写">7.3 Controller 怎么写</h3>
 <pre class="language-java"><code>package app;
 
 import javafx.event.ActionEvent;
@@ -313,12 +313,12 @@ public class HelloController {
 <p><strong>加载顺序</strong>（出了问题对照这个流程）：</p>
 <pre class="language-text"><code>1. new FXMLLoader(resource)
 2. 读取 XML，创建所有控件
-3. 创建 fx:controller 指定的 Controller 实例（无参构造）
+3. 创建 fx:welcomeController 指定的 Controller 实例（无参构造）
 4. 把 fx:id 对应的控件赋值给 Controller 的 @FXML 字段
 5. 调用 Controller 的 initialize()
 6. load() 返回根节点</code></pre>
 <p>所以：<strong>Controller 里不能在字段声明时直接访问其他控件</strong>（那时还没注入），要放到 <code>initialize()</code> 里。</p>
-<h4 id="给-controller-传参数">给 Controller 传参数</h4>
+<h4 id="给-welcomeController-传参数">给 Controller 传参数</h4>
 <p>默认要求无参构造。想传数据（比如一个数据库连接），用 <code>setControllerFactory</code>：</p>
 <pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
 loader.setControllerFactory(type -&gt; {
@@ -331,8 +331,8 @@ Parent root = loader.load();</code></pre>
 <p>或者加载后从 <code>getController()</code> 拿实例再设值：</p>
 <pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
 Parent root = loader.load();
-HelloController controller = loader.getController();
-controller.setService(myService);</code></pre>
+HelloController welcomeController = loader.getController();
+welcomeController.setService(myService);</code></pre>
 <hr>
 <h3 id="74-fxml-文件放哪里">7.4 fxml 文件放哪里</h3>
 <p><code>getResource("/hello.fxml")</code> 是从 <strong>classpath</strong> 找文件。所以 fxml 必须在运行时能找到的位置。</p>
@@ -347,7 +347,7 @@ controller.setService(myService);</code></pre>
 <p><strong>方式二：需要拿到 Controller</strong></p>
 <pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
 Parent root = loader.load();
-HelloController controller = loader.getController();   // 加载后才能取</code></pre>
+HelloController welcomeController = loader.getController();   // 加载后才能取</code></pre>
 <p><strong>方式三：换根节点 / 部分加载</strong>（少见，知道有就行）</p>
 <pre class="language-java"><code>FXMLLoader loader = new FXMLLoader(getClass().getResource("/hello.fxml"));
 Region root = loader.load();</code></pre>
@@ -370,12 +370,12 @@ private void handleAny(ActionEvent event) {
 <hr>
 <h3 id="78-数据绑定表达式-进阶">7.8 数据绑定表达式 <code>${...}</code>（进阶）</h3>
 <p>不常用，但看到别慌。它能把 FXML 里的属性直接绑到 Controller 的字段上：</p>
-<pre class="language-xml"><code>&lt;Label text="${controller.title}"/&gt;</code></pre>
+<pre class="language-xml"><code>&lt;Label text="${welcomeController.title}"/&gt;</code></pre>
 <pre class="language-java"><code>public class HelloController {
     private final StringProperty title = new SimpleStringProperty("标题");
     public StringProperty titleProperty() { return title; }
 }</code></pre>
-<p>含义：Label 的 <code>text</code> 跟着 <code>controller.title</code> 变。日常项目里少用，用 <code>@FXML</code> 注入 + 代码设置更直观。</p>
+<p>含义：Label 的 <code>text</code> 跟着 <code>welcomeController.title</code> 变。日常项目里少用，用 <code>@FXML</code> 注入 + 代码设置更直观。</p>
 <hr>
 <h3 id="79-用-scene-builder-画界面">7.9 用 Scene Builder 画界面</h3>
 <p>Scene Builder 是 JavaFX 官方的可视化编辑器（&lt;https://gluonhq.com/products/scene-builder/&gt;）：</p>
@@ -383,7 +383,7 @@ private void handleAny(ActionEvent event) {
 <p>它生成的 FXML 和手写的一模一样，只是省了敲标签。<strong>初学建议先手写一遍</strong>，知道每个标签干什么，再用工具。</p>
 <hr>
 <h3 id="710-常见错误排查">7.10 常见错误排查</h3>
-<table><thead><tr><th>报错 / 现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td><code>Location is not set</code></td><td><code>getResource</code> 路径错，返回 null</td><td>检查路径、文件是否在 classpath</td></tr><tr><td><code>NullPointerException</code>（load 时）</td><td>同上，或 fxml 没放进运行目录</td><td>把 <code>src</code> 加进 <code>-cp</code>，或复制到 <code>out</code></td></tr><tr><td>控件在 Controller 里是 <code>null</code></td><td><code>fx:id</code> 与字段名不一致，或字段没加 <code>@FXML</code></td><td>名字对齐、加注解</td></tr><tr><td><code>Controller method not found</code></td><td><code>onAction</code> 方法名拼错、没加 <code>@FXML</code></td><td>对齐名字、加注解</td></tr><tr><td><code>ClassNotFoundException</code></td><td><code>fx:controller</code> 的类名或包名错</td><td>写完整类名，和 package 一致</td></tr><tr><td><code>NoSuchMethodException</code></td><td>没有无参构造 / <code>initialize</code> 签名不对</td><td>加无参构造，<code>void initialize()</code></td></tr><tr><td>界面空白</td><td>根节点没有尺寸、或 fxml 没加载成功</td><td>设 <code>prefWidth/prefHeight</code></td></tr><tr><td>中文乱码</td><td>fxml 保存成了 GBK</td><td>用 UTF-8 保存文件</td></tr><tr><td>点击按钮没反应</td><td><code>onAction</code> 没写 <code>#</code> 或方法名错</td><td>写 <code>onAction="#handleClick"</code></td></tr><tr><td>报「Unknown property」</td><td>属性名写错（不是 setter 对应的名字）</td><td>核对属性拼写</td></tr></tbody></table>
+<table><thead><tr><th>报错 / 现象</th><th>原因</th><th>解决</th></tr></thead><tbody><tr><td><code>Location is not set</code></td><td><code>getResource</code> 路径错，返回 null</td><td>检查路径、文件是否在 classpath</td></tr><tr><td><code>NullPointerException</code>（load 时）</td><td>同上，或 fxml 没放进运行目录</td><td>把 <code>src</code> 加进 <code>-cp</code>，或复制到 <code>out</code></td></tr><tr><td>控件在 Controller 里是 <code>null</code></td><td><code>fx:id</code> 与字段名不一致，或字段没加 <code>@FXML</code></td><td>名字对齐、加注解</td></tr><tr><td><code>Controller method not found</code></td><td><code>onAction</code> 方法名拼错、没加 <code>@FXML</code></td><td>对齐名字、加注解</td></tr><tr><td><code>ClassNotFoundException</code></td><td><code>fx:welcomeController</code> 的类名或包名错</td><td>写完整类名，和 package 一致</td></tr><tr><td><code>NoSuchMethodException</code></td><td>没有无参构造 / <code>initialize</code> 签名不对</td><td>加无参构造，<code>void initialize()</code></td></tr><tr><td>界面空白</td><td>根节点没有尺寸、或 fxml 没加载成功</td><td>设 <code>prefWidth/prefHeight</code></td></tr><tr><td>中文乱码</td><td>fxml 保存成了 GBK</td><td>用 UTF-8 保存文件</td></tr><tr><td>点击按钮没反应</td><td><code>onAction</code> 没写 <code>#</code> 或方法名错</td><td>写 <code>onAction="#handleClick"</code></td></tr><tr><td>报「Unknown property」</td><td>属性名写错（不是 setter 对应的名字）</td><td>核对属性拼写</td></tr></tbody></table>
 <hr>
 <h3 id="711-完整示例登录窗口">7.11 完整示例：登录窗口</h3>
 <p><strong>login.fxml</strong></p>
@@ -397,7 +397,7 @@ private void handleAny(ActionEvent event) {
 
 &lt;VBox xmlns="http://javafx.com/javafx/17"
       xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="app.LoginController"
+      fx:welcomeController="app.LoginController"
       spacing="14" prefWidth="320" prefHeight="240"
       alignment="CENTER" padding="24"&gt;
 
@@ -752,7 +752,7 @@ bar.progressProperty().bind(task.progressProperty());</code></pre>
 <hr>
 <h2 id="本卷小结与练习">本卷小结与练习</h2>
 <h3 id="小结">小结</h3>
-<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>FXML</td><td>界面放 XML，逻辑放 Controller，<code>fx:id</code> 和字段同名</td></tr><tr><td>三件套</td><td><code>fx:controller</code>、<code>fx:id</code>、<code>onAction</code></td></tr><tr><td>注入</td><td><code>@FXML</code> 字段 + <code>initialize()</code></td></tr><tr><td>绑定</td><td><code>bind</code>、<code>bindBidirectional</code></td></tr><tr><td>表格</td><td><code>ObservableList</code> + <code>TableView</code> + <code>CellValueFactory</code></td></tr><tr><td>并发</td><td><code>Task</code> + <code>Platform.runLater</code></td></tr></tbody></table>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>FXML</td><td>界面放 XML，逻辑放 Controller，<code>fx:id</code> 和字段同名</td></tr><tr><td>三件套</td><td><code>fx:welcomeController</code>、<code>fx:id</code>、<code>onAction</code></td></tr><tr><td>注入</td><td><code>@FXML</code> 字段 + <code>initialize()</code></td></tr><tr><td>绑定</td><td><code>bind</code>、<code>bindBidirectional</code></td></tr><tr><td>表格</td><td><code>ObservableList</code> + <code>TableView</code> + <code>CellValueFactory</code></td></tr><tr><td>并发</td><td><code>Task</code> + <code>Platform.runLater</code></td></tr></tbody></table>
 <h3 id="练习">练习</h3>
 <ol><li><strong>FXML 登录窗口</strong>：把 7.11 的登录窗口改成 FXML 版；</li><li><strong>表格刷新</strong>：用 <code>Task</code> 定时拉数据，<code>succeeded()</code> 里 <code>items.setAll(...)</code>；</li><li><strong>输入联动</strong>：输入框内容实时绑定到一个 <code>Label</code> 上显示。</li></ol>
 </article>

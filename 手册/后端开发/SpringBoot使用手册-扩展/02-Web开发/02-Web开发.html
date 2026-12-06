@@ -218,7 +218,7 @@ public ApiResult&lt;List&lt;Ems&gt;&gt; list() {
     @DecimalMax(value = "100", message = "温度过高")
     private Double temp;
 }</code></pre>
-<h3 id="33-controller-加-valid">3.3 Controller 加 <code>@Valid</code></h3>
+<h3 id="33-welcomeController-加-valid">3.3 Controller 加 <code>@Valid</code></h3>
 <pre class="language-java"><code>@PostMapping("/api/ems")
 public ApiResult&lt;Ems&gt; create(@Valid @RequestBody EmsForm form) {
     return ApiResult.ok(service.save(form));

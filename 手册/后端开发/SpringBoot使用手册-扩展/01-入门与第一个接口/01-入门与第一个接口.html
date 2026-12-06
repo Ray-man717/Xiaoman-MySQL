@@ -169,7 +169,7 @@
     ├── main/
     │   ├── java/com/example/demo/
     │   │   ├── DemoApplication.java      启动类
-    │   │   ├── controller/
+    │   │   ├── welcomeController/
     │   │   ├── service/
     │   │   ├── mapper/ (或 repository/)
     │   │   └── entity/
@@ -194,7 +194,7 @@ public class DemoApplication {
 <p>所以：<strong>业务类要放在启动类所在包或子包下</strong>，否则扫不到。</p>
 <hr>
 <h2 id="4-第一个接口">4. 第一个接口</h2>
-<pre class="language-java"><code>package com.example.demo.controller;
+<pre class="language-java"><code>package com.example.demo.welcomeController;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;

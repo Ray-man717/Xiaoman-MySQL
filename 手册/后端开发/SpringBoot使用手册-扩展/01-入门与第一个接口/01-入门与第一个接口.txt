@@ -105,7 +105,7 @@ New Project → Spring Initializr → 选 Java 17、Spring Web → 完成。
         ├── main/
         │   ├── java/com/example/demo/
         │   │   ├── DemoApplication.java      启动类
-        │   │   ├── controller/
+        │   │   ├── welcomeController/
         │   │   ├── service/
         │   │   ├── mapper/ (或 repository/)
         │   │   └── entity/
@@ -142,7 +142,7 @@ New Project → Spring Initializr → 选 Java 17、Spring Web → 完成。
 4. 第一个接口
 ------------------------------------------------------------
 
-    package com.example.demo.controller;
+    package com.example.demo.welcomeController;
     
     import org.springframework.web.bind.annotation.GetMapping;
     import org.springframework.web.bind.annotation.RequestParam;
