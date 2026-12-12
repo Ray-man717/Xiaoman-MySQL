@@ -37,10 +37,18 @@ public class JavaFXMain extends Application {
         Parent root = (Parent) loader.load();
 
         Scene scene = new Scene(root);
+        try{
+            scene.getStylesheets().add(JavaFXMain.class.getResource("/CSS/style.css").toExternalForm());
+            LogUtil.debug("CSS加载","JavaFXMain");
+        }catch(NullPointerException e){
+            LogUtil.error("CSS异常","JavaFXMain");
+        }
+
         primaryStage.setScene(scene);
-        primaryStage.setTitle("Login");
+        primaryStage.setTitle("欢迎");
+        LogUtil.debug("Client启动","JavaFXMain");
         primaryStage.show();
-        LogUtil.info("JavaFX Main已启动", JavaFXMain.class.getSimpleName());
+
     }
 
     /** 供非 Application 类直接启动本界面的入口（调试用）。 */
