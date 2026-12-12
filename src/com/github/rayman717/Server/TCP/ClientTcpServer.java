@@ -84,6 +84,7 @@ public class ClientTcpServer implements Runnable {
         try{
             // 用「IP:端口」作为唯一标识：同一台机器上的多个客户端端口不同，不会互相覆盖
             clientID = socket.getInetAddress().getHostAddress() + ":" + socket.getPort();
+            LogUtil.serverDebug("新客户端加入："+clientID, "ClientTcpServer_handleNewClient");
             // 包装输出流（true 表示每次 println 自动 flush，保证客户端立刻收到）
             PrintWriter out = new PrintWriter(socket.getOutputStream(),true);
             // 登记：后续广播通过这张表找到所有客户端
@@ -96,9 +97,7 @@ public class ClientTcpServer implements Runnable {
             // 捕获一切异常（IO、线程池拒绝等）：单个客户端接入失败不能拖垮 accept 循环
             LogUtil.serverError("新客户端接入异常:"+e.getMessage(),"ClientTcpServer_handleNewClient");
             // 接入失败要清理：从连接表移除并关闭 socket，别留僵尸连接
-            if (clientID != null) {
-                connections.remove(clientID);
-            }
+            if (clientID != null) {connections.remove(clientID);}
             try { socket.close(); } catch (IOException ignored) {}
         }
     }
