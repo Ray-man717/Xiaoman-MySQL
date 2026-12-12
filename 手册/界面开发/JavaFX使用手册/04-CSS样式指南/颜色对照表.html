@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>颜色对照表（JavaFX CSS / Web CSS）</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px;
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    background: #f3f4f6; color: #111827;
+  }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: #6b7280; font-size: 13px; margin-bottom: 24px; }
+  .group { margin-bottom: 28px; }
+  .group h2 { font-size: 15px; margin: 0 0 12px; color: #374151;
+              border-left: 4px solid #2f6fdd; padding-left: 10px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .item {
+    background: #fff; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  .swatch {
+    height: 64px; display: flex; align-items: flex-end; justify-content: flex-end;
+    padding: 8px 10px; font-size: 11px; font-weight: 600;
+  }
+  .meta { padding: 8px 10px 10px; }
+  .name { font-size: 14px; font-weight: 600; }
+  .hex { font-family: Consolas, monospace; font-size: 13px; color: #2f6fdd; }
+  .rgb { font-family: Consolas, monospace; font-size: 11px; color: #6b7280; }
+  .use { font-size: 12px; color: #6b7280; margin-top: 4px; }
+  .tip {
+    background: #fff; border-radius: 10px; padding: 14px 16px;
+    font-size: 13px; color: #4b5563; line-height: 1.8;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06); margin-bottom: 28px;
+  }
+  code { background: #eef1f5; padding: 1px 5px; border-radius: 4px;
+         font-family: Consolas, monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+  <h1>颜色对照表</h1>
+  <div class="sub">JavaFX CSS 与 Web CSS 通用 · 共 59 个颜色</div>
+
+  <div class="tip">
+    <strong>用法：</strong><code>-fx-text-fill: #2F6FDD;</code> 或 <code>color: #2F6FDD;</code><br>
+    <strong>透明度：</strong><code>rgba(47, 111, 221, 0.5)</code>（最后一位 0–1）<br>
+    <strong>JavaFX 派生：</strong><code>-fx-background-color: derive(#2F6FDD, -10%);</code>（负数变暗）<br>
+    <strong>颜色名：</strong>JavaFX 支持 <code>red</code>、<code>black</code> 等标准名，但项目里统一用 hex 更好维护。
+  </div>
+
+  <section class="group">
+<h2>基础色</h2>
+<div class="grid">
+<div class="item"><div class="swatch" style="background:#000000;color:#FFFFFF"><span>black</span></div><div class="meta"><div class="name">black</div><div class="hex">#000000</div><div class="rgb">rgb(0, 0, 0)</div><div class="use">文字、边框</div></div></div>
+<div class="item"><div class="swatch" style="background:#FFFFFF;color:#111827"><span>white</span></div><div class="meta"><div class="name">white</div><div class="hex">#FFFFFF</div><div class="rgb">rgb(255, 255, 255)</div><div class="use">背景</div></div></div>
+<div class="item"><div class="swatch" style="background:#808080;color:#FFFFFF"><span>gray</span></div><div class="meta"><div class="name">gray</div><div class="hex">#808080</div><div class="rgb">rgb(128, 128, 128)</div><div class="use">次要文字</div></div></div>
+<div class="item"><div class="swatch" style="background:#C0C0C0;color:#FFFFFF"><span>silver</span></div><div class="meta"><div class="name">silver</div><div class="hex">#C0C0C0</div><div class="rgb">rgb(192, 192, 192)</div><div class="use">边框</div></div></div>
+<div class="item"><div class="swatch" style="background:#FF0000;color:#FFFFFF"><span>red</span></div><div class="meta"><div class="name">red</div><div class="hex">#FF0000</div><div class="rgb">rgb(255, 0, 0)</div><div class="use">错误、危险</div></div></div>
+<div class="item"><div class="swatch" style="background:#800000;color:#FFFFFF"><span>maroon</span></div><div class="meta"><div class="name">maroon</div><div class="hex">#800000</div><div class="rgb">rgb(128, 0, 0)</div><div class="use">深红</div></div></div>
+<div class="item"><div class="swatch" style="background:#FFFF00;color:#FFFFFF"><span>yellow</span></div><div class="meta"><div class="name">yellow</div><div class="hex">#FFFF00</div><div class="rgb">rgb(255, 255, 0)</div><div class="use">警告高亮</div></div></div>
+<div class="item"><div class="swatch" style="background:#808000;color:#FFFFFF"><span>olive</span></div><div class="meta"><div class="name">olive</div><div class="hex">#808000</div><div class="rgb">rgb(128, 128, 0)</div><div class="use">土黄</div></div></div>
+<div class="item"><div class="swatch" style="background:#00FF00;color:#FFFFFF"><span>lime</span></div><div class="meta"><div class="name">lime</div><div class="hex">#00FF00</div><div class="rgb">rgb(0, 255, 0)</div><div class="use">荧光绿</div></div></div>
+<div class="item"><div class="swatch" style="background:#008000;color:#FFFFFF"><span>green</span></div><div class="meta"><div class="name">green</div><div class="hex">#008000</div><div class="rgb">rgb(0, 128, 0)</div><div class="use">成功</div></div></div>
+<div class="item"><div class="swatch" style="background:#008080;color:#FFFFFF"><span>teal</span></div><div class="meta"><div class="name">teal</div><div class="hex">#008080</div><div class="rgb">rgb(0, 128, 128)</div><div class="use">青绿</div></div></div>
+<div class="item"><div class="swatch" style="background:#00FFFF;color:#FFFFFF"><span>aqua</span></div><div class="meta"><div class="name">aqua</div><div class="hex">#00FFFF</div><div class="rgb">rgb(0, 255, 255)</div><div class="use">青色</div></div></div>
+<div class="item"><div class="swatch" style="background:#0000FF;color:#FFFFFF"><span>blue</span></div><div class="meta"><div class="name">blue</div><div class="hex">#0000FF</div><div class="rgb">rgb(0, 0, 255)</div><div class="use">链接、主色</div></div></div>
+<div class="item"><div class="swatch" style="background:#000080;color:#FFFFFF"><span>navy</span></div><div class="meta"><div class="name">navy</div><div class="hex">#000080</div><div class="rgb">rgb(0, 0, 128)</div><div class="use">深蓝</div></div></div>
+<div class="item"><div class="swatch" style="background:#800080;color:#FFFFFF"><span>purple</span></div><div class="meta"><div class="name">purple</div><div class="hex">#800080</div><div class="rgb">rgb(128, 0, 128)</div><div class="use">紫</div></div></div>
+<div class="item"><div class="swatch" style="background:#FF00FF;color:#FFFFFF"><span>fuchsia</span></div><div class="meta"><div class="name">fuchsia</div><div class="hex">#FF00FF</div><div class="rgb">rgb(255, 0, 255)</div><div class="use">洋红</div></div></div>
+</div></section>
+<section class="group">
+<h2>灰色系</h2>
+<div class="grid">
+<div class="item"><div class="swatch" style="background:#F9FAFB;color:#111827"><span>#F9FAFB</span></div><div class="meta"><div class="name">#F9FAFB</div><div class="hex">#F9FAFB</div><div class="rgb">rgb(249, 250, 251)</div><div class="use">最浅背景</div></div></div>
+<div class="item"><div class="swatch" style="background:#F3F4F6;color:#111827"><span>#F3F4F6</span></div><div class="meta"><div class="name">#F3F4F6</div><div class="hex">#F3F4F6</div><div class="rgb">rgb(243, 244, 246)</div><div class="use">页面背景</div></div></div>
+<div class="item"><div class="swatch" style="background:#E5E7EB;color:#111827"><span>#E5E7EB</span></div><div class="meta"><div class="name">#E5E7EB</div><div class="hex">#E5E7EB</div><div class="rgb">rgb(229, 231, 235)</div><div class="use">分隔线</div></div></div>
+<div class="item"><div class="swatch" style="background:#D1D5DB;color:#111827"><span>#D1D5DB</span></div><div class="meta"><div class="name">#D1D5DB</div><div class="hex">#D1D5DB</div><div class="rgb">rgb(209, 213, 219)</div><div class="use">输入框边框</div></div></div>
+<div class="item"><div class="swatch" style="background:#9CA3AF;color:#FFFFFF"><span>#9CA3AF</span></div><div class="meta"><div class="name">#9CA3AF</div><div class="hex">#9CA3AF</div><div class="rgb">rgb(156, 163, 175)</div><div class="use">占位文字</div></div></div>
+<div class="item"><div class="swatch" style="background:#6B7280;color:#FFFFFF"><span>#6B7280</span></div><div class="meta"><div class="name">#6B7280</div><div class="hex">#6B7280</div><div class="rgb">rgb(107, 114, 128)</div><div class="use">次要文字</div></div></div>
+<div class="item"><div class="swatch" style="background:#4B5563;color:#FFFFFF"><span>#4B5563</span></div><div class="meta"><div class="name">#4B5563</div><div class="hex">#4B5563</div><div class="rgb">rgb(75, 85, 99)</div><div class="use">正文</div></div></div>
+<div class="item"><div class="swatch" style="background:#374151;color:#FFFFFF"><span>#374151</span></div><div class="meta"><div class="name">#374151</div><div class="hex">#374151</div><div class="rgb">rgb(55, 65, 81)</div><div class="use">标题</div></div></div>
+<div class="item"><div class="swatch" style="background:#1F2937;color:#FFFFFF"><span>#1F2937</span></div><div class="meta"><div class="name">#1F2937</div><div class="hex">#1F2937</div><div class="rgb">rgb(31, 41, 55)</div><div class="use">深色文字</div></div></div>
+<div class="item"><div class="swatch" style="background:#111827;color:#FFFFFF"><span>#111827</span></div><div class="meta"><div class="name">#111827</div><div class="hex">#111827</div><div class="rgb">rgb(17, 24, 39)</div><div class="use">最深文字</div></div></div>
+</div></section>
+<section class="group">
+<h2>语义色</h2>
+<div class="grid">
+<div class="item"><div class="swatch" style="background:#2F6FDD;color:#FFFFFF"><span>主色</span></div><div class="meta"><div class="name">主色</div><div class="hex">#2F6FDD</div><div class="rgb">rgb(47, 111, 221)</div><div class="use">按钮、链接、选中</div></div></div>
+<div class="item"><div class="swatch" style="background:#1F5FD0;color:#FFFFFF"><span>主色深</span></div><div class="meta"><div class="name">主色深</div><div class="hex">#1F5FD0</div><div class="rgb">rgb(31, 95, 208)</div><div class="use">悬停</div></div></div>
+<div class="item"><div class="swatch" style="background:#16A34A;color:#FFFFFF"><span>成功</span></div><div class="meta"><div class="name">成功</div><div class="hex">#16A34A</div><div class="rgb">rgb(22, 163, 74)</div><div class="use">成功提示</div></div></div>
+<div class="item"><div class="swatch" style="background:#F59E0B;color:#FFFFFF"><span>警告</span></div><div class="meta"><div class="name">警告</div><div class="hex">#F59E0B</div><div class="rgb">rgb(245, 158, 11)</div><div class="use">警告提示</div></div></div>
+<div class="item"><div class="swatch" style="background:#DC2626;color:#FFFFFF"><span>危险</span></div><div class="meta"><div class="name">危险</div><div class="hex">#DC2626</div><div class="rgb">rgb(220, 38, 38)</div><div class="use">错误、删除</div></div></div>
+<div class="item"><div class="swatch" style="background:#2563EB;color:#FFFFFF"><span>信息</span></div><div class="meta"><div class="name">信息</div><div class="hex">#2563EB</div><div class="rgb">rgb(37, 99, 235)</div><div class="use">提示信息</div></div></div>
+</div></section>
+<section class="group">
+<h2>Tailwind 色</h2>
+<div class="grid">
+<div class="item"><div class="swatch" style="background:#3B82F6;color:#FFFFFF"><span>blue-500</span></div><div class="meta"><div class="name">blue-500</div><div class="hex">#3B82F6</div><div class="rgb">rgb(59, 130, 246)</div><div class="use">通用蓝</div></div></div>
+<div class="item"><div class="swatch" style="background:#2563EB;color:#FFFFFF"><span>blue-600</span></div><div class="meta"><div class="name">blue-600</div><div class="hex">#2563EB</div><div class="rgb">rgb(37, 99, 235)</div><div class="use">按钮蓝</div></div></div>
+<div class="item"><div class="swatch" style="background:#22C55E;color:#FFFFFF"><span>green-500</span></div><div class="meta"><div class="name">green-500</div><div class="hex">#22C55E</div><div class="rgb">rgb(34, 197, 94)</div><div class="use">成功</div></div></div>
+<div class="item"><div class="swatch" style="background:#16A34A;color:#FFFFFF"><span>green-600</span></div><div class="meta"><div class="name">green-600</div><div class="hex">#16A34A</div><div class="rgb">rgb(22, 163, 74)</div><div class="use">成功深</div></div></div>
+<div class="item"><div class="swatch" style="background:#10B981;color:#FFFFFF"><span>emerald-500</span></div><div class="meta"><div class="name">emerald-500</div><div class="hex">#10B981</div><div class="rgb">rgb(16, 185, 129)</div><div class="use">青绿</div></div></div>
+<div class="item"><div class="swatch" style="background:#F97316;color:#FFFFFF"><span>orange-500</span></div><div class="meta"><div class="name">orange-500</div><div class="hex">#F97316</div><div class="rgb">rgb(249, 115, 22)</div><div class="use">橙色</div></div></div>
+<div class="item"><div class="swatch" style="background:#EF4444;color:#FFFFFF"><span>red-500</span></div><div class="meta"><div class="name">red-500</div><div class="hex">#EF4444</div><div class="rgb">rgb(239, 68, 68)</div><div class="use">红色</div></div></div>
+<div class="item"><div class="swatch" style="background:#A855F7;color:#FFFFFF"><span>purple-500</span></div><div class="meta"><div class="name">purple-500</div><div class="hex">#A855F7</div><div class="rgb">rgb(168, 85, 247)</div><div class="use">紫色</div></div></div>
+<div class="item"><div class="swatch" style="background:#EC4899;color:#FFFFFF"><span>pink-500</span></div><div class="meta"><div class="name">pink-500</div><div class="hex">#EC4899</div><div class="rgb">rgb(236, 72, 153)</div><div class="use">粉色</div></div></div>
+<div class="item"><div class="swatch" style="background:#6366F1;color:#FFFFFF"><span>indigo-500</span></div><div class="meta"><div class="name">indigo-500</div><div class="hex">#6366F1</div><div class="rgb">rgb(99, 102, 241)</div><div class="use">靛蓝</div></div></div>
+<div class="item"><div class="swatch" style="background:#06B6D4;color:#FFFFFF"><span>cyan-500</span></div><div class="meta"><div class="name">cyan-500</div><div class="hex">#06B6D4</div><div class="rgb">rgb(6, 182, 212)</div><div class="use">青色</div></div></div>
+<div class="item"><div class="swatch" style="background:#0F172A;color:#FFFFFF"><span>slate-900</span></div><div class="meta"><div class="name">slate-900</div><div class="hex">#0F172A</div><div class="rgb">rgb(15, 23, 42)</div><div class="use">深色背景</div></div></div>
+<div class="item"><div class="swatch" style="background:#1E293B;color:#FFFFFF"><span>slate-800</span></div><div class="meta"><div class="name">slate-800</div><div class="hex">#1E293B</div><div class="rgb">rgb(30, 41, 59)</div><div class="use">深色卡片</div></div></div>
+<div class="item"><div class="swatch" style="background:#334155;color:#FFFFFF"><span>slate-700</span></div><div class="meta"><div class="name">slate-700</div><div class="hex">#334155</div><div class="rgb">rgb(51, 65, 85)</div><div class="use">深色边框</div></div></div>
+<div class="item"><div class="swatch" style="background:#94A3B8;color:#FFFFFF"><span>slate-400</span></div><div class="meta"><div class="name">slate-400</div><div class="hex">#94A3B8</div><div class="rgb">rgb(148, 163, 184)</div><div class="use">深色次要文字</div></div></div>
+</div></section>
+<section class="group">
+<h2>品牌色</h2>
+<div class="grid">
+<div class="item"><div class="swatch" style="background:#07C160;color:#FFFFFF"><span>微信</span></div><div class="meta"><div class="name">微信</div><div class="hex">#07C160</div><div class="rgb">rgb(7, 193, 96)</div><div class="use">微信绿</div></div></div>
+<div class="item"><div class="swatch" style="background:#1677FF;color:#FFFFFF"><span>支付宝</span></div><div class="meta"><div class="name">支付宝</div><div class="hex">#1677FF</div><div class="rgb">rgb(22, 119, 255)</div><div class="use">支付宝蓝</div></div></div>
+<div class="item"><div class="swatch" style="background:#FF5000;color:#FFFFFF"><span>淘宝</span></div><div class="meta"><div class="name">淘宝</div><div class="hex">#FF5000</div><div class="rgb">rgb(255, 80, 0)</div><div class="use">淘宝橙</div></div></div>
+<div class="item"><div class="swatch" style="background:#E1251B;color:#FFFFFF"><span>京东</span></div><div class="meta"><div class="name">京东</div><div class="hex">#E1251B</div><div class="rgb">rgb(225, 37, 27)</div><div class="use">京东红</div></div></div>
+<div class="item"><div class="swatch" style="background:#FB7299;color:#FFFFFF"><span>B站</span></div><div class="meta"><div class="name">B站</div><div class="hex">#FB7299</div><div class="rgb">rgb(251, 114, 153)</div><div class="use">B站粉</div></div></div>
+<div class="item"><div class="swatch" style="background:#24292F;color:#FFFFFF"><span>GitHub</span></div><div class="meta"><div class="name">GitHub</div><div class="hex">#24292F</div><div class="rgb">rgb(36, 41, 47)</div><div class="use">GitHub 黑</div></div></div>
+</div></section>
+<section class="group">
+<h2>常用配色</h2>
+<div class="grid">
+<div class="item"><div class="swatch" style="background:#0EA5E9;color:#FFFFFF"><span>天蓝</span></div><div class="meta"><div class="name">天蓝</div><div class="hex">#0EA5E9</div><div class="rgb">rgb(14, 165, 233)</div><div class="use">图表、标签</div></div></div>
+<div class="item"><div class="swatch" style="background:#10B981;color:#FFFFFF"><span>翠绿</span></div><div class="meta"><div class="name">翠绿</div><div class="hex">#10B981</div><div class="rgb">rgb(16, 185, 129)</div><div class="use">成功状态</div></div></div>
+<div class="item"><div class="swatch" style="background:#F59E0B;color:#FFFFFF"><span>琥珀</span></div><div class="meta"><div class="name">琥珀</div><div class="hex">#F59E0B</div><div class="rgb">rgb(245, 158, 11)</div><div class="use">警告状态</div></div></div>
+<div class="item"><div class="swatch" style="background:#F43F5E;color:#FFFFFF"><span>玫瑰</span></div><div class="meta"><div class="name">玫瑰</div><div class="hex">#F43F5E</div><div class="rgb">rgb(244, 63, 94)</div><div class="use">错误状态</div></div></div>
+<div class="item"><div class="swatch" style="background:#8B5CF6;color:#FFFFFF"><span>紫罗兰</span></div><div class="meta"><div class="name">紫罗兰</div><div class="hex">#8B5CF6</div><div class="rgb">rgb(139, 92, 246)</div><div class="use">强调</div></div></div>
+<div class="item"><div class="swatch" style="background:#64748B;color:#FFFFFF"><span>石板灰</span></div><div class="meta"><div class="name">石板灰</div><div class="hex">#64748B</div><div class="rgb">rgb(100, 116, 139)</div><div class="use">中性</div></div></div>
+</div></section>
+</body>
+</html>
