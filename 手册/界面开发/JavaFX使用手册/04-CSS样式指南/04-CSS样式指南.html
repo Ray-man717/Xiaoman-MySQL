@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JavaFX 使用手册（卷四：CSS 样式指南）</title>
+<script>
+  try {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('manual-theme') || 'dark');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+</script>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #59636e; --border: #d1d9e0;
+    --accent: #0969da; --bg: #eef1f4; --card: #ffffff;
+    --soft: #f6f8fa; --soft2: #fbfcfd; --quote-line: #afb8c1;
+    --code-bg: rgba(27, 31, 36, .07); --code-fg: #c7254e;
+    --strong: #b3261e; --shadow: rgba(31, 35, 40, .10);
+    --pre-bg: #0f172a; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  html[data-theme="dark"] {
+    --fg: #e6edf3; --muted: #9aa7b3; --border: #30363d;
+    --accent: #58a6ff; --bg: #0b0f14; --card: #161b22;
+    --soft: #1c2229; --soft2: #191f26; --quote-line: #3d444d;
+    --code-bg: rgba(110, 118, 129, .28); --code-fg: #ff8fa3;
+    --strong: #ff9492; --shadow: rgba(0, 0, 0, .5);
+    --pre-bg: #0d1117; --pre-fg: #e6edf3;
+    --kw: #79c0ff; --st: #a5d6ff; --cm: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 16px 64px; background: var(--bg); color: var(--fg);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
+    font-size: 15.5px; line-height: 1.8;
+    transition: background .2s ease;
+  }
+  article {
+    max-width: 940px; margin: 0 auto; background: var(--card);
+    padding: 48px 56px 56px; border-radius: 12px;
+    box-shadow: 0 4px 24px var(--shadow);
+    transition: background .2s ease;
+  }
+  h1 {
+    font-size: 28px; margin: 0 0 8px; padding-bottom: 14px;
+    border-bottom: 2px solid var(--border); letter-spacing: .5px;
+  }
+  h2 {
+    font-size: 22px; margin: 44px 0 14px; padding: 6px 0 6px 12px;
+    border-left: 5px solid var(--accent); background: var(--soft);
+  }
+  h3 { font-size: 18px; margin: 28px 0 10px; color: var(--fg); }
+  h4 { font-size: 16px; margin: 22px 0 8px; }
+  p { margin: 12px 0; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { color: var(--strong); }
+  hr { border: 0; border-top: 1px solid var(--border); margin: 32px 0; }
+  blockquote {
+    margin: 16px 0; padding: 10px 18px; color: var(--muted);
+    background: var(--soft); border-left: 4px solid var(--quote-line);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote p { margin: 0; }
+  ul, ol { margin: 12px 0; padding-left: 2.2em; }
+  li { margin: 5px 0; }
+  li::marker { color: var(--muted); }
+  :not(pre) > code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    font-size: .9em; padding: .18em .42em; border-radius: 5px;
+    background: var(--code-bg); color: var(--code-fg);
+  }
+  pre {
+    margin: 14px 0; padding: 16px 18px; overflow-x: auto;
+    background: var(--pre-bg); border: 1px solid var(--border);
+    border-radius: 8px; font-size: 13.5px; line-height: 1.65;
+  }
+  pre code {
+    font-family: Consolas, "Cascadia Code", "Courier New", monospace;
+    color: var(--pre-fg); white-space: pre;
+  }
+  pre .kw  { color: var(--kw); }
+  pre .st  { color: var(--st); }
+  pre .cm  { color: var(--cm); font-style: italic; }
+  table {
+    border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 14.5px;
+  }
+  th, td {
+    border: 1px solid var(--border); padding: 8px 12px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: var(--soft); white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--soft2); }
+  #theme-toggle {
+    position: fixed; top: 18px; right: 18px; z-index: 99;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    box-shadow: 0 2px 10px var(--shadow);
+  }
+  #theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  @media print {
+    body { background: #fff; padding: 0; }
+    article { box-shadow: none; max-width: none; padding: 0; background: #fff; color: #1f2328; }
+    #theme-toggle { display: none; }
+    h2 { page-break-after: avoid; background: #f6f8fa; }
+    h3 { color: #1f2328; }
+    strong { color: #b3261e; }
+    pre { page-break-inside: avoid; background: #f6f8fa; border: 1px solid #d1d9e0; }
+    pre code, pre .kw, pre .st, pre .cm { color: #1f2328; }
+    th { background: #f6f8fa; }
+    table { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<button id="theme-toggle" type="button">☀ 浅色模式</button>
+<article>
+<h1 id="javafx-使用手册卷四css-样式指南">JavaFX 使用手册（卷四：CSS 样式指南）</h1>
+<blockquote><p>JavaFX 支持 CSS，但不是 Web CSS：属性都带 <code>-fx-</code> 前缀，没有 <code>transition</code>、<code>box-shadow</code>、<code>flex</code>。这一卷把「怎么让 JavaFX 界面好看」讲透：选择器、属性、伪类、控件样式、主题、调试。</p></blockquote>
+<hr>
+<h2 id="目录">目录</h2>
+<ol><li><a href="#1-javafx-css-与-web-css-的区别">JavaFX CSS 与 Web CSS 的区别</a></li><li><a href="#2-三种引入方式">三种引入方式</a></li><li><a href="#3-选择器">选择器</a></li><li><a href="#4-属性体系">属性体系</a></li><li><a href="#5-颜色与渐变">颜色与渐变</a></li><li><a href="#6-字体与文字">字体与文字</a></li><li><a href="#7-背景边框圆角阴影">背景、边框、圆角、阴影</a></li><li><a href="#8-内边距与尺寸">内边距与尺寸</a></li><li><a href="#9-伪类与状态">伪类与状态</a></li><li><a href="#10-常用控件样式">常用控件样式</a></li><li><a href="#11-样式类与复用">样式类与复用</a></li><li><a href="#12-css-变量与主题">CSS 变量与主题</a></li><li><a href="#13-优先级与层叠">优先级与层叠</a></li><li><a href="#14-动画怎么做">动画怎么做</a></li><li><a href="#15-调试与常见坑">调试与常见坑</a></li><li><a href="#16-完整示例登录窗口换肤">完整示例：登录窗口换肤</a></li><li><a href="#17-速查表">速查表</a></li><li><a href="#18-本卷小结与练习">本卷小结与练习</a></li></ol>
+<hr>
+<h2 id="1-javafx-css-与-web-css-的区别">1. JavaFX CSS 与 Web CSS 的区别</h2>
+<table><thead><tr><th>能力</th><th>Web CSS</th><th>JavaFX CSS</th></tr></thead><tbody><tr><td>属性前缀</td><td>无</td><td><strong>必须有 <code>-fx-</code></strong></td></tr><tr><td>选择器</td><td>很全</td><td>基本够用</td></tr><tr><td><code>transition</code></td><td>支持</td><td><strong>不支持</strong>（用 <code>Timeline</code>）</td></tr><tr><td><code>animation</code></td><td>支持</td><td><strong>不支持</strong></td></tr><tr><td><code>box-shadow</code></td><td>支持</td><td>用 <code>-fx-effect</code></td></tr><tr><td><code>flex</code> / <code>grid</code></td><td>支持</td><td>不支持（用 <code>VBox</code>/<code>HBox</code>/<code>GridPane</code>）</td></tr><tr><td>媒体查询</td><td>支持</td><td>不支持</td></tr><tr><td><code>css变量</code></td><td>支持</td><td>支持 looked-up colors</td></tr><tr><td><code>calc()</code></td><td>支持</td><td>不支持</td></tr><tr><td>单位</td><td>多</td><td><code>px</code>、<code>em</code>（部分）</td></tr></tbody></table>
+<p>一句话：<strong>写法像 CSS，属性名全变，能力少一半。</strong></p>
+<hr>
+<h2 id="2-三种引入方式">2. 三种引入方式</h2>
+<h3 id="21-外部样式表推荐">2.1 外部样式表（推荐）</h3>
+<pre class="language-java"><code>Scene scene = new Scene(root);
+scene.getStylesheets().add(
+        getClass().getResource("/css/app.css").toExternalForm());</code></pre>
+<p>FXML 里：</p>
+<pre class="language-xml"><code>&lt;AnchorPane stylesheets="@../css/app.css"&gt;</code></pre>
+<h3 id="22-内联样式">2.2 内联样式</h3>
+<pre class="language-java"><code>label.setStyle("-fx-text-fill: red; -fx-font-size: 16px;");</code></pre>
+<p>FXML：</p>
+<pre class="language-xml"><code>&lt;Label text="提示" style="-fx-text-fill: #d93025;"/&gt;</code></pre>
+<h3 id="23-样式类配合外部-css">2.3 样式类（配合外部 CSS）</h3>
+<pre class="language-java"><code>button.getStyleClass().add("primary-btn");</code></pre>
+<p>FXML：</p>
+<pre class="language-xml"><code>&lt;Button text="登录" styleClass="primary-btn"/&gt;</code></pre>
+<h3 id="24-三种方式对比">2.4 三种方式对比</h3>
+<table><thead><tr><th>方式</th><th>复用</th><th>优先级</th><th>适合</th></tr></thead><tbody><tr><td>外部样式表</td><td>高</td><td>低</td><td>全局样式</td></tr><tr><td>样式类</td><td>高</td><td>中</td><td>组件变体</td></tr><tr><td>内联</td><td>低</td><td>最高</td><td>临时/动态</td></tr></tbody></table>
+<hr>
+<h2 id="3-选择器">3. 选择器</h2>
+<h3 id="31-类型选择器">3.1 类型选择器</h3>
+<p>按控件类名：</p>
+<pre class="language-css"><code>Button { -fx-font-size: 14px; }
+Label { -fx-text-fill: #333; }
+TableView { -fx-background-color: white; }</code></pre>
+<h3 id="32-类选择器styleclass">3.2 类选择器（styleClass）</h3>
+<pre class="language-css"><code>.button { -fx-font-size: 14px; }          /* 所有按钮 */
+.card { -fx-background-color: white; }    /* 自定义样式类 */
+.primary-btn { -fx-background-color: #2f6fdd; }</code></pre>
+<p>注意：<code>.button</code> 是 JavaFX 内置给 <code>Button</code> 的默认样式类，所有按钮都有。</p>
+<h3 id="33-id-选择器">3.3 ID 选择器</h3>
+<pre class="language-css"><code>#loginBtn { -fx-font-weight: bold; }</code></pre>
+<pre class="language-java"><code>button.setId("loginBtn");</code></pre>
+<h3 id="34-后代与子元素">3.4 后代与子元素</h3>
+<pre class="language-css"><code>.root .label { -fx-text-fill: #666; }          /* root 里所有 label */
+.card &gt; .label { -fx-text-fill: #333; }        /* 直接子元素 */</code></pre>
+<h3 id="35-逗号分组">3.5 逗号分组</h3>
+<pre class="language-css"><code>.button, .text-field {
+    -fx-font-family: "Microsoft YaHei";
+}</code></pre>
+<h3 id="36-选择器速查">3.6 选择器速查</h3>
+<table><thead><tr><th>写法</th><th>选中</th></tr></thead><tbody><tr><td><code>Button</code></td><td>所有按钮</td></tr><tr><td><code>.button</code></td><td>styleClass 含 button</td></tr><tr><td><code>#id</code></td><td>指定 id</td></tr><tr><td><code>.a .b</code></td><td>a 的后代 b</td></tr><tr><td><code>.a &gt; .b</code></td><td>a 的直接子 b</td></tr><tr><td><code>:hover</code></td><td>悬停状态</td></tr></tbody></table>
+<hr>
+<h2 id="4-属性体系">4. 属性体系</h2>
+<h3 id="41-命名规律">4.1 命名规律</h3>
+<p><strong>属性 = <code>-fx-</code> + CSS 属性名（用短横线）</strong>：</p>
+<table><thead><tr><th>想改</th><th>CSS 属性</th><th>Java 方法</th></tr></thead><tbody><tr><td>文字颜色</td><td><code>-fx-text-fill</code></td><td><code>setTextFill()</code></td></tr><tr><td>背景</td><td><code>-fx-background-color</code></td><td><code>setBackground()</code></td></tr><tr><td>字号</td><td><code>-fx-font-size</code></td><td><code>setFont()</code></td></tr><tr><td>内边距</td><td><code>-fx-padding</code></td><td><code>setPadding()</code></td></tr><tr><td>对齐</td><td><code>-fx-alignment</code></td><td><code>setAlignment()</code></td></tr><tr><td>边框</td><td><code>-fx-border-color</code></td><td><code>setBorder()</code></td></tr></tbody></table>
+<h3 id="42-常用属性表">4.2 常用属性表</h3>
+<table><thead><tr><th>类别</th><th>属性</th></tr></thead><tbody><tr><td>文字</td><td><code>-fx-text-fill</code>、<code>-fx-font-size</code>、<code>-fx-font-family</code>、<code>-fx-font-weight</code>、<code>-fx-font-style</code></td></tr><tr><td>背景</td><td><code>-fx-background-color</code>、<code>-fx-background-radius</code>、<code>-fx-background-image</code>、<code>-fx-background-size</code>、<code>-fx-background-position</code>、<code>-fx-background-repeat</code></td></tr><tr><td>边框</td><td><code>-fx-border-color</code>、<code>-fx-border-width</code>、<code>-fx-border-radius</code>、<code>-fx-border-style</code></td></tr><tr><td>尺寸</td><td><code>-fx-padding</code>、<code>-fx-pref-width</code>、<code>-fx-pref-height</code>、<code>-fx-min-width</code>、<code>-fx-max-width</code></td></tr><tr><td>布局</td><td><code>-fx-alignment</code>、<code>-fx-spacing</code>、<code>-fx-hgap</code>、<code>-fx-vgap</code></td></tr><tr><td>效果</td><td><code>-fx-effect</code>、<code>-fx-opacity</code>、<code>-fx-cursor</code></td></tr><tr><td>其他</td><td><code>-fx-skin</code>、<code>-fx-focus-color</code>、<code>-fx-faint-focus-color</code></td></tr></tbody></table>
+<h3 id="43-注意">4.3 注意</h3>
+<ul><li>JavaFX 没有 <code>color</code>、<code>background</code>、<code>margin</code>、<code>border</code> 这些 Web 名字；</li><li><code>margin</code> 不存在，间距用容器的 <code>-fx-spacing</code> 或 <code>-fx-padding</code>；</li><li>属性拼错<strong>不会报错</strong>，只是不生效（调试时要仔细）。</li></ul>
+<hr>
+<h2 id="5-颜色与渐变">5. 颜色与渐变</h2>
+<h3 id="51-颜色写法">5.1 颜色写法</h3>
+<pre class="language-css"><code>.label { -fx-text-fill: #333; }              /* 十六进制 */
+.label2 { -fx-text-fill: #333333; }          /* 完整写法 */
+.label3 { -fx-text-fill: rgb(51, 51, 51); }
+.label4 { -fx-text-fill: rgba(0, 0, 0, 0.6); }  /* 带透明度 */
+.label5 { -fx-text-fill: black; }            /* 颜色名 */
+.label6 { -fx-text-fill: transparent; }      /* 透明 */</code></pre>
+<h3 id="52-derive基于某色派生">5.2 derive：基于某色派生</h3>
+<pre class="language-css"><code>.button {
+    -fx-background-color: derive(#2f6fdd, 20%);   /* 变亮 20% */
+}
+.button:hover {
+    -fx-background-color: derive(#2f6fdd, -15%);  /* 变暗 15% */
+}</code></pre>
+<p>比手动算色号方便。</p>
+<h3 id="53-线性渐变">5.3 线性渐变</h3>
+<pre class="language-css"><code>.hero {
+    -fx-background-color: linear-gradient(to bottom, #667eea, #764ba2);
+}
+
+.button {
+    -fx-background-color: linear-gradient(to right, #36d1dc, #5b86e5);
+}
+
+/* 斜向 */
+.header {
+    -fx-background-color: linear-gradient(to bottom right, #f6d365, #fda085);
+}</code></pre>
+<h3 id="54-径向渐变">5.4 径向渐变</h3>
+<pre class="language-css"><code>.glow {
+    -fx-background-color: radial-gradient(center 50% 50%, radius 60%, #fff, #2f6fdd);
+}</code></pre>
+<h3 id="55-多段渐变">5.5 多段渐变</h3>
+<pre class="language-css"><code>.bar {
+    -fx-background-color: linear-gradient(to right,
+        #4caf50 0%, #ffc107 50%, #f44336 100%);
+}</code></pre>
+<hr>
+<h2 id="6-字体与文字">6. 字体与文字</h2>
+<h3 id="61-基本属性">6.1 基本属性</h3>
+<pre class="language-css"><code>.label {
+    -fx-font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;          /* normal / bold / 100-900 */
+    -fx-font-style: italic;         /* normal / italic */
+    -fx-text-fill: #333;
+}</code></pre>
+<h3 id="62-中文乱码方块">6.2 中文乱码/方块</h3>
+<p>JavaFX 默认字体不一定含中文，务必显式指定：</p>
+<pre class="language-css"><code>.root {
+    -fx-font-family: "Microsoft YaHei", "PingFang SC", "SimHei", sans-serif;
+}</code></pre>
+<p>或者代码里：</p>
+<pre class="language-java"><code>Font font = Font.font("Microsoft YaHei", 14);
+label.setFont(font);</code></pre>
+<h3 id="63-下划线删除线">6.3 下划线、删除线</h3>
+<pre class="language-css"><code>.link {
+    -fx-underline: true;
+}
+.strike {
+    -fx-strikethrough: true;
+}</code></pre>
+<h3 id="64-文字对齐">6.4 文字对齐</h3>
+<pre class="language-css"><code>.label {
+    -fx-alignment: center;          /* 容器内对齐 */
+    -fx-text-alignment: center;     /* 多行文本内部对齐 */
+}</code></pre>
+<h3 id="65-文字截断">6.5 文字截断</h3>
+<pre class="language-css"><code>.label {
+    -fx-text-overrun: ellipsis;     /* 超出显示省略号 */
+}</code></pre>
+<hr>
+<h2 id="7-背景边框圆角阴影">7. 背景、边框、圆角、阴影</h2>
+<h3 id="71-背景">7.1 背景</h3>
+<pre class="language-css"><code>.card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;                       /* 圆角 */
+    -fx-background-insets: 0;                        /* 背景内缩 */
+}</code></pre>
+<p>多重背景（逗号分隔）：</p>
+<pre class="language-css"><code>.button {
+    -fx-background-color: #fff, #2f6fdd;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 6, 5;
+}</code></pre>
+<p>原理：第一层是外圈，第二层内缩 1px，做出「带边框」效果。</p>
+<h3 id="72-边框">7.2 边框</h3>
+<pre class="language-css"><code>.input {
+    -fx-border-color: #d0d7de;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-border-style: solid;          /* solid / dashed / dotted */
+}</code></pre>
+<p>四边分别设置：</p>
+<pre class="language-css"><code>.box {
+    -fx-border-color: #eee #ddd #ccc #bbb;   /* 上 右 下 左 */
+    -fx-border-width: 1 1 1 1;
+}</code></pre>
+<h3 id="73-圆角">7.3 圆角</h3>
+<pre class="language-css"><code>.btn {
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}</code></pre>
+<p>只设置背景圆角、不设置边框圆角，会出现「方角边框 + 圆角背景」，两个要一起改。</p>
+<h3 id="74-阴影">7.4 阴影</h3>
+<p>JavaFX 没有 <code>box-shadow</code>，用 <code>-fx-effect</code>：</p>
+<pre class="language-css"><code>.card {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.1), 10, 0, 0, 2);
+}</code></pre>
+<p>参数说明：</p>
+<pre class="language-text"><code>dropshadow(类型, 颜色, 半径, 扩散, 偏移X, 偏移Y)</code></pre>
+<table><thead><tr><th>参数</th><th>说明</th></tr></thead><tbody><tr><td>类型</td><td><code>gaussian</code>（高斯模糊）、<code>one-pass-box</code>、<code>three-pass-box</code></td></tr><tr><td>颜色</td><td>阴影颜色</td></tr><tr><td>半径</td><td>模糊半径（越大越散）</td></tr><tr><td>扩散</td><td>阴影扩散程度</td></tr><tr><td>偏移</td><td>X/Y 方向偏移</td></tr></tbody></table>
+<p>悬停加深：</p>
+<pre class="language-css"><code>.card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 16, 0, 0, 4);
+}</code></pre>
+<p>内阴影：</p>
+<pre class="language-css"><code>.inset {
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.2), 8, 0, 0, 1);
+}</code></pre>
+<h3 id="75-透明度">7.5 透明度</h3>
+<pre class="language-css"><code>.disabled-node {
+    -fx-opacity: 0.5;
+}</code></pre>
+<hr>
+<h2 id="8-内边距与尺寸">8. 内边距与尺寸</h2>
+<h3 id="81-padding">8.1 padding</h3>
+<pre class="language-css"><code>.btn {
+    -fx-padding: 8 16 8 16;      /* 上 右 下 左 */
+    -fx-padding: 8 16;           /* 上下 8，左右 16 */
+    -fx-padding: 10;             /* 四边 10 */
+}</code></pre>
+<h3 id="82-尺寸">8.2 尺寸</h3>
+<pre class="language-css"><code>.sidebar {
+    -fx-pref-width: 240;
+    -fx-min-width: 200;
+    -fx-max-width: 300;
+}
+
+.header {
+    -fx-pref-height: 56;
+}</code></pre>
+<h3 id="83-间距">8.3 间距</h3>
+<p><code>-fx-spacing</code> 用在 <code>VBox</code>/<code>HBox</code>，<code>-fx-hgap</code>/<code>-fx-vgap</code> 用在 <code>GridPane</code>：</p>
+<pre class="language-css"><code>.vbox { -fx-spacing: 12; }
+.grid { -fx-hgap: 10; -fx-vgap: 10; }</code></pre>
+<hr>
+<h2 id="9-伪类与状态">9. 伪类与状态</h2>
+<p>JavaFX 的伪类和 Web 类似，用 <code>:</code>。</p>
+<h3 id="91-常用伪类">9.1 常用伪类</h3>
+<table><thead><tr><th>伪类</th><th>触发</th></tr></thead><tbody><tr><td><code>:hover</code></td><td>鼠标悬停</td></tr><tr><td><code>:focused</code></td><td>获得焦点</td></tr><tr><td><code>:pressed</code></td><td>按下</td></tr><tr><td><code>:disabled</code></td><td>禁用</td></tr><tr><td><code>:selected</code></td><td>选中（列表/表格行）</td></tr><tr><td><code>:checked</code></td><td>勾选（CheckBox/RadioButton）</td></tr><tr><td><code>:filled</code></td><td>进度条有进度</td></tr><tr><td><code>:empty</code></td><td>列表为空</td></tr><tr><td><code>:expanded</code></td><td>展开（TreeView/TitledPane）</td></tr><tr><td><code>:show-mnemonics</code></td><td>显示助记符</td></tr></tbody></table>
+<h3 id="92-按钮的完整状态">9.2 按钮的完整状态</h3>
+<pre class="language-css"><code>.btn {
+    -fx-background-color: #2f6fdd;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+}
+
+.btn:hover {
+    -fx-background-color: #1f5fd0;
+}
+
+.btn:pressed {
+    -fx-background-color: #1749a8;
+}
+
+.btn:disabled {
+    -fx-background-color: #ccc;
+    -fx-text-fill: #888;
+}
+
+.btn:focused {
+    -fx-effect: dropshadow(gaussian, rgba(47, 111, 221, 0.5), 8, 0, 0, 0);
+}</code></pre>
+<h3 id="93-输入框">9.3 输入框</h3>
+<pre class="language-css"><code>.text-field {
+    -fx-background-color: white;
+    -fx-border-color: #d0d7de;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 10;
+}
+
+.text-field:focused {
+    -fx-border-color: #2f6fdd;
+    -fx-effect: dropshadow(gaussian, rgba(47, 111, 221, 0.25), 6, 0, 0, 0);
+}</code></pre>
+<h3 id="94-表格行">9.4 表格行</h3>
+<pre class="language-css"><code>.table-row-cell:hover {
+    -fx-background-color: #f5f7fa;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #e8f0fe;
+    -fx-text-fill: #333;
+}</code></pre>
+<hr>
+<h2 id="10-常用控件样式">10. 常用控件样式</h2>
+<h3 id="101-按钮">10.1 按钮</h3>
+<pre class="language-css"><code>.button {
+    -fx-background-color: #2f6fdd;
+    -fx-text-fill: white;
+    -fx-font-size: 14px;
+    -fx-padding: 8 20;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: derive(#2f6fdd, -10%);
+}
+
+.button:disabled {
+    -fx-opacity: 0.6;
+    -fx-cursor: default;
+}</code></pre>
+<h3 id="102-输入框--密码框--文本域">10.2 输入框 / 密码框 / 文本域</h3>
+<pre class="language-css"><code>.text-field, .password-field, .text-area {
+    -fx-background-color: #fff;
+    -fx-border-color: #d0d7de;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8 10;
+    -fx-font-size: 14px;
+}
+
+.text-field:focused,
+.password-field:focused,
+.text-area:focused {
+    -fx-border-color: #2f6fdd;
+}</code></pre>
+<h3 id="103-表格-tableview">10.3 表格 TableView</h3>
+<pre class="language-css"><code>.table-view {
+    -fx-background-color: white;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 8;
+    -fx-padding: 0;
+}
+
+/* 表头 */
+.table-view .column-header,
+.table-view .column-header-background {
+    -fx-background-color: #f5f7fa;
+    -fx-border-color: transparent transparent #e5e7eb transparent;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #333;
+    -fx-font-weight: bold;
+}
+
+/* 单元格 */
+.table-view .table-cell {
+    -fx-padding: 6 10;
+    -fx-text-fill: #333;
+}
+
+/* 行 */
+.table-row-cell {
+    -fx-background-color: white;
+    -fx-border-color: transparent transparent #f0f0f0 transparent;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #fafbfc;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #e8f0fe;
+}
+
+/* 滚动条 */
+.table-view .scroll-bar:vertical {
+    -fx-pref-width: 8;
+}</code></pre>
+<h3 id="104-列表-listview">10.4 列表 ListView</h3>
+<pre class="language-css"><code>.list-view {
+    -fx-background-color: white;
+    -fx-border-color: #e5e7eb;
+    -fx-border-radius: 8;
+}
+
+.list-cell {
+    -fx-padding: 8 12;
+    -fx-background-color: white;
+}
+
+.list-cell:hover {
+    -fx-background-color: #f5f7fa;
+}
+
+.list-cell:selected {
+    -fx-background-color: #e8f0fe;
+    -fx-text-fill: #333;
+}</code></pre>
+<h3 id="105-下拉框-combobox">10.5 下拉框 ComboBox</h3>
+<pre class="language-css"><code>.combo-box {
+    -fx-background-color: white;
+    -fx-border-color: #d0d7de;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 4 8;
+}
+
+.combo-box .list-cell {
+    -fx-padding: 4 8;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: white;
+    -fx-border-color: #e5e7eb;
+}
+
+.combo-box-popup .list-cell:hover {
+    -fx-background-color: #f5f7fa;
+}</code></pre>
+<h3 id="106-标签页-tabpane">10.6 标签页 TabPane</h3>
+<pre class="language-css"><code>.tab-pane {
+    -fx-tab-min-width: 80;
+}
+
+.tab-pane .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 8 16;
+}
+
+.tab-pane .tab:selected {
+    -fx-background-color: #e8f0fe;
+    -fx-border-color: transparent transparent #2f6fdd transparent;
+}
+
+.tab-pane .tab .tab-label {
+    -fx-text-fill: #666;
+}
+
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: #2f6fdd;
+}</code></pre>
+<h3 id="107-进度条与滑块">10.7 进度条与滑块</h3>
+<pre class="language-css"><code>.progress-bar &gt; .bar {
+    -fx-background-color: #2f6fdd;
+    -fx-background-radius: 4;
+}
+
+.progress-bar &gt; .track {
+    -fx-background-color: #eef1f5;
+    -fx-background-radius: 4;
+}
+
+.slider .track {
+    -fx-background-color: #eef1f5;
+}
+
+.slider .thumb {
+    -fx-background-color: #2f6fdd;
+}</code></pre>
+<h3 id="108-滚动条">10.8 滚动条</h3>
+<pre class="language-css"><code>.scroll-bar:vertical {
+    -fx-pref-width: 10;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: #c7ccd3;
+    -fx-background-radius: 5;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-pref-height: 0;
+    -fx-padding: 0;
+}</code></pre>
+<h3 id="109-提示-tooltip">10.9 提示 Tooltip</h3>
+<pre class="language-css"><code>.tooltip {
+    -fx-background-color: #333;
+    -fx-text-fill: white;
+    -fx-background-radius: 4;
+    -fx-padding: 6 10;
+    -fx-font-size: 12px;
+}</code></pre>
+<h3 id="1010-对话框与弹窗">10.10 对话框与弹窗</h3>
+<pre class="language-css"><code>.dialog-pane {
+    -fx-background-color: white;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: #f5f7fa;
+}
+
+.dialog-pane .button {
+    -fx-padding: 6 16;
+}</code></pre>
+<hr>
+<h2 id="11-样式类与复用">11. 样式类与复用</h2>
+<h3 id="111-定义与使用">11.1 定义与使用</h3>
+<pre class="language-css"><code>/* 主按钮 */
+.primary-btn {
+    -fx-background-color: #2f6fdd;
+    -fx-text-fill: white;
+}
+
+/* 危险按钮 */
+.danger-btn {
+    -fx-background-color: #d93025;
+    -fx-text-fill: white;
+}
+
+/* 卡片 */
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 10, 0, 0, 2);
+}</code></pre>
+<pre class="language-java"><code>Button save = new Button("保存");
+save.getStyleClass().add("primary-btn");
+
+Button del = new Button("删除");
+del.getStyleClass().add("danger-btn");</code></pre>
+<p>FXML：</p>
+<pre class="language-xml"><code>&lt;Button text="保存" styleClass="primary-btn"/&gt;</code></pre>
+<h3 id="112-多个样式类">11.2 多个样式类</h3>
+<pre class="language-java"><code>button.getStyleClass().addAll("btn", "primary-btn");</code></pre>
+<pre class="language-css"><code>.btn { -fx-padding: 8 16; -fx-background-radius: 6; }
+.primary-btn { -fx-background-color: #2f6fdd; -fx-text-fill: white; }</code></pre>
+<p>组合复用，避免重复。</p>
+<h3 id="113-删除默认样式类">11.3 删除默认样式类</h3>
+<pre class="language-java"><code>// 不要这样做：会丢掉默认样式
+button.getStyleClass().clear();
+
+// 正确：加自己的类，用更具体的选择器覆盖
+button.getStyleClass().add("my-btn");</code></pre>
+<hr>
+<h2 id="12-css-变量与主题">12. CSS 变量与主题</h2>
+<p>JavaFX 用「looked-up colors」当变量，最典型的是 <code>-fx-base</code>：</p>
+<h3 id="121-内置变量">12.1 内置变量</h3>
+<table><thead><tr><th>变量</th><th>作用</th></tr></thead><tbody><tr><td><code>-fx-base</code></td><td>基础色（Modena 主题）</td></tr><tr><td><code>-fx-background</code></td><td>背景色</td></tr><tr><td><code>-fx-control-inner-background</code></td><td>控件内部背景</td></tr><tr><td><code>-fx-text-base-color</code></td><td>基础文字色</td></tr><tr><td><code>-fx-accent</code></td><td>强调色（选中）</td></tr><tr><td><code>-fx-focus-color</code></td><td>焦点色</td></tr><tr><td><code>-fx-faint-focus-color</code></td><td>焦点淡色</td></tr></tbody></table>
+<h3 id="122-自定义变量">12.2 自定义变量</h3>
+<pre class="language-css"><code>.root {
+    -my-primary: #2f6fdd;
+    -my-text: #333;
+    -my-border: #e5e7eb;
+}
+
+.button {
+    -fx-background-color: -my-primary;
+    -fx-text-fill: white;
+}
+
+.label {
+    -fx-text-fill: -my-text;
+}</code></pre>
+<p>变量定义在 <code>.root</code> 上，所有子节点都能用。</p>
+<h3 id="123-换主题色">12.3 换主题色</h3>
+<pre class="language-css"><code>.root {
+    -fx-base: #1e293b;               /* 整体变深 */
+    -fx-accent: #38bdf8;
+    -fx-focus-color: #38bdf8;
+}</code></pre>
+<p>改 <code>-fx-base</code> 就能让整套控件换色，比逐个控件改省事。</p>
+<h3 id="124-内置主题">12.4 内置主题</h3>
+<table><thead><tr><th>主题</th><th>说明</th></tr></thead><tbody><tr><td>Modena</td><td>默认（JDK 8u40+）</td></tr><tr><td>Caspian</td><td>老主题</td></tr></tbody></table>
+<pre class="language-java"><code>Application.setUserAgentStylesheet(
+        Application.STYLESHEET_MODENA);</code></pre>
+<hr>
+<h2 id="13-优先级与层叠">13. 优先级与层叠</h2>
+<h3 id="131-优先级顺序">13.1 优先级顺序</h3>
+<pre class="language-text"><code>内联 style（最高）
+  ↓
+场景 stylesheets
+  ↓
+用户代理样式（Modena 默认）
+  ↓
+继承（最低）</code></pre>
+<h3 id="132-同优先级">13.2 同优先级</h3>
+<p>后加载的样式表覆盖先加载的；同一文件里后写的覆盖先写的。</p>
+<h3 id="133-怎么改-modena-的默认样式">13.3 怎么改 Modena 的默认样式</h3>
+<p>Modena 的选择器比较具体（如 <code>.table-view .column-header</code>），要覆盖它：</p>
+<pre class="language-css"><code>/* 不够具体，可能被覆盖 */
+.column-header { -fx-background-color: #eee; }
+
+/* 更具体，能覆盖 */
+.table-view .column-header {
+    -fx-background-color: #eee;
+}</code></pre>
+<h3 id="134-强制覆盖">13.4 强制覆盖</h3>
+<pre class="language-java"><code>node.setStyle("-fx-background-color: red;");   // 内联最高</code></pre>
+<p>但内联难维护，优先用更具体的选择器。</p>
+<hr>
+<h2 id="14-动画怎么做">14. 动画怎么做</h2>
+<p>JavaFX CSS <strong>不支持</strong> <code>transition</code> 和 <code>animation</code>，动画要用代码：</p>
+<h3 id="141-用-timeline-做过渡">14.1 用 Timeline 做过渡</h3>
+<pre class="language-java"><code>import javafx.animation.*;
+import javafx.util.Duration;
+
+// 悬停时淡入
+button.setOnMouseEntered(e -&gt; {
+    FadeTransition ft = new FadeTransition(Duration.millis(200), button);
+    ft.setToValue(0.8);
+    ft.play();
+});
+button.setOnMouseExited(e -&gt; {
+    FadeTransition ft = new FadeTransition(Duration.millis(200), button);
+    ft.setToValue(1.0);
+    ft.play();
+});</code></pre>
+<h3 id="142-位移缩放">14.2 位移/缩放</h3>
+<pre class="language-java"><code>TranslateTransition move = new TranslateTransition(Duration.millis(200), card);
+move.setByY(-4);
+move.play();</code></pre>
+<h3 id="143-颜色过渡用-timeline-改-style">14.3 颜色过渡（用 Timeline 改 style）</h3>
+<pre class="language-java"><code>Timeline tl = new Timeline(
+        new KeyFrame(Duration.ZERO,
+                new KeyValue(button.styleProperty(), "-fx-background-color: #2f6fdd;")),
+        new KeyFrame(Duration.millis(200),
+                new KeyValue(button.styleProperty(), "-fx-background-color: #1f5fd0;")));
+tl.play();</code></pre>
+<h3 id="144-css-能做到的伪动画">14.4 CSS 能做到的「伪动画」</h3>
+<p>虽然不能过渡，但可以用伪类切换样式，视觉上有变化：</p>
+<pre class="language-css"><code>.card {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 10, 0, 0, 2);
+}
+
+.card:hover {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 18, 0, 0, 4);
+}</code></pre>
+<p>变化是「瞬间」的，不是渐变；要渐变必须用代码。</p>
+<hr>
+<h2 id="15-调试与常见坑">15. 调试与常见坑</h2>
+<h3 id="151-css-不生效的排查顺序">15.1 CSS 不生效的排查顺序</h3>
+<table><thead><tr><th>步骤</th><th>检查</th></tr></thead><tbody><tr><td>1</td><td><code>scene.getStylesheets()</code> 有没有加（路径对不对）</td></tr><tr><td>2</td><td>资源是否在 classpath（<code>getResource</code> 返回 null？）</td></tr><tr><td>3</td><td>选择器写对没（<code>.button</code> vs <code>Button</code>）</td></tr><tr><td>4</td><td>属性名拼对没（<code>-fx-text-fill</code> 不是 <code>-fx-text-color</code>）</td></tr><tr><td>5</td><td>是否被更具体的选择器覆盖</td></tr><tr><td>6</td><td>内联样式是否覆盖了</td></tr><tr><td>7</td><td>控件有没有加对应 styleClass</td></tr></tbody></table>
+<h3 id="152-常见属性名错误">15.2 常见属性名错误</h3>
+<table><thead><tr><th>错的</th><th>对的</th></tr></thead><tbody><tr><td><code>-fx-text-color</code></td><td><code>-fx-text-fill</code></td></tr><tr><td><code>-fx-background</code></td><td><code>-fx-background-color</code></td></tr><tr><td><code>-fx-border</code></td><td><code>-fx-border-color</code> + <code>-fx-border-width</code></td></tr><tr><td><code>-fx-margin</code></td><td>不存在，用 <code>-fx-padding</code> 或容器 <code>-fx-spacing</code></td></tr><tr><td><code>-fx-shadow</code></td><td><code>-fx-effect</code></td></tr><tr><td><code>-fx-color</code></td><td><code>-fx-text-fill</code></td></tr></tbody></table>
+<h3 id="153-其它坑">15.3 其它坑</h3>
+<table><thead><tr><th>坑</th><th>现象</th><th>解决</th></tr></thead><tbody><tr><td>中文方块</td><td>字体不含中文</td><td>指定 <code>Microsoft YaHei</code></td></tr><tr><td>圆角边框方角</td><td>只设了背景圆角</td><td>同时设 <code>-fx-border-radius</code></td></tr><tr><td>样式类被覆盖</td><td>用了内置类名</td><td>用自定义类名</td></tr><tr><td>路径带中文</td><td>加载失败</td><td>用英文路径</td></tr><tr><td>打包后找不到</td><td>资源没进 jar</td><td>放 <code>resources</code> 下</td></tr><tr><td>Tab 内容不生效</td><td>选择器不对</td><td>用 <code>.tab-pane .tab</code></td></tr><tr><td>表格选中颜色怪</td><td>默认选中样式</td><td>覆盖 <code>.table-row-cell:selected</code></td></tr><tr><td>深色主题文字看不见</td><td>只改了背景</td><td>同时改 <code>-fx-text-fill</code></td></tr></tbody></table>
+<h3 id="154-调试小技巧">15.4 调试小技巧</h3>
+<pre class="language-java"><code>// 打印节点的样式类，确认有没有加上
+System.out.println(button.getStyleClass());
+
+// 临时加红框看布局
+button.setStyle("-fx-border-color: red; -fx-border-width: 2;");
+
+// 看 CSS 文件是否加载成功
+System.out.println(getClass().getResource("/css/app.css"));</code></pre>
+<hr>
+<h2 id="16-完整示例登录窗口换肤">16. 完整示例：登录窗口换肤</h2>
+<h3 id="161-css-文件">16.1 CSS 文件</h3>
+<p><code>src/main/resources/css/login.css</code>：</p>
+<pre class="language-css"><code>/* ===== 全局 ===== */
+.root {
+    -my-primary: #2f6fdd;
+    -my-text: #1f2937;
+    -my-muted: #6b7280;
+    -my-border: #e5e7eb;
+    -my-bg: #f3f4f6;
+
+    -fx-font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    -fx-background-color: -my-bg;
+}
+
+/* ===== 卡片 ===== */
+.login-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 32;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.10), 18, 0, 0, 4);
+}
+
+.login-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -my-text;
+}
+
+.login-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: -my-muted;
+}
+
+/* ===== 输入框 ===== */
+.login-field {
+    -fx-pref-width: 260;
+    -fx-padding: 9 12;
+    -fx-font-size: 14px;
+    -fx-background-color: white;
+    -fx-border-color: -my-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.login-field:focused {
+    -fx-border-color: -my-primary;
+    -fx-effect: dropshadow(gaussian, rgba(47, 111, 221, 0.20), 6, 0, 0, 0);
+}
+
+/* ===== 按钮 ===== */
+.login-btn {
+    -fx-pref-width: 260;
+    -fx-padding: 10;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-background-color: -my-primary;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.login-btn:hover {
+    -fx-background-color: derive(-my-primary, -12%);
+}
+
+.login-btn:pressed {
+    -fx-background-color: derive(-my-primary, -24%);
+}
+
+/* ===== 提示文字 ===== */
+.login-hint {
+    -fx-font-size: 12px;
+    -fx-text-fill: #d93025;
+}
+
+.login-footer {
+    -fx-font-size: 12px;
+    -fx-text-fill: -my-muted;
+}</code></pre>
+<h3 id="162-界面代码">16.2 界面代码</h3>
+<pre class="language-java"><code>import javafx.application.Application;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+
+public class LoginApp extends Application {
+
+    @Override
+    public void start(Stage stage) {
+        Label title = new Label("设备管理系统");
+        title.getStyleClass().add("login-title");
+
+        Label subtitle = new Label("请登录后使用");
+        subtitle.getStyleClass().add("login-subtitle");
+
+        TextField user = new TextField();
+        user.setPromptText("用户名");
+        user.getStyleClass().add("login-field");
+
+        PasswordField pwd = new PasswordField();
+        pwd.setPromptText("密码");
+        pwd.getStyleClass().add("login-field");
+
+        Button login = new Button("登录");
+        login.getStyleClass().add("login-btn");
+
+        Label hint = new Label();
+        hint.getStyleClass().add("login-hint");
+
+        login.setOnAction(e -&gt; {
+            if (user.getText().isBlank() || pwd.getText().isBlank()) {
+                hint.setText("用户名和密码不能为空");
+            } else {
+                hint.setText("登录中…");
+            }
+        });
+
+        Label footer = new Label("© 2026 Demo");
+        footer.getStyleClass().add("login-footer");
+
+        VBox card = new VBox(14, title, subtitle, user, pwd, login, hint);
+        card.getStyleClass().add("login-card");
+        card.setAlignment(Pos.CENTER);
+
+        VBox root = new VBox(card);
+        root.setAlignment(Pos.CENTER);
+        root.getStyleClass().add("root");
+
+        Scene scene = new Scene(root, 420, 420);
+        scene.getStylesheets().add(
+                getClass().getResource("/css/login.css").toExternalForm());
+
+        stage.setScene(scene);
+        stage.setTitle("登录");
+        stage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}</code></pre>
+<p>效果：灰色背景、白色圆角卡片带阴影、输入框聚焦变蓝、按钮悬停变深。</p>
+<hr>
+<h2 id="17-速查表">17. 速查表</h2>
+<h3 id="171-常用属性">17.1 常用属性</h3>
+<table><thead><tr><th>想改</th><th>属性</th></tr></thead><tbody><tr><td>文字颜色</td><td><code>-fx-text-fill</code></td></tr><tr><td>字号</td><td><code>-fx-font-size</code></td></tr><tr><td>字体</td><td><code>-fx-font-family</code></td></tr><tr><td>加粗</td><td><code>-fx-font-weight: bold</code></td></tr><tr><td>背景色</td><td><code>-fx-background-color</code></td></tr><tr><td>圆角</td><td><code>-fx-background-radius</code></td></tr><tr><td>边框</td><td><code>-fx-border-color</code> + <code>-fx-border-width</code></td></tr><tr><td>内边距</td><td><code>-fx-padding</code></td></tr><tr><td>间距</td><td><code>-fx-spacing</code></td></tr><tr><td>阴影</td><td><code>-fx-effect: dropshadow(...)</code></td></tr><tr><td>透明度</td><td><code>-fx-opacity</code></td></tr><tr><td>鼠标样式</td><td><code>-fx-cursor: hand</code></td></tr></tbody></table>
+<h3 id="172-伪类">17.2 伪类</h3>
+<p><code>:hover</code>、<code>:focused</code>、<code>:pressed</code>、<code>:disabled</code>、<code>:selected</code>、<code>:checked</code>、<code>:filled</code></p>
+<h3 id="173-选择器">17.3 选择器</h3>
+<p><code>Button</code>、<code>.button</code>、<code>#id</code>、<code>.a .b</code>、<code>.a &gt; .b</code></p>
+<h3 id="174-控件结构">17.4 控件结构</h3>
+<table><thead><tr><th>控件</th><th>常用子结构</th></tr></thead><tbody><tr><td>TableView</td><td><code>.column-header</code>、<code>.table-cell</code>、<code>.table-row-cell</code></td></tr><tr><td>ListView</td><td><code>.list-cell</code></td></tr><tr><td>ComboBox</td><td><code>.combo-box-popup .list-cell</code></td></tr><tr><td>TabPane</td><td><code>.tab</code>、<code>.tab-label</code></td></tr><tr><td>ProgressBar</td><td><code>&gt; .bar</code>、<code>&gt; .track</code></td></tr><tr><td>Slider</td><td><code>.track</code>、<code>.thumb</code></td></tr><tr><td>ScrollBar</td><td><code>.thumb</code>、<code>.increment-button</code></td></tr></tbody></table>
+<hr>
+<h2 id="18-本卷小结与练习">18. 本卷小结与练习</h2>
+<h3 id="小结">小结</h3>
+<table><thead><tr><th>主题</th><th>记住这一句</th></tr></thead><tbody><tr><td>与 Web 区别</td><td>属性带 <code>-fx-</code>，没有 transition/flex</td></tr><tr><td>引入</td><td><code>scene.getStylesheets().add(...)</code></td></tr><tr><td>选择器</td><td>类型、类、id、后代</td></tr><tr><td>颜色</td><td><code>#hex</code>、<code>rgba()</code>、<code>derive()</code>、渐变</td></tr><tr><td>阴影</td><td><code>-fx-effect: dropshadow(...)</code></td></tr><tr><td>伪类</td><td><code>:hover</code>、<code>:focused</code>、<code>:selected</code></td></tr><tr><td>变量</td><td><code>.root</code> 里定义 <code>-my-color</code></td></tr><tr><td>动画</td><td>不能用 CSS，用 <code>Timeline</code></td></tr><tr><td>调试</td><td>路径、选择器、属性名、优先级</td></tr></tbody></table>
+<h3 id="练习">练习</h3>
+<ol><li>给一个按钮做「默认 / 悬停 / 按下 / 禁用」四套样式；</li><li>给表格加表头背景、行悬停、选中颜色；</li><li>用 <code>-fx-base</code> 做一个深色主题，验证所有控件都变；</li><li>把示例登录窗口的卡片阴影改成「悬停加深」（用伪类）；</li><li>用 <code>Timeline</code> 给按钮加一个「悬停渐变色」的动画。</li></ol>
+<hr>
+</article>
+<script>
+(function () {
+  var root = document.documentElement;
+  var btn = document.getElementById('theme-toggle');
+  function paint() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    btn.textContent = dark ? '☀ 浅色模式' : '🌙 深色模式';
+    btn.title = '点击切换为' + (dark ? '浅色' : '深色') + '主题';
+  }
+  btn.addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('manual-theme', next); } catch (e) {}
+    paint();
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
