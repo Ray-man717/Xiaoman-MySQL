@@ -133,6 +133,7 @@ public class DashboardView {
 
             // 关闭按钮
             Button cancel =  new Button("关闭");
+
             // 红色按钮样式 + 鼠标小手
             cancel.setStyle("-fx-background-color: #FF0000; -fx-text-fill: white; -fx-font-size: 18px; -fx-padding: 10 30 10 30; -fx-cursor: hand;");
             // 点一下关闭弹窗
