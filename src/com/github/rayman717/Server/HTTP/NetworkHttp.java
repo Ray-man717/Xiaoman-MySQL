@@ -3,7 +3,8 @@ package com.github.rayman717.Server.HTTP;
 import com.github.rayman717.Server.TCP.ClientTcpServer;
 import com.github.rayman717.entity.ActivityLog;
 import com.github.rayman717.entity.Config.ServerConfig;
-import com.github.rayman717.db.SqlUtil;
+import com.github.rayman717.db.DbUtil;
+import com.github.rayman717.entity.Events;
 import com.github.rayman717.util.ThreadPoolUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
@@ -17,16 +18,15 @@ import java.net.InetSocketAddress;
 /**
  * HTTP 上报服务线程。
  *
- * <p>职责：启动 HTTP 服务器（地址和端口来自配置文件），提供 /api/report 接口，
- * 接收 K10 设备发来的 JSON，解析成 ActivityLog 后写入数据库；
- * 若上报状态是 alarm，再通过 TCP 服务向所有监护端客户端广播报警。
+ * <p>职责：按配置启动 HTTP 服务器，注册三个接口：
+ * - /api/report     ：接收 K10 的活动数据 JSON，解析成 ActivityLog 后落库，
+ *                     状态为 alarm 时向所有 TCP 客户端广播报警；
+ * - /api/event      ：接收事件 JSON，解析成 Events 后写 events 表；
+ * - api/medication  ：用药上报的占位接口，逻辑还没写
+ *                     （注意路径少了前导 /，注册时会抛 IllegalArgumentException）。
  *
- * <p>/api/report 处理流程：
- * 1. 读请求体 → 2. 记录原始 JSON → 3. Gson 反序列化 → 4. 落库 →
- * 5. 判断报警并广播 → 6. finally 里统一回 {"status":"ok"}。
- *
- * <p>并发说明：HttpServer 默认在单线程里串行执行处理逻辑；
- * 若要并发处理，需要在 start 前调用 server.setExecutor(线程池)。
+ * <p>并发：已通过 server.setExecutor(ThreadPoolUtil.getPool()) 把请求交给全局线程池，
+ * 不再依赖 HttpServer 默认的单线程调度。
  *
  * <p>配置来源：监听地址取 server.ip，端口取 server.http.port，
  * 都在构造方法里从 ServerConfig 读出；static 字段意味着多实例会互相覆盖。
@@ -64,18 +64,53 @@ public class NetworkHttp implements Runnable {
 
         // ===== 服务生命周期 =====
         // 1. create：绑定地址和端口，此时还没开始接受请求；
-        // 2. createContext：为路径注册处理函数（可注册多个）；
-        // 3. start：真正开始监听，之后请求在 HttpServer 的调度线程里执行；
-        // 4. 停止：调用 server.stop(0) 可关闭（本项目没有显式关闭）。
+        // 2. setExecutor：指定处理请求的线程池（必须在 start 之前设置）；
+        // 3. createContext：为路径注册处理函数（可注册多个）；
+        // 4. start：真正开始监听，之后请求交给线程池执行；
+        // 5. 停止：调用 server.stop(0) 可关闭（本项目没有显式关闭）。
         try {
             // 1. 建立服务器：绑定配置里的地址和端口；第二个参数 0 表示默认 backlog
-            server = HttpServer.create(new InetSocketAddress(ip,Integer.parseInt(port)), 0);
-            // 在 HttpServer 启动前加上：
-            server.setExecutor(ThreadPoolUtil.getPool());
+            server = HttpServer.create(new InetSocketAddress(ip,Integer.parseInt(port)), 0);   // 创建服务器
+            // 请求交给全局线程池并发处理（必须在 server.start() 之前设置）
+            server.setExecutor(ThreadPoolUtil.getPool());                                     // 使用线程池
 
-            // 2. 配置接收 K10 数据的接口：路径 /api/report
+            /* 用药上报接口（占位，逻辑待实现）。
+               注意：路径少了前导 "/"，HttpServer.createContext 要求路径以 / 开头，
+               这一行会抛 IllegalArgumentException，而下面的 catch 只捕获 IOException。 */
+            server.createContext("/api/medication",exchange ->{
+                
+            });
+
+            // 事件上报接口：解析 Events JSON 后写入 events 表
+            server.createContext("/api/event",exchange ->{
+                try{
+                    // 读请求体（原始字节流）
+                    InputStream inputStream = exchange.getRequestBody();
+                    // 按 UTF-8 转成 JSON 字符串
+                    String json = new String(inputStream.readAllBytes(),"UTF-8");
+                    // 记录原始 JSON
+                    LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
+                    // 反序列化成 Events 对象
+                    Gson gson = new Gson();
+                    Events event = gson.fromJson(json,Events.class);
+                    // 落库（events 表）
+                    DbUtil.saveEvents(event);
+
+                }catch (Exception e){
+                    // 解析或落库出错：记录日志，不影响给设备回包
+                    LogUtil.serverError("数据拼接异常:"+e.getMessage(),NetworkHttp.class.getSimpleName());
+                    e.printStackTrace();
+                }finally {
+                    // 无论成功失败都回 ok，避免设备端一直等待或反复重发
+                    // （即便上面抛了异常，finally 也保证设备能收到响应）
+                    String response = "{\"status\":\"ok\"}";
+                    reply(exchange,response);
+                    LogUtil.serverInfo("收到 K10 请求", NetworkHttp.class.getSimpleName());
+                }
+            });
+            // 活动数据接口：路径 /api/report
             server.createContext("/api/report", exchange -> {
-                // 这个 lambda 就是每个请求的处理逻辑，由 HttpServer 调度执行
+                // 这个 lambda 就是每个请求的处理逻辑，由线程池调度执行
                 try{
                     // 读取请求体（K10 发来的原始字节流）
                     InputStream inputStream = exchange.getRequestBody();
@@ -88,7 +123,7 @@ public class NetworkHttp implements Runnable {
                     Gson gson = new Gson();
                     ActivityLog log = gson.fromJson(json, ActivityLog.class);
                     // 落库：内部从连接池借连接，写完归还
-                    SqlUtil.saveActivityLog(log);
+                    DbUtil.saveActivityLog(log);
 
                     // 报警状态就向所有 TCP 客户端广播
                     if("alarm".equals(log.state)){
