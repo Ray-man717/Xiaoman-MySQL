@@ -26,6 +26,7 @@ import static com.github.rayman717.util.InputUtil.input;
  * 只需要知道连谁；服务端配置还需要数据库信息等。
  */
 public class ClientConfigManager {
+    private ClientConfigManager() {}
 
     /** 配置文件名（相对程序运行目录）。 */
     private static final String CLIENT_CONFIG_FILE = "ClientConfig.properties";
@@ -35,18 +36,15 @@ public class ClientConfigManager {
     /** 配置内容容器：loadClientConfig 时填充，getClientConfig 时读取。 */
     private static Properties prop = new Properties();
 
-    // 私有构造：工具类，不允许 new
-
-
     /**
      * 初始化配置：无文件则询问输入并落盘，有则加载。
      * 本方法结束后，prop 里一定有可用的 IP 和端口。
      */
     public static void loadClientConfig() {
         // 控制台输入扫描器
-        Scanner sc = new Scanner(System.in);
+        Scanner sc = new Scanner(System.in);                 // 读控制台输入
         // 配置文件句柄（只判断存在性）
-        File file = new File(CLIENT_CONFIG_FILE);
+        File file = new File(CLIENT_CONFIG_FILE);            // 配置文件对象
 
         // 分支一：没有配置文件 → 交互式生成
         // 生成的文件会出现在程序运行目录（不是 src 里）

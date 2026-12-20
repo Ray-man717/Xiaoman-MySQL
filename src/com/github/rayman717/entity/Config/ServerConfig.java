@@ -21,7 +21,7 @@ public class ServerConfig {
     public String serverHttpPort;
 
     /** MySQL 端口 */
-    public String dbPort;     //端口（SqlUtil 里写死 3306，暂未生效）
+    public String dbPort;     //MySQL 端口（JDBC 连接串里已使用它的值）
 
     /** MySQL 服务器地址 */
     public String dbIP;

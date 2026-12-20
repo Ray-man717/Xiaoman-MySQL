@@ -119,7 +119,7 @@ public class ServerConfigManager {
     }
 
     /**
-     * 取出配置组装成 DbConfig，缺项用默认值。
+     * 取出配置组装成 ServerConfig，缺项用默认值。
      * 默认值是"兜底"，保证即使配置文件缺键也不会返回 null。
      *
      * <p>默认值与交互创建时的提示默认值保持一致：

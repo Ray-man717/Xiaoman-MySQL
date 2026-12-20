@@ -11,6 +11,7 @@ public class ClientConfig {
     public String serverIp;
     /** 服务端 TCP 端口（如 9090） */
     public String tcpPort;
+
     /** 构造：注入 IP 和端口。 */
     public ClientConfig(String serverIp, String port) {
         this.serverIp = serverIp;   //保存 IP
