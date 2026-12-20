@@ -78,7 +78,19 @@ public class NetworkHttp implements Runnable {
                注意：路径少了前导 "/"，HttpServer.createContext 要求路径以 / 开头，
                这一行会抛 IllegalArgumentException，而下面的 catch 只捕获 IOException。 */
             server.createContext("/api/medication",exchange ->{
-                
+                try{
+
+                }catch (Exception e){
+                    // 解析或落库出错：记录日志，不影响给设备回包
+                    LogUtil.serverError("数据拼接异常:"+e.getMessage(),NetworkHttp.class.getSimpleName());
+                    e.printStackTrace();
+                }finally {
+                    // 无论成功失败都回 ok，避免设备端一直等待或反复重发
+                    // （即便上面抛了异常，finally 也保证设备能收到响应）
+                    String response = "{\"status\":\"ok\"}";
+                    reply(exchange,response);
+                    LogUtil.serverInfo("收到 K10 请求", NetworkHttp.class.getSimpleName());
+                }
             });
 
             // 事件上报接口：解析 Events JSON 后写入 events 表
