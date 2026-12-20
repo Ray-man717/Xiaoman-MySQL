@@ -19,7 +19,7 @@ import java.net.Socket;
 
 
 /**
- * 监护大屏。
+ * 旧版监护大屏界面（纯代码构建）。当前没有页面引用它——新大屏是 dashboard.fxml + DashboardController。
  *
  * <p>两部分职责：
  * 1. {@link #getScene()}：构建大屏场景（标题 + 背景），登录后替换窗口内容；
@@ -98,7 +98,7 @@ public class DashboardView {
         //加载样式表，找不到就忽略
         try {
             // 从 classpath 加载外部 CSS
-            scene.getStylesheets().add(DashboardView.class.getResource("/CSS/style.css").toExternalForm());
+            scene.getStylesheets().add(DashboardView.class.getResource("/css/style.css").toExternalForm());
         } catch (Exception e) {
             // 缺样式表不影响功能
             System.out.println("CSS 没找到，检查一下路径！");
