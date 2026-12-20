@@ -27,7 +27,7 @@ public enum ActivityState {
      */
     public static ActivityState fromString(String text) {
         // 空指针兜底：直接按常态处理
-        if (text == null) return NORMAL; // 防崩溃兜底
+        if (text == null) return NORMAL;
 
         // 遍历所有枚举值，逐个比较库值
         for (ActivityState state : ActivityState.values()) {
