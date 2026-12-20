@@ -17,7 +17,7 @@ import java.util.Scanner;
  *
  * <p>端口都从 ServerConfig 读取，不再写死。类名里的 Main 只是历史命名，
  * 它保留了一个 main 方便单独调试服务端；正常使用时由程序入口 Main 调用 startHttpServer(...)。
- * 两个服务都是后台线程，主线程退出时程序结束。
+ * 两个服务线程都不是守护线程，不会随主线程退出，结束程序要靠 System.exit()。
  */
 public class NetworkMain {
 
