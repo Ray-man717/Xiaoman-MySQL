@@ -16,6 +16,13 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 3. 线程没有名字、没有统一异常处理，出问题难排查。
  * 线程池的做法是"提前养一批线程反复用"：任务丢进队列，空闲线程自己来取。
  *
+ * <p>【本类有两个池，别搞混】
+ * - POOL：通用任务池，边界全部可控（核心 5、最大 20、队列 100、AbortPolicy）。
+ *   给 HttpServer 当执行器用（见 getPool），也可以直接 execute(...)。
+ * - TCP_CLIENT_POOL：TCP 客户端读线程专用。每个客户端要一个常驻的读线程
+ *   （readLine 一直阻塞），这种任务不能用有界队列——线程跑着不结束，队列会被占满。
+ *   所以用 cached 池：按需建线程、空闲 60 秒自动回收（JDK 实现特性）。
+ *
  * <p>【execute() 的执行顺序，看懂这条就懂线程池】
  * 1. 正在跑的线程 < 核心数(5)   → 直接新建核心线程执行；
  * 2. 核心线程都忙            → 任务进队列排队，最多排 100 个；
@@ -23,7 +30,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * 4. 20 个也满了             → 触发拒绝策略（本类是 AbortPolicy，直接抛异常）。
  *
  * <p>【用法】
- * ThreadPoolUtil.execute(() -> { ...任务内容... });  // 提交任务
+ * ThreadPoolUtil.execute(() -> { ...任务内容... });  // 提交通用任务
+ * ThreadPoolUtil.executeTcp(new ClientHandler(...)); // 提交 TCP 客户端读任务
  * 程序退出前调用 ThreadPoolUtil.shutdown()。
  */
 public class ThreadPoolUtil {
@@ -48,6 +56,7 @@ public class ThreadPoolUtil {
      * 线程工厂：负责给线程起名字、设置属性。
      * 命名成 K10-Worker-N，是为了排查问题时（jstack、日志）一眼看出
      * 这是业务线程，而不是匿名的 Thread-7。
+     * 两个池共用这个工厂，所以它们的线程名字是一样的。
      */
     private static final ThreadFactory THREAD_FACTORY = new ThreadFactory() {
         /** 线程编号计数器：从 1 开始自增，保证每个线程名字唯一（多线程下要用原子类）。 */
@@ -72,16 +81,24 @@ public class ThreadPoolUtil {
      * 是因为那些工厂方法大多用无界队列，任务堆积时会悄悄 OOM；自己 new 能控制每个参数。
      */
     private static final ThreadPoolExecutor POOL = new ThreadPoolExecutor(
-            CORE_POOL_SIZE,      // 核心线程数 5
-            MAXIMUM_POOL_SIZE,   // 最大线程数 20
-            KEEP_ALIVE,          // 非核心线程空闲 60 秒后回收
-            TimeUnit.SECONDS,    // 时间单位：秒
-            QUEUE,               // 缓冲队列，容量 100
-            THREAD_FACTORY,      // 自定义线程工厂（命名 + daemon）
-            new ThreadPoolExecutor.AbortPolicy()   // 拒绝策略：满了直接抛异常
+            CORE_POOL_SIZE,
+            MAXIMUM_POOL_SIZE,
+            KEEP_ALIVE,
+            TimeUnit.SECONDS,
+            QUEUE,
+            THREAD_FACTORY,
+            new ThreadPoolExecutor.AbortPolicy()
     );
+
+    /**
+     * TCP 客户端读线程专用池。
+     * newCachedThreadPool 的特点：来任务就建新线程（或复用空闲的），空闲 60 秒的线程自动销毁；
+     * 没有核心线程、没有队列上限——因为客户端读线程会一直阻塞在 readLine 上不结束，
+     * 如果用 POOL 那种"20 线程 + 100 队列"的配置，连上 120 个客户端就会开始拒绝新连接。
+     */
     private static final ExecutorService TCP_CLIENT_POOL = Executors.newCachedThreadPool(THREAD_FACTORY);
 
+    /** 提交一个 TCP 客户端读任务（ClientTcpServer 接入新客户端时调用）。 */
     public static void executeTcp(Runnable task){
         TCP_CLIENT_POOL.execute(task);
     }
@@ -107,12 +124,16 @@ public class ThreadPoolUtil {
      * 与之对应的 shutdownNow() 是"立即停止"：中断正在跑的任务并返回没执行的任务。
      * 本方法没有等待任务结束（awaitTermination），调用后如果还有任务在跑，
      * 因为线程是 daemon，JVM 退出时它们会被直接杀掉。
+     *
+     * <p>注意：这里只关闭了通用池 POOL，TCP_CLIENT_POOL 没有关
+     * （它的线程是 daemon，进程退出时会自动被回收）。
      */
     public static void shutdown() {
         POOL.shutdown();
         LogUtil.serverInfo("线程池已关闭", "ThreadPoolUtil");
     }
 
+    /** 给 HttpServer.setExecutor(...) 用：拿到通用池做请求执行器。 */
     public static ThreadPoolExecutor getPool() {return POOL;}
 
     /** 私有构造方法：工具类不允许 new，所有方法都通过类名直接调用。 */
