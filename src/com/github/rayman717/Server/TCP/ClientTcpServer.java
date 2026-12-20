@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 3. 每个客户端交给一个 ClientHandler 线程读取其发来的指令。
  *
  * <p>广播协议很简单：每次向客户端写一行 JSON，客户端按行读取即可
- * （见 DashboardView.createClient）。
+ * （见 view.JavaFX.DashboardView.createClient 与 DashboardController.startTcpClient）。
  *
  * <p>线程模型：accept 在服务线程里阻塞；每个客户端一个读线程（cached 池，空闲回收）；
  * 广播由调用方（HTTP 处理线程）直接遍历发送。
@@ -49,7 +49,7 @@ public class ClientTcpServer implements Runnable {
     /** 线程入口：转调 startTcpServer，方便线程池或 new Thread 调用。 */
     @Override
     public void run(){
-        startTcpServer();
+        startTcpServer();   // 转调真正的启动逻辑
     }
 
     /**

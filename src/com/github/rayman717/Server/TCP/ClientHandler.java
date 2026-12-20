@@ -21,8 +21,8 @@ import java.nio.charset.StandardCharsets;
 public class ClientHandler implements Runnable {
     /** 客户端连接：读写都通过它。 */
     private Socket socket;      //客户端连接
-    /** 客户端标识（IP），用于从连接表里移除。 */
-    private String clientID;    //客户端标识（IP）
+    /** 客户端标识（IP:端口），用于从连接表里移除。 */
+    private String clientID;    //客户端标识（IP:port）
     /** 构造：绑定连接和客户端标识。 */
     public ClientHandler(Socket socket,String clientID) {
         // 保存连接和标识，供 run 使用
