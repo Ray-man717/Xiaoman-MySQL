@@ -3,7 +3,7 @@ package com.github.rayman717.entity;
 
 /** K10 上报的一条活动日志（对应 activity_log 表一行）。 */
 public class ActivityLog {
-    public String device_id;   //设备编号
+    public String device_id;
     public int person;         //在场人数
     public int active;         //活动量
     public int idle_minutes;   //静止（闲置）分钟数
