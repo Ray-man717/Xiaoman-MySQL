@@ -7,7 +7,7 @@ import com.github.rayman717.util.Config.ClientConfigManager;
 import com.github.rayman717.util.Config.ServerConfigManager;
 import com.github.rayman717.util.ThreadPoolUtil;
 import com.github.rayman717.util.log.LogUtil;
-import com.github.rayman717.db.SqlUtil;
+import com.github.rayman717.db.DbUtil;
 import com.github.rayman717.view.JavaFXMain;
 import javafx.application.Application;
 //import com.github.rayman717.view.SwingJFrame;
@@ -15,7 +15,7 @@ import javafx.application.Application;
 import java.util.Scanner;
 
 /**
- * 程序总入口（也是唯一入口）。
+ * 程序主入口（服务端 NetworkMain、界面 JavaFXMain.Launcher 还各带一个调试用的 main）。
  *
  * <p>启动顺序（不要随意调换）：
  * 1. 读/生成服务端配置、客户端配置；
@@ -33,8 +33,8 @@ public class Main {
     public static void main(String[] args) {
         // ── 一、启动标记：日志最先落盘，方便按时间点排查问题 ──
         LogUtil.info("————————程序开始————————","Main");
-        // 旧版数据库工具实例，现在实际连接由 ConnectionPool 负责，这里保留仅为兼容
-        SqlUtil c = new SqlUtil();                              //数据库工具
+        // 历史遗留：DbUtil 的方法现在都是静态的，这个实例其实用不到，保留只是为了不删旧写法
+        DbUtil c = new DbUtil();                              //数据库工具
         // ── 二、加载服务端配置：文件不存在会在控制台询问并生成 ──
         ServerConfigManager.loadServerConfig();                           //加载或创建配置
         // ── 三、加载客户端配置：界面连 TCP 服务时要用其中的 IP/端口 ──
@@ -45,11 +45,6 @@ public class Main {
         String url = "jdbc:mysql://" + serverConfig.dbIP + ":"  + serverConfig.dbPort + "/" + serverConfig.dbName + "?useSSL=false&characterEncoding=utf8";
         // ── 六、初始化连接池（5 条连接）：必须早于任何服务线程 ──
         ConnectionPool.initPool(url, serverConfig.user, serverConfig.password);
-        // 以下是早期版本的遗留代码，保留作参考，不要随意启用
-        //c.Info(config);
-        //Connection con = SqlUtil.getConnection(config);//连接SQL
-        //createTable(c.con);      //建表
-        //SwingJFrame fw = new SwingJFrame("HMS");
         // ── 七、启动服务：HTTP 接收 K10 上报，TCP 向客户端广播报警 ──
         NetworkMain network = new NetworkMain();
         network.startHttpServer(serverConfig);//启动 HTTP 网关
@@ -66,6 +61,7 @@ public class Main {
             // 输入 stop / exit 就结束进程
             if (command.equals("stop") ||  command.equals("exit")) {
                 LogUtil.info("程序结束", "main");
+                // 关闭线程池：不再接收新任务（注意马上 System.exit，来不及跑完的任务会被丢掉）
                 ThreadPoolUtil.shutdown();
                 System.exit(0);
             }
