@@ -2,9 +2,11 @@ package com.github.rayman717.Server.HTTP;
 
 import com.github.rayman717.Server.TCP.ClientTcpServer;
 import com.github.rayman717.entity.ActivityLog;
+import com.github.rayman717.entity.Code;
 import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.db.DbUtil;
 import com.github.rayman717.entity.Events;
+import com.github.rayman717.entity.Medication;
 import com.github.rayman717.util.ThreadPoolUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
@@ -77,19 +79,36 @@ public class NetworkHttp implements Runnable {
             /* 用药上报接口（占位，逻辑待实现）。
                注意：路径少了前导 "/"，HttpServer.createContext 要求路径以 / 开头，
                这一行会抛 IllegalArgumentException，而下面的 catch 只捕获 IOException。 */
-            server.createContext("/api/medication",exchange ->{
-                try{
+            server.createContext("/api/code",exchange -> {
+                try {
+                    InputStream inputStream = exchange.getRequestBody();
+                    String json = new String(inputStream.readAllBytes());
+                    LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
+                    Gson gson = new Gson();
+                    Code code = gson.fromJson(json,Code.class);
 
                 }catch (Exception e){
-                    // 解析或落库出错：记录日志，不影响给设备回包
-                    LogUtil.serverError("数据拼接异常:"+e.getMessage(),NetworkHttp.class.getSimpleName());
-                    e.printStackTrace();
-                }finally {
-                    // 无论成功失败都回 ok，避免设备端一直等待或反复重发
-                    // （即便上面抛了异常，finally 也保证设备能收到响应）
-                    String response = "{\"status\":\"ok\"}";
+
+                }
+            });
+
+            server.createContext("/api/medication",exchange ->{
+                try{
+                    InputStream inputStream = exchange.getRequestBody();
+                    String json = new String(inputStream.readAllBytes());
+                    LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
+                    Gson gson = new Gson();
+                    Medication medication = gson.fromJson(json,Medication.class);
+                    DbUtil.saveMedication(medication);
+
+                    String response = "{\"code\":0,\"status\":\"ok\"}";
                     reply(exchange,response);
-                    LogUtil.serverInfo("收到 K10 请求", NetworkHttp.class.getSimpleName());
+                }catch (Exception e) {
+                    // 解析或落库出错：记录日志，不影响给设备回包
+                    LogUtil.serverError("数据拼接异常:" + e.getMessage(), NetworkHttp.class.getSimpleName());
+                    String response = "{\"code\":400,\"status\":\"ok\"}";
+                    reply(exchange, response);
+                    e.printStackTrace();
                 }
             });
 
@@ -108,16 +127,15 @@ public class NetworkHttp implements Runnable {
                     // 落库（events 表）
                     DbUtil.saveEvents(event);
 
+                    String response = "{\"code\":0,\"status\":\"ok\"}";
+                    reply(exchange,response);
+
                 }catch (Exception e){
                     // 解析或落库出错：记录日志，不影响给设备回包
                     LogUtil.serverError("数据拼接异常:"+e.getMessage(),NetworkHttp.class.getSimpleName());
-                    e.printStackTrace();
-                }finally {
-                    // 无论成功失败都回 ok，避免设备端一直等待或反复重发
-                    // （即便上面抛了异常，finally 也保证设备能收到响应）
-                    String response = "{\"status\":\"ok\"}";
+                    String response = "{\"code\":0,\"status\":\"ok\"}";
                     reply(exchange,response);
-                    LogUtil.serverInfo("收到 K10 请求", NetworkHttp.class.getSimpleName());
+                    e.printStackTrace();
                 }
             });
             // 活动数据接口：路径 /api/report
@@ -136,24 +154,15 @@ public class NetworkHttp implements Runnable {
                     ActivityLog log = gson.fromJson(json, ActivityLog.class);
                     // 落库：内部从连接池借连接，写完归还
                     DbUtil.saveActivityLog(log);
-
-                    // 报警状态就向所有 TCP 客户端广播
-                    if("alarm".equals(log.state)){
-                        // 组装报警消息（JSON 字符串）
-                        String message = "{\"state\":\"alarm\", \"message\":\"异常\"}";
-                        // 广播给所有已连接的监护端客户端
-                        ClientTcpServer.broadcastAlarm(message);
-                    }
-                }catch (Exception e){
-                    // 解析或落库出错：记录日志，不影响给设备回包
-                    LogUtil.serverError("数据拼接异常:"+e.getMessage(),NetworkHttp.class.getSimpleName());
-                    e.printStackTrace();
-                }finally {
-                    // 无论成功失败都回 ok，避免设备端一直等待或反复重发
-                    // （即便上面抛了异常，finally 也保证设备能收到响应）
-                    String response = "{\"status\":\"ok\"}";
+                    String response = "{\"code\":0,\"status\":\"ok\"}";
                     reply(exchange,response);
-                    LogUtil.serverInfo("收到 K10 请求", NetworkHttp.class.getSimpleName());
+
+                }catch (Exception e) {
+                    // 解析或落库出错：记录日志，不影响给设备回包
+                    LogUtil.serverError("数据拼接异常:" + e.getMessage(), NetworkHttp.class.getSimpleName());
+                    String response = "{\"code\":400,\"status\":\"ok\"}";
+                    reply(exchange, response);
+                    e.printStackTrace();
                 }
             });
 
@@ -169,7 +178,6 @@ public class NetworkHttp implements Runnable {
         }
     }
 
-    //把重复的脏活累活单独拎出来，放在 run() 方法的外面
     /**
      * 统一回复 HTTP 响应：设置响应头、写 body、关流。
      * 抽成静态方法，避免在 lambda 里重复写一遍。
