@@ -1,8 +1,10 @@
 package com.github.rayman717.db;
 
 import com.github.rayman717.entity.ActivityLog;
+import com.github.rayman717.entity.Code;
 import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.entity.Events;
+import com.github.rayman717.entity.Medication;
 import com.github.rayman717.enums.ActivityState;
 import com.github.rayman717.util.log.LogUtil;
 
@@ -120,6 +122,77 @@ public class DbUtil {
         }
     }
 
+    public static void saveMedication(Medication medication) {
+        String sqlActivityLog = "INSERT INTO medication (device_id,plan_time,taken) VALUES (?,?,?);";
+
+
+        // 连接先置空，便于 finally 判断是否借到了
+        Connection conn = null;
+        try {
+            // 从连接池借一条连接（池空时会阻塞等待）
+            conn = ConnectionPool.getConnection();
+            // try-with-resources 保证语句对象自动关闭
+            try(PreparedStatement ps = conn.prepareStatement(sqlActivityLog)){
+                // 按列顺序逐个填参数（索引从 1 开始）
+                ps.setString(1, medication.device_id);
+                ps.setString(2, medication.plan_time);
+                ps.setInt(3, medication.taken);
+                // 把状态字符串转成枚举，再取库里的规范值写入
+                // 执行插入，返回影响行数（当前未使用，留作调试）
+                int rows = ps.executeUpdate();   //影响行数（暂未使用）
+                LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
+            }catch (SQLException e){
+                // 语句执行失败（表不存在、字段不匹配、数据超长等）
+                LogUtil.serverError("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
+            }
+
+        }catch (SQLException e) {
+            // 借连接失败：池未初始化 / 等待超时 / 连接失效且重建失败
+            LogUtil.serverError("获取数据库连接失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
+        }catch (InterruptedException e) {
+            // 等连接时线程被中断：恢复中断标记，避免把中断吞掉
+            Thread.currentThread().interrupt();
+            LogUtil.serverError("提取连接池异常:" + e.getMessage(), "SqlUtil_SaveActivityLog");
+        }finally {
+            // 无论成功失败都要把连接还回池，否则连接会越来越少
+            ConnectionPool.releaseConnection(conn);
+        }
+    }
+
+    public static void saveCode(Code code) {
+        String sqlActivityLog = "INSERT INTO device_code (device_id,code,used,expires_at) VALUES (?,?,?,?);";
+
+        // 连接先置空，便于 finally 判断是否借到了
+        Connection conn = null;
+        try {
+            // 从连接池借一条连接（池空时会阻塞等待）
+            conn = ConnectionPool.getConnection();
+            // try-with-resources 保证语句对象自动关闭
+            try(PreparedStatement ps = conn.prepareStatement(sqlActivityLog)){
+                // 按列顺序逐个填参数（索引从 1 开始）
+                ps.setString(1, code.device_id);
+                // 把状态字符串转成枚举，再取库里的规范值写入
+                // 执行插入，返回影响行数（当前未使用，留作调试）
+                int rows = ps.executeUpdate();   //影响行数（暂未使用）
+                LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
+            }catch (SQLException e){
+                // 语句执行失败（表不存在、字段不匹配、数据超长等）
+                LogUtil.serverError("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
+            }
+
+        }catch (SQLException e) {
+            // 借连接失败：池未初始化 / 等待超时 / 连接失效且重建失败
+            LogUtil.serverError("获取数据库连接失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
+        }catch (InterruptedException e) {
+            // 等连接时线程被中断：恢复中断标记，避免把中断吞掉
+            Thread.currentThread().interrupt();
+            LogUtil.serverError("提取连接池异常:" + e.getMessage(), "SqlUtil_SaveActivityLog");
+        }finally {
+            // 无论成功失败都要把连接还回池，否则连接会越来越少
+            ConnectionPool.releaseConnection(conn);
+        }
+    }
+
     /**
      * 把一条事件记录写进 events 表。
      *
@@ -163,6 +236,7 @@ public class DbUtil {
             ConnectionPool.releaseConnection(conn);
         }
     }
+
 
     /**
      * 建表：ems 表（当前未执行）和 user 表。
