@@ -1,11 +1,9 @@
 package com.github.rayman717.db;
 
-import com.github.rayman717.entity.ActivityLog;
-import com.github.rayman717.entity.Code;
+import com.github.rayman717.entity.*;
 import com.github.rayman717.entity.Config.ServerConfig;
-import com.github.rayman717.entity.Events;
-import com.github.rayman717.entity.Medication;
 import com.github.rayman717.enums.ActivityState;
+import com.github.rayman717.enums.VisionState;
 import com.github.rayman717.util.log.LogUtil;
 
 import java.sql.*;
@@ -13,11 +11,14 @@ import java.sql.*;
 /**
  * 数据库操作工具类（DAO + 建表 + 遗留方法）。
  *
- * <p>目前包含四部分：
- * 1. {@link #saveActivityLog(ActivityLog)}：把一条 K10 上报的活动数据写入 activity_log 表（主流程）；
- * 2. {@link #saveEvents(Events)}：把一条事件记录写入 events 表（主流程）；
- * 3. {@link #createTable(Connection)}：建表语句（ems / user，早期设计，主流程未调用，已弃用）；
- * 4. {@link #getConnection(ServerConfig)} / {@link #Info(ServerConfig)}：单连接时代的遗留代码。
+ * <p>目前包含以下方法：
+ * 1. {@link #saveActivityLog(ActivityLog)}：活动数据写入 activity_log 表（/api/report 用）；
+ * 2. {@link #saveEvents(Events)}：事件记录写入 events 表（/api/event 用）；
+ * 3. {@link #saveMedication(Medication)}：用药记录写入 medication 表（/api/medication 用）；
+ * 4. {@link #saveVision(Vision)}：视觉结果写入 vision_log 表（/api/vision 用）；
+ * 5. {@link #saveCode(Code)}：配对验证码写入 device_code 表（/api/code 用）；
+ * 6. {@link #createTable(Connection)}：建表语句（ems / user，早期设计，主流程未调用，已弃用）；
+ * 7. {@link #getConnection(ServerConfig)} / {@link #Info(ServerConfig)}：单连接时代的遗留代码。
  *
  * <p>写库流程：从 ConnectionPool 借连接 → PreparedStatement 填参数 →
  * 执行 INSERT → 关闭语句 → finally 把连接还回池。
@@ -122,8 +123,17 @@ public class DbUtil {
         }
     }
 
+    /**
+     * 把一条用药记录写进 medication 表。
+     *
+     * <p>只写 3 列：设备号、计划时间（字符串）、是否已服用；
+     * 连接从连接池借，用完在 finally 归还。
+     *
+     * @param medication 用药记录
+     */
     public static void saveMedication(Medication medication) {
-        String sqlActivityLog = "INSERT INTO medication (device_id,plan_time,taken) VALUES (?,?,?);";
+        // INSERT 语句：3 个占位符，对应 device_id、plan_time、taken
+        String sqlLog = "INSERT INTO medication (device_id,plan_time,taken) VALUES (?,?,?);";
 
 
         // 连接先置空，便于 finally 判断是否借到了
@@ -132,12 +142,11 @@ public class DbUtil {
             // 从连接池借一条连接（池空时会阻塞等待）
             conn = ConnectionPool.getConnection();
             // try-with-resources 保证语句对象自动关闭
-            try(PreparedStatement ps = conn.prepareStatement(sqlActivityLog)){
+            try(PreparedStatement ps = conn.prepareStatement(sqlLog)){
                 // 按列顺序逐个填参数（索引从 1 开始）
-                ps.setString(1, medication.device_id);
-                ps.setString(2, medication.plan_time);
-                ps.setInt(3, medication.taken);
-                // 把状态字符串转成枚举，再取库里的规范值写入
+                ps.setString(1, medication.device_id);   // 设备号
+                ps.setString(2, medication.plan_time);   // 计划时间
+                ps.setInt(3, medication.taken);          // 1=已服用
                 // 执行插入，返回影响行数（当前未使用，留作调试）
                 int rows = ps.executeUpdate();   //影响行数（暂未使用）
                 LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
@@ -159,8 +168,19 @@ public class DbUtil {
         }
     }
 
-    public static void saveCode(Code code) {
-        String sqlActivityLog = "INSERT INTO device_code (device_id,code,used,expires_at) VALUES (?,?,?,?);";
+    /**
+     * 把一条视觉识别结果写进 vision_log 表。
+     *
+     * <p>写 4 列：设备号、姿态（枚举库值）、置信度、来源；
+     * 姿态字符串会先用 VisionState.fromString 归一化，认不出的按 stand_ing 存。
+     * 连接从连接池借，用完在 finally 归还。
+     *
+     * @param vision 视觉识别结果
+     */
+    public static void saveVision(Vision vision) {
+        // INSERT 语句：4 个占位符，对应 device_id、state、confidence、source
+        String sqlLog = "INSERT INTO vision_log (device_id,state,confidence,source) VALUES (?,?,?,?);";
+
 
         // 连接先置空，便于 finally 判断是否借到了
         Connection conn = null;
@@ -168,10 +188,59 @@ public class DbUtil {
             // 从连接池借一条连接（池空时会阻塞等待）
             conn = ConnectionPool.getConnection();
             // try-with-resources 保证语句对象自动关闭
-            try(PreparedStatement ps = conn.prepareStatement(sqlActivityLog)){
+            try(PreparedStatement ps = conn.prepareStatement(sqlLog)){
                 // 按列顺序逐个填参数（索引从 1 开始）
-                ps.setString(1, code.device_id);
-                // 把状态字符串转成枚举，再取库里的规范值写入
+                ps.setString(1, vision.device_id);   // 设备号
+                // 把姿态字符串转成枚举，再取库里的规范值写入
+                VisionState  stateEnums = VisionState.fromString(vision.state);   // 姿态枚举
+                ps.setString(2, stateEnums.getState());   // 姿态库值
+                ps.setDouble(3, vision.confidence);       // 置信度
+                ps.setString(4, vision.source);           // 来源
+                // 执行插入，返回影响行数（当前未使用，留作调试）
+                int rows = ps.executeUpdate();   //影响行数（暂未使用）
+                LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
+            }catch (SQLException e){
+                // 语句执行失败（表不存在、字段不匹配、数据超长等）
+                LogUtil.serverError("上传失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
+            }
+
+        }catch (SQLException e) {
+            // 借连接失败：池未初始化 / 等待超时 / 连接失效且重建失败
+            LogUtil.serverError("获取数据库连接失败：" + e.getMessage(), "SqlUtil_SaveActivityLog");
+        }catch (InterruptedException e) {
+            // 等连接时线程被中断：恢复中断标记，避免把中断吞掉
+            Thread.currentThread().interrupt();
+            LogUtil.serverError("提取连接池异常:" + e.getMessage(), "SqlUtil_SaveActivityLog");
+        }finally {
+            // 无论成功失败都要把连接还回池，否则连接会越来越少
+            ConnectionPool.releaseConnection(conn);
+        }
+    }
+
+    /**
+     * 把一条配对验证码写进 device_code 表。
+     *
+     * <p>写 4 列：设备号、验证码、是否已用、过期时间；
+     * 连接从连接池借，用完在 finally 归还。
+     *
+     * @param code 配对验证码记录
+     */
+    public static void saveCode(Code code) {
+        // INSERT 语句：4 个占位符，对应 device_id、code、used、expires_at
+        String sqlLog = "INSERT INTO device_code (device_id,code,used,expires_at) VALUES (?,?,?,?);";
+
+        // 连接先置空，便于 finally 判断是否借到了
+        Connection conn = null;
+        try {
+            // 从连接池借一条连接（池空时会阻塞等待）
+            conn = ConnectionPool.getConnection();
+            // try-with-resources 保证语句对象自动关闭
+            try(PreparedStatement ps = conn.prepareStatement(sqlLog)){
+                // 按列顺序逐个填参数（索引从 1 开始）
+                ps.setString(1, code.device_id);   // 设备号
+                ps.setString(2, code.code);        // 验证码
+                ps.setInt(3, code.used);           // 是否已用
+                ps.setString(4, code.expires_at);  // 过期时间
                 // 执行插入，返回影响行数（当前未使用，留作调试）
                 int rows = ps.executeUpdate();   //影响行数（暂未使用）
                 LogUtil.serverInfo("数据上传成功", "SqlUtil_SaveActivityLog");
@@ -213,12 +282,12 @@ public class DbUtil {
             // try-with-resources 自动关闭语句对象
             try (PreparedStatement ps = conn.prepareStatement(sqlEvents)) {
                 // 按列顺序填参数
-                ps.setString(1, events.device_id);
-                ps.setString(2, events.type.getDbValue());
-                ps.setInt(3, events.type.getLevel());
-                ps.setString(4, events.detail);
+                ps.setString(1, events.device_id);                // 设备号
+                ps.setString(2, events.type.getDbValue());        // 类型库值
+                ps.setInt(3, events.type.getLevel());             // 级别
+                ps.setString(4, events.detail);                   // 详情
                 // 执行插入，返回影响行数（当前未使用）
-                int rows = ps.executeUpdate();
+                int rows = ps.executeUpdate();   //影响行数（暂未使用）
                 LogUtil.serverInfo("Events上传", "SqlUtil_SaveEvents");
             } catch (SQLException e) {
                 // 语句执行失败（表不存在、字段不匹配等）

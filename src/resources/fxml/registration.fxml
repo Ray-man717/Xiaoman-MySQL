@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.RowConstraints?>
+
+<AnchorPane fx:id="Anch" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="311.0" prefWidth="313.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.rayman717.view.JavaFX.Controller.RegistrationController">
+   <children>
+      <GridPane prefHeight="311.0" prefWidth="306.0" AnchorPane.bottomAnchor="-0.19999999999998863" AnchorPane.leftAnchor="0.20000000000004547" AnchorPane.rightAnchor="6.600000000000023" AnchorPane.topAnchor="-0.19999999999998863">
+        <columnConstraints>
+          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+            <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+        </columnConstraints>
+        <rowConstraints>
+          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+          <RowConstraints maxHeight="38.599981689453124" minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+          <RowConstraints maxHeight="53.8" minHeight="10.0" prefHeight="33.99999389648438" vgrow="SOMETIMES" />
+            <RowConstraints maxHeight="95.19998779296876" minHeight="0.0" prefHeight="29.999981689453122" vgrow="SOMETIMES" />
+            <RowConstraints maxHeight="95.19998779296876" minHeight="0.0" prefHeight="30.99999389648437" vgrow="SOMETIMES" />
+            <RowConstraints maxHeight="95.19998779296876" minHeight="0.0" prefHeight="36.599993896484364" vgrow="SOMETIMES" />
+            <RowConstraints maxHeight="119.79998779296878" minHeight="0.0" prefHeight="49.399996948242176" vgrow="SOMETIMES" />
+            <RowConstraints maxHeight="188.39999389648438" minHeight="10.0" prefHeight="73.40000305175784" vgrow="SOMETIMES" />
+        </rowConstraints>
+         <children>
+            <TextField fx:id="userName" promptText="用户名" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+            <Button fx:id="certain" mnemonicParsing="false" onAction="#handleCertain" prefHeight="23.0" prefWidth="102.0" text="确定创建" GridPane.columnIndex="2" GridPane.rowIndex="7" />
+            <Label fx:id="warn" prefHeight="15.0" prefWidth="218.0" GridPane.columnSpan="2" GridPane.rowIndex="7" />
+            <PasswordField fx:id="password" promptText="密码" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="2" />
+            <PasswordField fx:id="password_aging" prefHeight="23.0" prefWidth="166.0" promptText="再次确认密码" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="3" />
+            <Label alignment="CENTER" prefHeight="48.0" prefWidth="106.0" text="再次确认密码:" GridPane.rowIndex="3" />
+            <Label alignment="CENTER" prefHeight="37.0" prefWidth="159.0" text="密码:" GridPane.rowIndex="2" />
+            <Label alignment="CENTER" prefHeight="44.0" prefWidth="106.0" text="用户名:" GridPane.rowIndex="1" />
+            <Label alignment="CENTER" prefHeight="22.0" prefWidth="130.0" text="注册" GridPane.columnIndex="1" />
+            <Button fx:id="getVerify" alignment="CENTER" mnemonicParsing="false" prefHeight="23.0" prefWidth="98.0" text="获取验证码" GridPane.columnIndex="2" GridPane.rowIndex="5" />
+            <Label alignment="CENTER" prefHeight="35.0" prefWidth="106.0" text="验证码：" GridPane.rowIndex="5" />
+            <Label alignment="CENTER" prefHeight="41.0" prefWidth="106.0" text="主设备码:" GridPane.rowIndex="4" />
+            <TextField fx:id="deviceID" promptText="请输入主设备码（01）" GridPane.columnIndex="1" GridPane.columnSpan="2" GridPane.rowIndex="4" />
+            <PasswordField fx:id="Verify" prefHeight="23.0" prefWidth="166.0" promptText="请输入验证码" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+         </children>
+      </GridPane>
+   </children>
+</AnchorPane>

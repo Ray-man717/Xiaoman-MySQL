@@ -1,12 +1,9 @@
 package com.github.rayman717.Server.HTTP;
 
 import com.github.rayman717.Server.TCP.ClientTcpServer;
-import com.github.rayman717.entity.ActivityLog;
-import com.github.rayman717.entity.Code;
+import com.github.rayman717.entity.*;
 import com.github.rayman717.entity.Config.ServerConfig;
 import com.github.rayman717.db.DbUtil;
-import com.github.rayman717.entity.Events;
-import com.github.rayman717.entity.Medication;
 import com.github.rayman717.util.ThreadPoolUtil;
 import com.google.gson.Gson;
 import com.sun.net.httpserver.HttpServer;
@@ -20,15 +17,26 @@ import java.net.InetSocketAddress;
 /**
  * HTTP 上报服务线程。
  *
- * <p>职责：按配置启动 HTTP 服务器，注册三个接口：
- * - /api/report     ：接收 K10 的活动数据 JSON，解析成 ActivityLog 后落库，
- *                     状态为 alarm 时向所有 TCP 客户端广播报警；
- * - /api/event      ：接收事件 JSON，解析成 Events 后写 events 表；
- * - api/medication  ：用药上报的占位接口，逻辑还没写
- *                     （注意路径少了前导 /，注册时会抛 IllegalArgumentException）。
+ * <p>职责：按配置启动 HTTP 服务器，注册五个接口（body 为 JSON）：
+ * - /api/report     ：活动数据 → ActivityLog → activity_log 表（处理中已不再做报警广播）；
+ * - /api/event      ：事件     → Events      → events 表；
+ * - /api/vision     ：视觉结果 → Vision      → vision_log 表；
+ * - /api/code       ：配对验证码 → Code      → device_code 表；
+ * - /api/medication ：用药记录 → Medication  → medication 表。
+ *
+ * <p>回包约定（由各处理函数自己 reply）：
+ * - 成功：{"code":0,"status":"ok"}；
+ * - 失败：{"code":400,"status":"ok"}（注意 /api/event 的失败分支写的也是 code 0，代码如此）；
+ * - HTTP 状态码统一 200。
+ * - 注意：只有 event/report 接口指定了 UTF-8 解码，其余接口用平台默认字符集，
+ *   设备若发 UTF-8 中文，Windows 下可能乱码。
  *
  * <p>并发：已通过 server.setExecutor(ThreadPoolUtil.getPool()) 把请求交给全局线程池，
  * 不再依赖 HttpServer 默认的单线程调度。
+ *
+ * <p>日志：每个请求的原始 JSON 都会用 LogUtil.serverInfo 记录到 server.log。
+ * 错误处理：解析/落库出异常只影响本次请求，回 {"code":400,"status":"ok"}，服务继续运行。
+ * 注意各接口的 catch 不能把异常抛回线程池，否则线程池只会看到未捕获异常。
  *
  * <p>配置来源：监听地址取 server.ip，端口取 server.http.port，
  * 都在构造方法里从 ServerConfig 读出；static 字段意味着多实例会互相覆盖。
@@ -76,44 +84,99 @@ public class NetworkHttp implements Runnable {
             // 请求交给全局线程池并发处理（必须在 server.start() 之前设置）
             server.setExecutor(ThreadPoolUtil.getPool());                                     // 使用线程池
 
-            /* 用药上报接口（占位，逻辑待实现）。
-               注意：路径少了前导 "/"，HttpServer.createContext 要求路径以 / 开头，
-               这一行会抛 IllegalArgumentException，而下面的 catch 只捕获 IOException。 */
-            server.createContext("/api/code",exchange -> {
-                try {
+            // 视觉识别上报接口：解析成 Vision 后写 vision_log 表
+            server.createContext("/api/vision",exchange -> {
+                // 这整段就是单个请求的处理逻辑（线程池里的线程来执行）
+                try{
+                    // 读请求体（原始字节流）
                     InputStream inputStream = exchange.getRequestBody();
+                    // 转成 JSON 字符串（这里没指定编码，按平台默认字符集）
                     String json = new String(inputStream.readAllBytes());
+                    // 记录原始 JSON
                     LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
-                    Gson gson = new Gson();
-                    Code code = gson.fromJson(json,Code.class);
+                    // 反序列化成 Vision 对象
+                    Gson gson = new Gson();   // 轻量对象，直接 new
+                    Vision vision = gson.fromJson(json,Vision.class);
+                    // 落库（vision_log 表）
+                    DbUtil.saveVision(vision);
 
+                    // 成功回包：code 0
+                    String response = "{\"code\":0,\"status\":\"ok\"}";
+                    // 统一回包方法
+                    reply(exchange,response);
                 }catch (Exception e){
-
+                    // 失败：记日志、回 code 400
+                    LogUtil.serverError("数据拼接异常:" + e.getMessage(), NetworkHttp.class.getSimpleName());
+                    // 失败回包
+                    String response = "{\"code\":400,\"status\":\"ok\"}";
+                    reply(exchange, response);
+                    // 打印堆栈便于排查
+                    e.printStackTrace();
                 }
             });
 
-            server.createContext("/api/medication",exchange ->{
-                try{
+            // 配对验证码上报接口：解析成 Code 后写 device_code 表
+            server.createContext("/api/code",exchange -> {
+                // 处理单个配对码上报请求
+                try {
+                    // 读请求体（原始字节流）
                     InputStream inputStream = exchange.getRequestBody();
+                    // 转成 JSON 字符串（默认字符集）
                     String json = new String(inputStream.readAllBytes());
+                    // 记录原始 JSON
                     LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
-                    Gson gson = new Gson();
+                    // 反序列化成 Code 对象
+                    Gson gson = new Gson();   // 轻量对象，直接 new
+                    Code code = gson.fromJson(json,Code.class);
+                    // 落库（device_code 表）
+                    DbUtil.saveCode(code);
+
+                    // 成功回包：code 0
+                    String response = "{\"code\":0,\"status\":\"ok\"}";
+                    reply(exchange,response);
+                }catch (Exception e){
+                    // 失败：记日志、回 code 400
+                    LogUtil.serverError("数据拼接异常:" + e.getMessage(), NetworkHttp.class.getSimpleName());
+                    // 失败回包
+                    String response = "{\"code\":400,\"status\":\"ok\"}";
+                    reply(exchange, response);
+                    // 打印堆栈便于排查
+                    e.printStackTrace();
+                }
+            });
+
+            // 用药上报接口：解析成 Medication 后写 medication 表
+            server.createContext("/api/medication",exchange ->{
+                // 处理单个用药上报请求
+                try{
+                    // 读请求体（原始字节流）
+                    InputStream inputStream = exchange.getRequestBody();
+                    // 转成 JSON 字符串（默认字符集）
+                    String json = new String(inputStream.readAllBytes());
+                    // 记录原始 JSON
+                    LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
+                    // 反序列化成 Medication 对象
+                    Gson gson = new Gson();   // 轻量对象，直接 new
                     Medication medication = gson.fromJson(json,Medication.class);
+                    // 落库（medication 表）
                     DbUtil.saveMedication(medication);
 
+                    // 成功回包：code 0
                     String response = "{\"code\":0,\"status\":\"ok\"}";
                     reply(exchange,response);
                 }catch (Exception e) {
-                    // 解析或落库出错：记录日志，不影响给设备回包
+                    // 解析或落库出错：记录日志，回 code 400
                     LogUtil.serverError("数据拼接异常:" + e.getMessage(), NetworkHttp.class.getSimpleName());
                     String response = "{\"code\":400,\"status\":\"ok\"}";
                     reply(exchange, response);
+                    // 打印堆栈便于排查
                     e.printStackTrace();
                 }
             });
 
             // 事件上报接口：解析 Events JSON 后写入 events 表
             server.createContext("/api/event",exchange ->{
+                // 处理单个事件上报请求
                 try{
                     // 读请求体（原始字节流）
                     InputStream inputStream = exchange.getRequestBody();
@@ -122,22 +185,25 @@ public class NetworkHttp implements Runnable {
                     // 记录原始 JSON
                     LogUtil.serverInfo("K10发出Json:"+json,NetworkHttp.class.getSimpleName());
                     // 反序列化成 Events 对象
-                    Gson gson = new Gson();
+                    Gson gson = new Gson();   // 轻量对象，直接 new
                     Events event = gson.fromJson(json,Events.class);
                     // 落库（events 表）
                     DbUtil.saveEvents(event);
 
+                    // 成功回包：code 0
                     String response = "{\"code\":0,\"status\":\"ok\"}";
                     reply(exchange,response);
 
                 }catch (Exception e){
-                    // 解析或落库出错：记录日志，不影响给设备回包
+                    // 解析或落库出错：记录日志，回包（注意这里也是 code 0，代码如此）
                     LogUtil.serverError("数据拼接异常:"+e.getMessage(),NetworkHttp.class.getSimpleName());
                     String response = "{\"code\":0,\"status\":\"ok\"}";
                     reply(exchange,response);
+                    // 打印堆栈便于排查
                     e.printStackTrace();
                 }
             });
+
             // 活动数据接口：路径 /api/report
             server.createContext("/api/report", exchange -> {
                 // 这个 lambda 就是每个请求的处理逻辑，由线程池调度执行
@@ -150,18 +216,21 @@ public class NetworkHttp implements Runnable {
                     LogUtil.serverInfo("K10发出Json:"+json, NetworkHttp.class.getSimpleName());
 
                     // 用 Gson 把 JSON 映射成 ActivityLog 实体
-                    Gson gson = new Gson();
+                    Gson gson = new Gson();   // 轻量对象，直接 new
                     ActivityLog log = gson.fromJson(json, ActivityLog.class);
                     // 落库：内部从连接池借连接，写完归还
                     DbUtil.saveActivityLog(log);
+                    // 成功回包：code 0
                     String response = "{\"code\":0,\"status\":\"ok\"}";
+                    // 统一回包
                     reply(exchange,response);
 
                 }catch (Exception e) {
-                    // 解析或落库出错：记录日志，不影响给设备回包
+                    // 解析或落库出错：记录日志，回 code 400
                     LogUtil.serverError("数据拼接异常:" + e.getMessage(), NetworkHttp.class.getSimpleName());
                     String response = "{\"code\":400,\"status\":\"ok\"}";
                     reply(exchange, response);
+                    // 打印堆栈便于排查
                     e.printStackTrace();
                 }
             });

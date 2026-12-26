@@ -106,7 +106,9 @@ public class ClientTcpServer implements Runnable {
      * 向所有已连接客户端广播一条报警消息。
      *
      * @param message 要广播的文本（通常是一行 JSON）
+     * @deprecated 已弃用：主流程（HTTP 处理）已经不再调用广播，保留为历史接口
      */
+    @Deprecated
     public static void broadcastAlarm(String message){
         // 没有客户端就直接返回，省一次遍历
         if(connections.isEmpty()){return;}

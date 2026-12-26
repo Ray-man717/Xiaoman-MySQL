@@ -21,8 +21,8 @@ import java.util.Scanner;
  * 1. 读/生成服务端配置、客户端配置；
  * 2. 组装 JDBC 连接串，初始化数据库连接池；
  * 3. 先有连接池，再启动 HTTP + TCP 服务线程（否则第一批上报可能拿不到连接）；
- * 4. 最后拉起 JavaFX 界面（launch 会阻塞，直到窗口关闭）；
- * 5. 窗口关闭后进入控制台循环，输入 exit / stop 才退出程序。
+ * 4. JavaFX 界面的启动（Application.launch）目前被注释掉，启动后直接进入控制台；
+ * 5. 控制台循环中，输入 exit / stop 才会退出程序。
  */
 public class Main {
 
@@ -48,10 +48,10 @@ public class Main {
         // ── 七、启动服务：HTTP 接收 K10 上报，TCP 向客户端广播报警 ──
         NetworkMain network = new NetworkMain();
         network.startHttpServer(serverConfig);//启动 HTTP 网关
-        // ── 八、拉起 JavaFX 界面：launch 会一直阻塞到窗口关闭 ──
-        Application.launch(JavaFXMain.class, args);                 //启动 JavaFX 界面
-        // ── 九、窗口关闭后打印结束标记 ──
-        LogUtil.info("——————程序结束——————","JavaFX");
+        // ── 八、界面启动：这一行目前被注释，启动后不会打开 JavaFX 窗口 ──
+        //Application.launch(JavaFXMain.class, args);                 //启动 JavaFX 界面
+        // ── 九、结束标记（同样被注释掉）──
+        //LogUtil.info("——————程序结束——————","JavaFX");
         // ── 十、进入控制台循环：输入 exit 或 stop 才真正退出进程 ──
         System.out.print("exit，stop退出:");
         //控制台监听退出命令
