@@ -8,9 +8,7 @@ import com.github.rayman717.util.Config.ServerConfigManager;
 import com.github.rayman717.util.ThreadPoolUtil;
 import com.github.rayman717.util.log.LogUtil;
 import com.github.rayman717.db.DbUtil;
-import com.github.rayman717.view.JavaFXMain;
-import javafx.application.Application;
-//import com.github.rayman717.view.SwingJFrame;
+//import com.github.rayman717.Client.view.SwingJFrame;
 
 import java.util.Scanner;
 

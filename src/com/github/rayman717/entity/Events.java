@@ -18,7 +18,7 @@ public class Events {
             .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
     public String device_id;         //设备编号
     public EventsType type;         //事件类型
-    public int Level;               //级别：1 提示 2 重要 3 紧急
+    public int level;               //级别：1 提示 2 重要 3 紧急
     public String detail;           //事件详情
     public int handled;             //是否已处理：0 未处理 1 已处理
     public String time = now;             //发生时间

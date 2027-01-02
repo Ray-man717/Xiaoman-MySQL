@@ -14,7 +14,7 @@
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox alignment="TOP_LEFT" prefHeight="800" prefWidth="1200" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.rayman717.view.JavaFX.Controller.DashboardController">
+<VBox alignment="TOP_LEFT" prefHeight="800" prefWidth="1200" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.rayman717.Client.view.Controller.DashboardController">
     <children>
         <GridPane alignment="TOP_LEFT" prefHeight="800" prefWidth="1200" VBox.vgrow="ALWAYS">
         <columnConstraints>
