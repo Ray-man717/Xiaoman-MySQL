@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.RowConstraints?>
 
-<AnchorPane fx:id="Anch" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="311.0" prefWidth="313.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.rayman717.view.JavaFX.Controller.RegistrationController">
+<AnchorPane fx:id="Anch" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="311.0" prefWidth="313.0" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.github.rayman717.Client.view.Controller.RegistrationController">
    <children>
       <GridPane prefHeight="311.0" prefWidth="306.0" AnchorPane.bottomAnchor="-0.19999999999998863" AnchorPane.leftAnchor="0.20000000000004547" AnchorPane.rightAnchor="6.600000000000023" AnchorPane.topAnchor="-0.19999999999998863">
         <columnConstraints>

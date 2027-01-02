@@ -1,7 +1,7 @@
-package com.github.rayman717.view;
+package com.github.rayman717.Client.view;
 
 import com.github.rayman717.util.log.LogUtil;
-import com.github.rayman717.view.JavaFX.Controller.WelcomeController;
+import com.github.rayman717.Client.view.Controller.WelcomeController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;

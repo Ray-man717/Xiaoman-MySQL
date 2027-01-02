@@ -40,7 +40,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<VBox fx:id="VBox" fx:controller="com.github.rayman717.view.JavaFX.Controller.WelcomeController" prefHeight="400.0" prefWidth="640.0" style="-fx-background-color: #1a1a2e;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
+<VBox fx:id="VBox" fx:controller="com.github.rayman717.Client.view.Controller.WelcomeController" prefHeight="400.0" prefWidth="640.0" style="-fx-background-color: #1a1a2e;" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1">
   <children>
       <AnchorPane prefHeight="570.0" prefWidth="640.0">
          <children>
